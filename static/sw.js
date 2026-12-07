@@ -1,7 +1,7 @@
-const CACHE_NAME = 'daizzy-pwa-v1';
+const CACHE_NAME = 'daizzy-pwa-v2';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css',
-  '/static/js/core.js',
+  '/static/css/daizzy.css?v=2',
+  '/static/js/core.js?v=2',
   '/static/images/daizzy-logo.svg',
   '/static/images/icon-192.png',
 ];
@@ -30,29 +30,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) return;
 
-  // Cache-first for static assets; network-first for HTML pages
-  if (url.pathname.startsWith('/static/')) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
-    );
-    return;
-  }
-
+  // Network-first for all assets & pages so deploys take effect immediately, with offline cache fallback
   event.respondWith(
     fetch(request)
       .then((res) => {
-        if (res && res.ok && request.mode === 'navigate') {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }

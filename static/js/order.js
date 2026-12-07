@@ -125,26 +125,31 @@
     // Simple Yes / No toggle for advance payment phone
     const advInput = document.getElementById('advance_payment_phone');
     const advWrap = document.getElementById('adv-phone-wrap');
+    const advSameNote = document.getElementById('adv-same-note');
     const sameBtn = document.getElementById('adv-same-btn');
     const otherBtn = document.getElementById('adv-other-btn');
+
+    function setBtnState(btn, active) {
+      if (!btn) return;
+      btn.classList.toggle('btn-accent', active);
+      btn.classList.toggle('btn-glass', !active);
+    }
 
     function resetAdvanceChoice() {
       if (advInput) advInput.value = '';
       if (advWrap) advWrap.style.display = 'none';
-      sameBtn?.classList.remove('btn-primary');
-      sameBtn?.classList.add('btn-glass');
-      otherBtn?.classList.remove('btn-primary');
-      otherBtn?.classList.add('btn-glass');
+      if (advSameNote) advSameNote.style.display = 'none';
+      setBtnState(sameBtn, false);
+      setBtnState(otherBtn, false);
     }
 
     sameBtn?.addEventListener('click', () => {
       if (!advInput) return;
       advInput.value = 'Yes';
       if (advWrap) advWrap.style.display = 'none';
-      sameBtn.classList.add('btn-primary');
-      sameBtn.classList.remove('btn-glass');
-      otherBtn?.classList.remove('btn-primary');
-      otherBtn?.classList.add('btn-glass');
+      if (advSameNote) advSameNote.style.display = 'inline-flex';
+      setBtnState(sameBtn, true);
+      setBtnState(otherBtn, false);
     });
 
     otherBtn?.addEventListener('click', () => {
@@ -152,11 +157,10 @@
       if (['yes', 'ইয়েস', 'ইয়েস', 'হ্যাঁ'].includes(advInput.value.trim().toLowerCase())) {
         advInput.value = '';
       }
+      if (advSameNote) advSameNote.style.display = 'none';
       if (advWrap) advWrap.style.display = 'block';
-      otherBtn.classList.add('btn-primary');
-      otherBtn.classList.remove('btn-glass');
-      sameBtn?.classList.remove('btn-primary');
-      sameBtn?.classList.add('btn-glass');
+      setBtnState(otherBtn, true);
+      setBtnState(sameBtn, false);
       advInput.focus();
     });
 

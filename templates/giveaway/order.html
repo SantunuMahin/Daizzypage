@@ -157,6 +157,9 @@
           <button type="button" class="btn btn-glass btn-sm" id="adv-same-btn">হ্যাঁ (একই নাম্বার)</button>
           <button type="button" class="btn btn-glass btn-sm" id="adv-other-btn">না (অন্য নাম্বার)</button>
         </div>
+        <div id="adv-same-note" class="pill-tag pill-success" style="display:none; align-self:start; margin-top:4px;">
+          ✓ ডেলিভারির নাম্বারটিই অ্যাডভান্স নাম্বার হিসেবে থাকবে
+        </div>
         <div id="adv-phone-wrap" style="display:none; margin-top:4px;">
           <input
             class="input num"
@@ -228,5 +231,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/order.js' %}"></script>
+<script src="{% static 'js/order.js' %}?v=2"></script>
 {% endblock %}
