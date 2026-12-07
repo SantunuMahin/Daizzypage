@@ -135,6 +135,7 @@
           customer_name: document.getElementById('customer_name').value.trim(),
           phone: document.getElementById('phone').value.trim(),
           full_address: document.getElementById('full_address').value.trim(),
+          advance_payment_phone: document.getElementById('advance_payment_phone').value.trim(),
           items,
         };
 

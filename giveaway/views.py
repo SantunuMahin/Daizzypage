@@ -82,6 +82,7 @@ def _serialize_order(order: Order) -> dict:
         'customer_name': order.customer_name,
         'phone': order.phone_raw,
         'phone_normalized': order.phone_normalized,
+        'advance_payment_phone': order.advance_payment_phone,
         'full_address': order.full_address,
         'source': order.source,
         'status': order.status,
@@ -234,6 +235,7 @@ def api_create_order(request):
     payload = _parse_json_body(request)
     customer_name = (payload.get('customer_name') or '').strip()
     phone_raw = (payload.get('phone') or '').strip()
+    advance_payment_phone = (payload.get('advance_payment_phone') or '').strip()
     full_address = (payload.get('full_address') or '').strip()
     items_payload = payload.get('items')
 
@@ -246,6 +248,11 @@ def api_create_order(request):
         )
     if not full_address or len(full_address) < 6:
         return JsonResponse({'ok': False, 'error': 'Please enter your complete delivery address.'}, status=400)
+    if not is_valid_phone(advance_payment_phone):
+        return JsonResponse(
+            {'ok': False, 'error': 'যে নাম্বার থেকে ডেলিভারি অ্যাডভান্স করেছেন, সেই সঠিক মোবাইল নাম্বারটি লিখুন (যেমন: 017XXXXXXXX)।'},
+            status=400,
+        )
     if not isinstance(items_payload, list) or not items_payload:
         return JsonResponse({'ok': False, 'error': 'Please select at least one combo to order.'}, status=400)
 
@@ -302,6 +309,7 @@ def api_create_order(request):
             customer_name=customer_name,
             phone_raw=phone_raw,
             phone_normalized=normalized,
+            advance_payment_phone=advance_payment_phone,
             full_address=full_address,
             source=Order.SOURCE_WEB,
             status=Order.STATUS_PENDING,
@@ -459,6 +467,7 @@ def admin_manual_order(request):
     payload = _parse_json_body(request)
     customer_name = (payload.get('customer_name') or '').strip()
     phone_raw = (payload.get('phone') or '').strip()
+    advance_payment_phone = (payload.get('advance_payment_phone') or '').strip()
     full_address = (payload.get('full_address') or '').strip() or 'Manual Admin Entry'
     status = (payload.get('status') or Order.STATUS_CONFIRMED).strip()
     notes = (payload.get('notes') or '').strip()
@@ -509,6 +518,7 @@ def admin_manual_order(request):
             customer_name=customer_name,
             phone_raw=phone_raw,
             phone_normalized=normalize_phone(phone_raw),
+            advance_payment_phone=advance_payment_phone,
             full_address=full_address,
             source=Order.SOURCE_MANUAL,
             status=status,

@@ -166,6 +166,11 @@ class Order(models.Model):
     customer_name = models.CharField(max_length=140)
     phone_raw = models.CharField(max_length=32)
     phone_normalized = models.CharField(max_length=24, db_index=True)
+    advance_payment_phone = models.CharField(
+        max_length=32,
+        blank=True,
+        help_text='Mobile number (bKash/Nagad/Rocket) used for delivery advance payment.',
+    )
     full_address = models.TextField()
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_WEB)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)

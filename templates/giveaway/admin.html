@@ -99,6 +99,10 @@
             <input class="input" type="tel" id="mo-phone" name="phone" placeholder="017XXXXXXXX" required>
           </div>
           <div class="field">
+            <label class="field-label" for="mo-advance-phone" lang="bn">অ্যাডভান্স পেমেন্ট নাম্বার (bKash / Nagad - Optional)</label>
+            <input class="input" type="tel" id="mo-advance-phone" name="advance_payment_phone" placeholder="e.g., 017XXXXXXXX">
+          </div>
+          <div class="field">
             <label class="field-label" for="mo-address">Full Address</label>
             <textarea class="textarea" id="mo-address" name="full_address" style="min-height:70px;" placeholder="Delivery address"></textarea>
           </div>
@@ -186,6 +190,9 @@
                   <td>
                     <div style="font-weight:600;">{{ order.customer_name }}</div>
                     <div class="muted num" style="font-size:0.8rem;">{{ order.phone_raw }}</div>
+                    {% if order.advance_payment_phone %}
+                      <div class="num" style="font-size:0.78rem; color:var(--accent); font-weight:600;">Advance: {{ order.advance_payment_phone }}</div>
+                    {% endif %}
                     <div class="muted" style="font-size:0.75rem; max-width:200px;">{{ order.full_address }}</div>
                   </td>
                   <td>

@@ -80,12 +80,20 @@ class OrderAndLeaderboardTests(TestCase):
         self.assertIn(b'Admin Control Center', auth_res.content)
 
     def test_create_order_pending_not_counted_until_confirmed(self):
-        payload = {
+        base_payload = {
             'customer_name': 'Nadia Islam',
             'phone': '+8801711-223344',
             'full_address': 'House 12, Road 4, Dhanmondi, Dhaka',
             'items': [{'combo_id': self.combo.id, 'quantity': 2}],
         }
+        bad_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps(base_payload),
+            content_type='application/json',
+        )
+        self.assertEqual(bad_res.status_code, 400)
+
+        payload = {**base_payload, 'advance_payment_phone': '01811998877'}
         res = self.client.post(
             reverse('giveaway:api_create_order'),
             data=json.dumps(payload),
@@ -93,6 +101,7 @@ class OrderAndLeaderboardTests(TestCase):
         )
         self.assertEqual(res.status_code, 201)
         data = res.json()
+        self.assertEqual(data['order']['advance_payment_phone'], '01811998877')
         self.assertTrue(data['ok'])
         self.assertEqual(data['order']['total_amount'], self.combo.price * 2)
         self.assertEqual(data['order']['status'], Order.STATUS_PENDING)
