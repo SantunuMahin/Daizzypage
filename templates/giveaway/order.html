@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order Combos — {{ config.title }}{% endblock %}
+
+{% block content %}
+<section style="margin-bottom:28px;">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px;">
+    <div>
+      <span class="pill-tag pill-lavender" style="margin-bottom:8px;">
+        <i data-lucide="gift" width="14" height="14"></i>
+        <span>{{ config.title }}</span>
+      </span>
+      <h1 class="section-title">Select Your Combos &amp; Order</h1>
+      <p class="muted" style="margin:6px 0 0; max-width:64ch;">
+        Choose one or more curated combos below, enter your full name, phone number, and delivery address, and boost your giveaway rank.
+      </p>
+    </div>
+    <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
+      <i data-lucide="arrow-left" width="16" height="16"></i>
+      <span>Back to Event &amp; Rank</span>
+    </a>
+  </div>
+</section>
+
+{% if config.status != 'active' %}
+  <div class="glass-2" style="padding:24px; margin-bottom:24px; border-color:rgba(201,154,75,0.45);">
+    <strong>Notice:</strong> This giveaway event is currently closed for new orders.
+  </div>
+{% endif %}
+
+<div class="order-layout">
+  <section aria-label="Combo products">
+    <div class="combos-grid" id="combos-grid">
+      {% for combo in combos %}
+        <article
+          class="glass-2 combo-card reveal"
+          style="--i:{{ forloop.counter0 }};"
+          data-combo-id="{{ combo.id }}"
+          data-combo-name="{{ combo.name }}"
+          data-combo-price="{{ combo.price }}"
+          data-combo-stock="{{ combo.stock|default_if_none:'' }}"
+        >
+          <div class="combo-media">
+            <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy">
+            {% if combo.badge %}
+              <span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>
+            {% endif %}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+            <h2 class="card-title">{{ combo.name }}</h2>
+            {% if combo.stock != None %}
+              {% if combo.stock == 0 %}
+                <span class="pill-tag pill-danger">Out of stock</span>
+              {% elif combo.stock <= 10 %}
+                <span class="pill-tag pill-warning num">Only {{ combo.stock }} left</span>
+              {% endif %}
+            {% endif %}
+          </div>
+
+          <ul class="combo-items-list">
+            {% for item in combo.items_list %}
+              <li>
+                <i data-lucide="check" width="15" height="15"></i>
+                <span>{{ item }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+
+          <div class="combo-price-row">
+            <span class="combo-price num">৳{{ combo.price }}</span>
+            {% if combo.original_price and combo.original_price > combo.price %}
+              <span class="combo-original num">৳{{ combo.original_price }}</span>
+            {% endif %}
+            {% if combo.savings > 0 %}
+              <span class="pill-tag pill-success num">Save ৳{{ combo.savings }}</span>
+            {% endif %}
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:auto; padding-top:6px;">
+            <div class="qty-stepper">
+              <button type="button" class="qty-btn" data-qty-action="dec" aria-label="Decrease quantity of {{ combo.name }}">-</button>
+              <span class="qty-value num" data-qty-display>0</span>
+              <button type="button" class="qty-btn" data-qty-action="inc" aria-label="Increase quantity of {{ combo.name }}" {% if combo.stock == 0 %}disabled{% endif %}>+</button>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              data-select-combo
+              {% if combo.stock == 0 %}disabled{% endif %}
+            >
+              {% if combo.stock == 0 %}Sold Out{% else %}Select Combo{% endif %}
+            </button>
+          </div>
+        </article>
+      {% empty %}
+        <div class="glass-2" style="padding:36px; text-align:center; grid-column:1 / -1;">
+          <p class="muted" style="margin:0 0 14px;">No combo products are currently published.</p>
+          <a href="{% url 'giveaway:admin_page' %}" class="btn btn-outline">Add Combos in Admin</a>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="glass-2 checkout-panel" aria-labelledby="checkout-heading">
+    <h2 id="checkout-heading" class="card-title" style="font-size:1.35rem; margin-bottom:14px;">Your Combo Order</h2>
+
+    <div id="selected-summary" class="glass-1" style="padding:14px; margin-bottom:18px;">
+      <div id="selected-items-list" style="display:flex; flex-direction:column; gap:8px; font-size:0.875rem;">
+        <span class="muted">Select one or more combos from the left to begin.</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--hairline);">
+        <span style="font-weight:600;">Total Amount</span>
+        <span class="big-number" id="order-total-display" style="font-size:1.5rem;">৳0</span>
+      </div>
+    </div>
+
+    <form id="order-form" novalidate style="display:flex; flex-direction:column; gap:14px;">
+      {% csrf_token %}
+      <div class="field">
+        <label class="field-label" for="customer_name">Full Name</label>
+        <input class="input" type="text" id="customer_name" name="customer_name" placeholder="e.g., Ayesha Rahman" required>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="phone">Phone Number</label>
+        <input class="input" type="tel" id="phone" name="phone" placeholder="e.g., 017XXXXXXXX" required>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="full_address">Full Delivery Address</label>
+        <textarea class="textarea" id="full_address" name="full_address" placeholder="House, Road, Area, City / Thana..." required></textarea>
+      </div>
+
+      <div id="order-error-box" class="field-error" style="display:none;"></div>
+
+      <button
+        type="submit"
+        id="place-order-btn"
+        class="btn btn-accent"
+        style="width:100%;"
+        {% if config.status != 'active' %}disabled{% endif %}
+      >
+        <i data-lucide="check-circle" width="18" height="18"></i>
+        <span>Place Order</span>
+      </button>
+      <p class="muted" style="margin:0; font-size:0.78rem; text-align:center;">
+        {% if config.count_pending_orders %}
+          Your order appears on the leaderboard immediately upon submission.
+        {% else %}
+          Orders appear on the live leaderboard as soon as our team confirms your order.
+        {% endif %}
+      </p>
+    </form>
+  </aside>
+</div>
+
+<div id="order-success-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="success-modal-title">
+  <div class="glass-3 modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:12px;">
+      <span class="pill-tag pill-success">
+        <i data-lucide="check" width="14" height="14"></i>
+        <span>Order Received</span>
+      </span>
+      <button type="button" id="close-success-modal" class="icon-btn" style="width:36px;height:36px;" aria-label="Close confirmation">
+        <i data-lucide="x" width="16" height="16"></i>
+      </button>
+    </div>
+
+    <h3 id="success-modal-title" class="section-title" style="font-size:1.5rem; margin-bottom:8px;">
+      Thank you, <span id="modal-customer-name"></span>!
+    </h3>
+    <p class="muted" style="margin:0 0 16px;">
+      Order Code: <strong id="modal-order-code" class="num"></strong> • Total: <strong id="modal-order-total" class="num"></strong>
+    </p>
+    <p id="modal-status-note" class="glass-1" style="padding:12px 14px; margin:0 0 20px; font-size:0.875rem;"></p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{% url 'giveaway:event_page' %}#leaderboard" class="btn btn-accent">View Leaderboard</a>
+      <button type="button" id="modal-continue-btn" class="btn btn-primary">Order Another Combo</button>
+    </div>
+  </div>
+</div>
+
+<div id="mobile-checkout-bar" class="glass-3 mobile-checkout-bar" aria-live="polite">
+  <div>
+    <div id="mobile-bar-count" class="num" style="font-size:0.78rem; font-weight:600; color:var(--muted);">0 combos selected</div>
+    <div id="mobile-bar-total" class="num" style="font-size:1.1rem; font-weight:700;">৳0</div>
+  </div>
+  <a href="#checkout-heading" class="btn btn-accent btn-sm">Checkout</a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/order.js' %}"></script>
+{% endblock %}

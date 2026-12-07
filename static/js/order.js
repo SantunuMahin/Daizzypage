@@ -1,0 +1,185 @@
+/* Combo Selection & Order Checkout Interactions */
+(function () {
+  const selections = new Map();
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text == null ? '' : String(text);
+    return div.innerHTML;
+  }
+
+  function updateSummary() {
+    const listEl = document.getElementById('selected-items-list');
+    const totalEl = document.getElementById('order-total-display');
+    const mobileBar = document.getElementById('mobile-checkout-bar');
+    const mobileCount = document.getElementById('mobile-bar-count');
+    const mobileTotal = document.getElementById('mobile-bar-total');
+    let total = 0;
+    let totalQty = 0;
+    const rows = [];
+
+    document.querySelectorAll('.combo-card').forEach((card) => {
+      const id = Number(card.dataset.comboId);
+      const name = card.dataset.comboName;
+      const price = Number(card.dataset.comboPrice);
+      const qty = selections.get(id) || 0;
+
+      const qtyDisplay = card.querySelector('[data-qty-display]');
+      if (qtyDisplay) qtyDisplay.textContent = String(qty);
+      card.classList.toggle('is-selected', qty > 0);
+
+      if (qty > 0) {
+        totalQty += qty;
+        const lineTotal = price * qty;
+        total += lineTotal;
+        rows.push(
+          `<div style="display:flex; justify-content:space-between; gap:8px;">
+            <span>${escapeHtml(name)} <strong class="num">×${qty}</strong></span>
+            <span class="num" style="font-weight:600;">৳${lineTotal.toLocaleString()}</span>
+          </div>`
+        );
+      }
+    });
+
+    if (listEl) {
+      listEl.innerHTML = rows.length
+        ? rows.join('')
+        : '<span class="muted">Select one or more combos from the left to begin.</span>';
+    }
+    if (totalEl) {
+      totalEl.textContent = `৳${total.toLocaleString()}`;
+    }
+    if (mobileBar) {
+      mobileBar.classList.toggle('is-visible', totalQty > 0);
+      if (mobileCount) {
+        mobileCount.textContent = `${totalQty} combo${totalQty === 1 ? '' : 's'} selected`;
+      }
+      if (mobileTotal) {
+        mobileTotal.textContent = `৳${total.toLocaleString()}`;
+      }
+    }
+  }
+
+  function adjustCombo(card, delta) {
+    const id = Number(card.dataset.comboId);
+    const stockRaw = card.dataset.comboStock;
+    const stock = stockRaw !== '' ? Number(stockRaw) : null;
+    const current = selections.get(id) || 0;
+    let next = Math.max(0, current + delta);
+    if (stock !== null && next > stock) {
+      next = stock;
+      if (window.Daizzy) window.Daizzy.showToast(`Only ${stock} remaining for this combo.`, 'error');
+    }
+    if (next === 0) {
+      selections.delete(id);
+    } else {
+      selections.set(id, next);
+    }
+    updateSummary();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.combo-card').forEach((card) => {
+      const decBtn = card.querySelector('[data-qty-action="dec"]');
+      const incBtn = card.querySelector('[data-qty-action="inc"]');
+      const selectBtn = card.querySelector('[data-select-combo]');
+
+      if (decBtn) decBtn.addEventListener('click', () => adjustCombo(card, -1));
+      if (incBtn) incBtn.addEventListener('click', () => adjustCombo(card, 1));
+      if (selectBtn) {
+        selectBtn.addEventListener('click', () => {
+          const id = Number(card.dataset.comboId);
+          if ((selections.get(id) || 0) === 0) {
+            adjustCombo(card, 1);
+            if (window.Daizzy) window.Daizzy.showToast('Combo added to your order', 'success');
+          } else {
+            document.getElementById('customer_name')?.focus();
+          }
+        });
+      }
+    });
+
+    const form = document.getElementById('order-form');
+    const errorBox = document.getElementById('order-error-box');
+    const submitBtn = document.getElementById('place-order-btn');
+    const modal = document.getElementById('order-success-modal');
+
+    function closeModal() {
+      if (modal) modal.classList.remove('is-open');
+    }
+    document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
+    document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
+
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (errorBox) {
+          errorBox.style.display = 'none';
+          errorBox.textContent = '';
+        }
+
+        const items = Array.from(selections.entries()).map(([combo_id, quantity]) => ({
+          combo_id,
+          quantity,
+        }));
+
+        if (!items.length) {
+          if (errorBox) {
+            errorBox.textContent = 'Please select at least one combo before placing your order.';
+            errorBox.style.display = 'block';
+          }
+          return;
+        }
+
+        const payload = {
+          customer_name: document.getElementById('customer_name').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          full_address: document.getElementById('full_address').value.trim(),
+          items,
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.classList.add('is-loading');
+
+        try {
+          const res = await fetch('/api/orders/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': window.Daizzy.csrfToken(),
+            },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Could not place order. Please check your details.');
+          }
+
+          document.getElementById('modal-customer-name').textContent = data.order.customer_name;
+          document.getElementById('modal-order-code').textContent = data.order.order_code;
+          document.getElementById('modal-order-total').textContent = `৳${Number(data.order.total_amount).toLocaleString()}`;
+          document.getElementById('modal-status-note').textContent = data.counted_immediately
+            ? 'Your order has been counted on the live giveaway leaderboard!'
+            : 'Your order is pending verification. Once confirmed by our team, it will count toward your giveaway rank.';
+
+          selections.clear();
+          updateSummary();
+          form.reset();
+          if (modal) modal.classList.add('is-open');
+          if (window.Daizzy) window.Daizzy.showToast(`Order ${data.order.order_code} placed!`, 'success');
+        } catch (err) {
+          if (errorBox) {
+            errorBox.textContent = err.message;
+            errorBox.style.display = 'block';
+          }
+          if (window.Daizzy) window.Daizzy.showToast(err.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('is-loading');
+        }
+      });
+    }
+
+    updateSummary();
+  });
+})();

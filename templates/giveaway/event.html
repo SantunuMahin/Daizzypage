@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ config.title }} — Daizzy.online{% endblock %}
+
+{% block content %}
+<section class="hero-shell glass-2" aria-labelledby="event-hero-title">
+  <div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      {% if config.status == 'active' %}
+        <span class="pill-tag pill-success">
+          <i data-lucide="sparkles" width="14" height="14"></i>
+          <span>Ongoing Event • Ends 21 December 2026</span>
+        </span>
+      {% elif config.status == 'winners_announced' %}
+        <span class="pill-tag pill-gold">
+          <i data-lucide="crown" width="14" height="14"></i>
+          <span>Winners Announced!</span>
+        </span>
+      {% else %}
+        <span class="pill-tag pill-warning">
+          <i data-lucide="clock" width="14" height="14"></i>
+          <span>Event Ended</span>
+        </span>
+      {% endif %}
+      <span class="pill-tag pill-lavender">Daizzy.online</span>
+    </div>
+
+    <h1 id="event-hero-title" class="display-hero">
+      {% for word in title_words %}
+        <span class="hero-word" style="--i:{{ forloop.counter0 }};">{{ word }}</span>
+      {% endfor %}
+    </h1>
+    <p class="muted" style="margin:10px 0 16px; font-size:1.05rem;">{{ config.subtitle }}</p>
+
+    <div id="countdown-wrapper" data-deadline="{{ deadline_iso }}" data-status="{{ config.status }}" aria-live="polite" style="margin-bottom:20px;">
+      <div class="countdown-grid" id="countdown-grid">
+        <div class="countdown-tile glass-1">
+          <span class="big-number" id="cd-days">--</span>
+          <span class="countdown-label">Days</span>
+        </div>
+        <div class="countdown-tile glass-1">
+          <span class="big-number" id="cd-hours">--</span>
+          <span class="countdown-label">Hours</span>
+        </div>
+        <div class="countdown-tile glass-1">
+          <span class="big-number" id="cd-mins">--</span>
+          <span class="countdown-label">Minutes</span>
+        </div>
+        <div class="countdown-tile glass-1">
+          <span class="big-number" id="cd-secs">--</span>
+          <span class="countdown-label">Seconds</span>
+        </div>
+      </div>
+      <div id="countdown-ended" class="glass-1" style="display:none; padding:14px 18px; margin-top:12px; font-weight:600;">
+        {% if config.status == 'winners_announced' %}
+          Winners have been announced! Check the final rankings below.
+        {% else %}
+          The giveaway deadline (21 December 2026) has passed. Final results are shown below.
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
+      <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">
+        <i data-lucide="gift" width="18" height="18"></i>
+        <span>Order Combos &amp; Join Event</span>
+      </a>
+      <a href="#leaderboard" class="btn btn-glass">
+        <i data-lucide="bar-chart-3" width="18" height="18"></i>
+        <span>View All Customer Ranks</span>
+      </a>
+    </div>
+
+    <div class="announcement-box" lang="bn">
+      {{ announcement_html }}
+    </div>
+  </div>
+
+  <div>
+    <div class="poster-frame glass-2">
+      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster">
+    </div>
+    <div class="stats-strip">
+      <div class="stat-tile glass-1">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Participants</div>
+        <div class="big-number" id="stat-customers" data-countup="{{ leaderboard.total_customers }}">{{ leaderboard.total_customers }}</div>
+      </div>
+      <div class="stat-tile glass-1">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Counted Orders</div>
+        <div class="big-number" id="stat-orders" data-countup="{{ leaderboard.total_orders }}">{{ leaderboard.total_orders }}</div>
+      </div>
+      <div class="stat-tile glass-1">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Top Rank Orders</div>
+        <div class="big-number" id="stat-top" data-countup="{{ leaderboard.top_orders }}">{{ leaderboard.top_orders }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="prizes-heading">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
+    <div>
+      <span class="pill-tag pill-gold" style="margin-bottom:8px;">Giveaway Rewards</span>
+      <h2 id="prizes-heading" class="section-title">Grand Prizes for Top Buyers</h2>
+    </div>
+    <p class="muted" style="margin:0;">Most orders placed by 21 December win automatically.</p>
+  </div>
+
+  <div class="prizes-grid">
+    <article class="glass-2 prize-card is-first reveal" style="--i:0;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="medal-circle medal-gold"><i data-lucide="trophy" width="20" height="20"></i></span>
+        <span class="pill-tag pill-gold">1st Prize</span>
+      </div>
+      <h3 class="card-title">{{ config.prize_1_title }}</h3>
+      <p class="muted" style="margin:0;" lang="bn">{{ config.prize_1_desc }}</p>
+    </article>
+
+    <article class="glass-2 prize-card reveal" style="--i:1;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="medal-circle medal-silver"><i data-lucide="award" width="20" height="20"></i></span>
+        <span class="pill-tag">2nd Prize</span>
+      </div>
+      <h3 class="card-title">{{ config.prize_2_title }}</h3>
+      <p class="muted" style="margin:0;" lang="bn">{{ config.prize_2_desc }}</p>
+    </article>
+
+    <article class="glass-2 prize-card reveal" style="--i:2;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span class="medal-circle medal-bronze"><i data-lucide="gift" width="20" height="20"></i></span>
+        <span class="pill-tag">3rd Prize</span>
+      </div>
+      <h3 class="card-title">{{ config.prize_3_title }}</h3>
+      <p class="muted" style="margin:0;" lang="bn">{{ config.prize_3_desc }}</p>
+    </article>
+  </div>
+
+  <div class="steps-grid">
+    <div class="glass-1 step-card reveal" style="--i:0;">
+      <span class="step-num num">1</span>
+      <div>
+        <div style="font-weight:700;">Pick Your Combos</div>
+        <div class="muted" style="font-size:0.84rem;">Browse curated gift &amp; craft combos on our Order page.</div>
+      </div>
+    </div>
+    <div class="glass-1 step-card reveal" style="--i:1;">
+      <span class="step-num num">2</span>
+      <div>
+        <div style="font-weight:700;">Order with Name &amp; Phone</div>
+        <div class="muted" style="font-size:0.84rem;">Use your same phone number on repeat orders to stack points.</div>
+      </div>
+    </div>
+    <div class="glass-1 step-card reveal" style="--i:2;">
+      <span class="step-num num">3</span>
+      <div>
+        <div style="font-weight:700;">Climb the Leaderboard</div>
+        <div class="muted" style="font-size:0.84rem;">Top 3 customers by 21 December win the grand prizes!</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="leaderboard" class="section" aria-labelledby="leaderboard-heading">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
+    <div>
+      <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Live Standings</span>
+      <h2 id="leaderboard-heading" class="section-title">Customer Rank Leaderboard</h2>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      {% if leaderboard.count_pending_orders %}
+        <span class="pill-tag pill-success">Includes pending + confirmed orders</span>
+      {% else %}
+        <span class="pill-tag">Counts admin-confirmed orders</span>
+      {% endif %}
+      {% if leaderboard.mask_phone_publicly %}
+        <span class="pill-tag">Phone numbers masked for privacy</span>
+      {% endif %}
+      <button type="button" id="share-leaderboard-header-btn" class="icon-btn" style="width:38px;height:38px;" aria-label="Share live ranking link" title="Share live ranking link">
+        <i data-lucide="share-2" width="16" height="16"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="podium-container" class="podium-grid">
+    {% for entry in leaderboard.podium %}
+      <div class="podium-slot-{{ entry.rank }}">
+        <article class="glass-2 podium-card is-rank-{{ entry.rank }}">
+          <div class="podium-top-bar">
+            <span class="pill-tag {% if entry.rank == 1 %}pill-gold{% endif %}">
+              {% if entry.rank == 1 %}1st • Champion{% elif entry.rank == 2 %}2nd • Runner-Up{% else %}3rd • Finalist{% endif %}
+            </span>
+            <button
+              type="button"
+              class="share-icon-mini"
+              data-share-rank
+              data-share-name="{{ entry.name }}"
+              aria-label="Share {{ entry.name }}'s rank link"
+              title="Share {{ entry.name }}'s live rank"
+            >
+              <i data-lucide="share-2" width="15" height="15"></i>
+            </button>
+          </div>
+
+          <div class="podium-avatar-wrap">
+            <div class="podium-avatar">{{ entry.initials }}</div>
+            <span class="podium-medal-badge medal-{{ entry.medal }}">
+              {% if entry.rank == 1 %}
+                <i data-lucide="crown" width="15" height="15"></i>
+              {% else %}
+                #{{ entry.rank }}
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="podium-name">{{ entry.name }}</div>
+          <div class="muted num" style="font-size:0.84rem;">{{ entry.phone }}</div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:2px;">
+            <span class="pill-tag pill-lavender num">{{ entry.order_count }} order{% if entry.order_count != 1 %}s{% endif %}</span>
+            <span class="pill-tag num">৳{{ entry.total_spent }}</span>
+          </div>
+
+          <div class="podium-pedestal">
+            {% if entry.rank == 1 %}1st Prize Contender{% elif entry.rank == 2 %}2nd Prize Contender{% else %}3rd Prize Contender{% endif %}
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+
+    {% if leaderboard.podium|length == 1 %}
+      <div class="podium-slot-2">
+        <article class="glass-2 podium-card is-open-slot">
+          <span class="pill-tag">2nd Place Open</span>
+          <div class="podium-name" style="font-size:1.05rem;">Claim #2 Spot</div>
+          <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to take the 2nd prize seat.</p>
+          <a href="{% url 'giveaway:order_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+        </article>
+      </div>
+    {% endif %}
+    {% if leaderboard.podium|length == 1 or leaderboard.podium|length == 2 %}
+      <div class="podium-slot-3">
+        <article class="glass-2 podium-card is-open-slot">
+          <span class="pill-tag">3rd Place Open</span>
+          <div class="podium-name" style="font-size:1.05rem;">Claim #3 Spot</div>
+          <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to enter the Top 3 podium.</p>
+          <a href="{% url 'giveaway:order_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+        </article>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="glass-2 leaderboard-panel">
+    <div class="leaderboard-toolbar">
+      <div class="search-box">
+        <i data-lucide="search" width="16" height="16"></i>
+        <input
+          type="search"
+          id="rank-search"
+          class="input"
+          placeholder="Find my rank by name or phone..."
+          aria-label="Find customer rank by name or phone"
+        >
+      </div>
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span class="muted num" id="rank-count-label" style="font-size:0.85rem;">
+          Showing {{ leaderboard.rows|length }} customer{% if leaderboard.rows|length != 1 %}s{% endif %}
+        </span>
+        <button type="button" id="share-rank-btn" class="btn btn-glass btn-sm" title="Copy or share live ranking link">
+          <i data-lucide="share-2" width="15" height="15"></i>
+          <span>Share Link</span>
+        </button>
+        <button type="button" id="refresh-rank-btn" class="btn btn-glass btn-sm">
+          <i data-lucide="refresh-cw" width="15" height="15"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="my-rank-banner" class="my-rank-banner" style="display:none;"></div>
+
+    <div id="rank-list" class="rank-list" aria-live="polite">
+      {% for row in leaderboard.rows %}
+        <div class="rank-row {% if row.rank <= 3 %}is-top-{{ row.rank }}{% endif %}" data-rank-key="{{ row.rank }}-{{ row.phone }}">
+          <span class="rank-chip {{ row.medal }}">#{{ row.rank }}</span>
+          <span class="avatar-circle">{{ row.initials }}</span>
+          <div class="rank-meta">
+            <div class="rank-name">{{ row.name }}</div>
+            <div class="rank-phone">{{ row.phone }}</div>
+          </div>
+          <div class="rank-stats">
+            <div class="rank-orders num">{{ row.order_count }} order{% if row.order_count != 1 %}s{% endif %}</div>
+            <div class="muted num" style="font-size:0.8rem;">৳{{ row.total_spent }}</div>
+          </div>
+          <button
+            type="button"
+            class="share-icon-mini"
+            data-share-rank
+            data-share-name="{{ row.name }}"
+            aria-label="Share {{ row.name }}'s rank link"
+            title="Share link to {{ row.name }}'s rank"
+          >
+            <i data-lucide="share-2" width="15" height="15"></i>
+          </button>
+        </div>
+      {% empty %}
+        <div class="glass-1" style="padding:32px; text-align:center;">
+          <p style="margin:0 0 14px; font-weight:500;">No orders yet. Place the first order and take rank 1.</p>
+          <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">Order a Combo Now</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/event.js' %}"></script>
+{% endblock %}

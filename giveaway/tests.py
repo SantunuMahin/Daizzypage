@@ -1,0 +1,235 @@
+"""Automated tests for Daizzy.online giveaway, combo ordering, and admin portal."""
+
+import json
+from io import BytesIO
+
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, RequestFactory, TestCase
+from django.urls import reverse
+from PIL import Image
+
+from . import views
+from .models import ComboProduct, EventConfig, Order
+from .services import (
+    get_event_config,
+    get_leaderboard,
+    mask_phone,
+    normalize_phone,
+    render_announcement_html,
+)
+
+
+def make_test_image_file(name='combo.png'):
+    buf = BytesIO()
+    Image.new('RGB', (40, 40), color=(184, 190, 221)).save(buf, format='PNG')
+    return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
+
+
+class PhoneHelpersTests(TestCase):
+    def test_normalize_bangladesh_variants(self):
+        self.assertEqual(normalize_phone('+8801712-345678'), '01712345678')
+        self.assertEqual(normalize_phone('8801712345678'), '01712345678')
+        self.assertEqual(normalize_phone('01712 345 678'), '01712345678')
+
+    def test_mask_phone(self):
+        self.assertEqual(mask_phone('01712345678'), '017****5678')
+        self.assertEqual(mask_phone('+8801899887766'), '018****7766')
+
+    def test_markdown_announcement_renderer_escapes_html_and_formats(self):
+        raw = (
+            '# 🎉 DAIZZY.ONLINE\n\n'
+            '### 🏆 পুরস্কারসমূহ\n'
+            '**1st Prize:** Coffee Thermos <script>alert(1)</script>\n'
+            '- Order by 21 December\n'
+            '- Win prizes'
+        )
+        rendered = str(render_announcement_html(raw))
+        self.assertIn('<h2 class="ann-h1">🎉 DAIZZY.ONLINE</h2>', rendered)
+        self.assertIn('<h3 class="ann-h2">🏆 পুরস্কারসমূহ</h3>', rendered)
+        self.assertIn('<strong>1st Prize:</strong>', rendered)
+        self.assertIn('<ul class="ann-list">', rendered)
+        self.assertIn('<li>Order by 21 December</li>', rendered)
+        self.assertNotIn('<script>', rendered)
+        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', rendered)
+
+
+class OrderAndLeaderboardTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.config = get_event_config()
+        self.combo = ComboProduct.objects.first()
+
+    def test_pages_render_200(self):
+        rf = RequestFactory()
+        for url_name, view_fn, marker in [
+            ('giveaway:event_page', views.event_page, b'Year-End'),
+            ('giveaway:order_page', views.order_page, b'Select Your Combos'),
+            ('giveaway:admin_page', views.admin_page, b'Daizzy Admin Portal'),
+        ]:
+            req = rf.get(reverse(url_name))
+            req.session = {}
+            res = view_fn(req)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(marker, res.content)
+
+        auth_req = rf.get(reverse('giveaway:admin_page'))
+        auth_req.session = {'is_daizzy_admin': True}
+        auth_res = views.admin_page(auth_req)
+        self.assertEqual(auth_res.status_code, 200)
+        self.assertIn(b'Admin Control Center', auth_res.content)
+
+    def test_create_order_pending_not_counted_until_confirmed(self):
+        payload = {
+            'customer_name': 'Nadia Islam',
+            'phone': '+8801711-223344',
+            'full_address': 'House 12, Road 4, Dhanmondi, Dhaka',
+            'items': [{'combo_id': self.combo.id, 'quantity': 2}],
+        }
+        res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+        self.assertEqual(res.status_code, 201)
+        data = res.json()
+        self.assertTrue(data['ok'])
+        self.assertEqual(data['order']['total_amount'], self.combo.price * 2)
+        self.assertEqual(data['order']['status'], Order.STATUS_PENDING)
+
+        # Not on leaderboard while pending (default config)
+        lb = get_leaderboard()
+        self.assertEqual(lb['total_customers'], 0)
+
+        # Admin confirms order -> appears on leaderboard with masked phone
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        order_id = data['order']['id']
+        confirm_res = self.client.post(
+            reverse('giveaway:admin_order_status', args=[order_id]),
+            data=json.dumps({'action': 'confirm'}),
+            content_type='application/json',
+        )
+        self.assertEqual(confirm_res.status_code, 200)
+
+        lb_after = get_leaderboard()
+        self.assertEqual(lb_after['total_customers'], 1)
+        self.assertEqual(lb_after['rows'][0]['name'], 'Nadia Islam')
+        self.assertEqual(lb_after['rows'][0]['phone'], '017****3344')
+        self.assertEqual(lb_after['rows'][0]['order_count'], 1)
+
+    def test_ranking_aggregates_same_phone_and_sorts(self):
+        Order.objects.create(
+            order_code='DZ-000001',
+            customer_name='Tariqul Hasan',
+            phone_raw='01811112222',
+            phone_normalized='01811112222',
+            full_address='Chattogram',
+            status=Order.STATUS_CONFIRMED,
+            manual_order_weight=1,
+            total_amount=900,
+        )
+        Order.objects.create(
+            order_code='DZ-000002',
+            customer_name='Tariqul Hasan',
+            phone_raw='+8801811112222',
+            phone_normalized='01811112222',
+            full_address='Chattogram',
+            status=Order.STATUS_CONFIRMED,
+            manual_order_weight=2,
+            total_amount=1800,
+        )
+        Order.objects.create(
+            order_code='DZ-000003',
+            customer_name='Farhana Akter',
+            phone_raw='01933334444',
+            phone_normalized='01933334444',
+            full_address='Sylhet',
+            status=Order.STATUS_CONFIRMED,
+            manual_order_weight=1,
+            total_amount=1200,
+        )
+
+        lb = get_leaderboard()
+        self.assertEqual(lb['total_customers'], 2)
+        self.assertEqual(lb['rows'][0]['name'], 'Tariqul Hasan')
+        self.assertEqual(lb['rows'][0]['rank'], 1)
+        self.assertEqual(lb['rows'][0]['order_count'], 3)
+        self.assertEqual(lb['rows'][1]['name'], 'Farhana Akter')
+        self.assertEqual(lb['rows'][1]['rank'], 2)
+
+
+class AdminEndpointsTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.config = get_event_config()
+
+    def test_admin_endpoints_require_passcode(self):
+        res = self.client.post(
+            reverse('giveaway:admin_manual_order'),
+            data=json.dumps({'customer_name': 'Hacker', 'phone': '01700000000'}),
+            content_type='application/json',
+        )
+        self.assertEqual(res.status_code, 401)
+
+    def test_admin_can_add_combo_manual_order_and_update_event(self):
+        login_res = self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        self.assertEqual(login_res.status_code, 200)
+
+        # Add combo with image upload
+        combo_res = self.client.post(
+            reverse('giveaway:admin_save_combo'),
+            data={
+                'name': 'Custom Rose Gold Gift Combo',
+                'badge': 'New',
+                'items_text': '1x Thermos\n2x Coasters',
+                'price': '1450',
+                'original_price': '1800',
+                'stock': '10',
+                'is_active': '1',
+                'image': make_test_image_file(),
+            },
+        )
+        self.assertEqual(combo_res.status_code, 200)
+        self.assertTrue(combo_res.json()['ok'])
+
+        # Manual order
+        mo_res = self.client.post(
+            reverse('giveaway:admin_manual_order'),
+            data=json.dumps(
+                {
+                    'customer_name': 'Sadia Karim',
+                    'phone': '01612345678',
+                    'full_address': 'Uttara, Dhaka',
+                    'manual_order_weight': 3,
+                    'total_amount': 2900,
+                    'status': 'confirmed',
+                }
+            ),
+            content_type='application/json',
+        )
+        self.assertEqual(mo_res.status_code, 201)
+
+        # Update event settings: unmask phone & count pending
+        ev_res = self.client.post(
+            reverse('giveaway:admin_update_event'),
+            data={
+                'title': 'Year-End Grand Giveaway 2026',
+                'subtitle': 'Daizzy.online — Making Every Moment Special!',
+                'announcement_bn': self.config.announcement_bn,
+                'status': EventConfig.STATUS_ACTIVE,
+                'mask_phone_publicly': '0',
+                'count_pending_orders': '1',
+            },
+        )
+        self.assertEqual(ev_res.status_code, 200)
+        lb = get_leaderboard()
+        self.assertEqual(lb['rows'][0]['phone'], '01612345678')
+        self.assertEqual(lb['rows'][0]['order_count'], 3)

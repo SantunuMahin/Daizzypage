@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 144" role="img" aria-label="DAIZZY">
+  <defs>
+    <linearGradient id="dz-ink" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2E2924"/>
+      <stop offset="55%" stop-color="#181512"/>
+      <stop offset="100%" stop-color="#2C2620"/>
+    </linearGradient>
+    <linearGradient id="dz-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6DF9A"/>
+      <stop offset="48%" stop-color="#C9A24B"/>
+      <stop offset="100%" stop-color="#8C6720"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Champagne gold calligraphic edge highlights -->
+  <g fill="none" stroke="url(#dz-gold)" stroke-width="1.7" stroke-linecap="round" opacity="0.88">
+    <path d="M58 21 C104 19, 126 37, 121 63 C116 89, 89 102, 44 102"/>
+    <path d="M186 19 L214 98"/>
+    <path d="M549 24 C534 48, 520 69, 513 94 C506 119, 483 131, 463 123"/>
+  </g>
+
+  <!-- Cursive D -->
+  <path fill="url(#dz-ink)" fill-rule="evenodd"
+    d="M28 32 C34 21, 46 19, 64 19 C104 19, 124 37, 119 63 C114 89, 88 103, 45 103 C31 103, 21 101, 18 96 C26 97, 33 93, 36 82 L47 35 C49 27, 42 25, 28 32 Z
+       M61 27 L48 89 C47 93, 50 95, 55 95 C84 95, 100 81, 104 62 C108 42, 95 27, 65 27 Z"/>
+
+  <!-- Cursive A + sweeping arch -->
+  <path fill="url(#dz-ink)"
+    d="M186 18 C191 34, 206 78, 214 95 C217 100, 222 101, 227 100 C219 104, 206 105, 195 101 C198 98, 198 94, 196 88 L178 36 L144 88 C140 94, 142 98, 149 100 C138 104, 125 103, 118 99 C125 97, 130 93, 136 84 L181 18 Z"/>
+  <path fill="url(#dz-ink)"
+    d="M94 109 C125 103, 146 60, 173 60 C190 60, 200 71, 210 83 C200 78, 189 69, 173 69 C149 69, 126 108, 94 109 Z"/>
+  <path fill="none" stroke="url(#dz-gold)" stroke-width="1.5" opacity="0.88"
+    d="M101 107 C129 99, 148 62, 173 62 C187 62, 196 71, 207 80"/>
+
+  <!-- Golden Leaf -->
+  <path fill="url(#dz-gold)"
+    d="M203 78 C205 57, 221 46, 244 41 C237 64, 224 78, 203 78 Z"/>
+  <path fill="none" stroke="#7A5615" stroke-width="1.4" stroke-linecap="round"
+    d="M205 76 Q223 61 241 44"/>
+
+  <!-- Cursive I -->
+  <path fill="url(#dz-ink)"
+    d="M249 29 C257 20, 274 18, 290 22 C282 25, 279 29, 276 38 L263 87 C260 95, 265 98, 276 96 C267 103, 249 105, 236 100 C244 97, 247 93, 250 84 L262 36 C264 28, 259 26, 249 29 Z"/>
+
+  <!-- Cursive Z1 -->
+  <path fill="url(#dz-ink)"
+    d="M297 38 C302 23, 314 19, 336 21 C352 22, 364 21, 375 18 C355 44, 326 77, 309 94 C326 96, 344 96, 355 92 C362 89, 367 84, 372 76 C371 92, 361 103, 341 103 C322 103, 305 99, 288 103 C309 77, 337 44, 353 28 C338 26, 324 26, 313 29 C306 31, 302 34, 297 38 Z"/>
+
+  <!-- Cursive Z2 -->
+  <path fill="url(#dz-ink)"
+    d="M385 38 C390 23, 402 19, 424 21 C440 22, 452 21, 463 18 C443 44, 414 77, 397 94 C414 96, 432 96, 443 92 C450 89, 455 84, 460 76 C459 92, 449 103, 429 103 C410 103, 393 99, 376 103 C397 77, 425 44, 441 28 C426 26, 412 26, 401 29 C394 31, 390 34, 385 38 Z"/>
+
+  <!-- Cursive Y with flowing descender loop -->
+  <path fill="url(#dz-ink)"
+    d="M469 27 C478 19, 493 19, 505 24 C498 27, 498 31, 502 39 L513 66 L536 33 C540 27, 537 24, 529 22 C540 18, 554 19, 562 24 C553 27, 548 32, 541 42 L517 77 L511 98 C504 122, 482 133, 463 124 C455 120, 453 111, 460 107 C465 104, 470 108, 468 114 C478 121, 492 114, 497 95 L503 73 L485 35 C481 28, 476 26, 469 27 Z"/>
+</svg>

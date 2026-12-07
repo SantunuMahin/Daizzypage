@@ -1,0 +1,118 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Daizzy.online — Year-End Grand Giveaway 2026{% endblock %}</title>
+  <meta name="description" content="Daizzy.online Year-End Grand Giveaway 2026 — Shop handcrafted combos, climb the live order leaderboard, and win exciting prizes by 21 December 2026.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,60,400..600&family=Hind+Siliguri:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="blob-a"></span>
+    <span class="blob-b"></span>
+    <span class="blob-c"></span>
+  </div>
+  <div class="aurora-grain" aria-hidden="true"></div>
+
+  <header class="navbar-wrap">
+    <nav id="main-navbar" class="navbar glass-3" aria-label="Main navigation">
+      <a href="{% url 'giveaway:event_page' %}" class="brand-mark" aria-label="Daizzy Home">
+        {% include 'partials/daizzy_logo.html' with logo_id='nav' %}
+      </a>
+
+      <div class="nav-links">
+        <a href="{% url 'giveaway:event_page' %}" class="nav-pill-link {% if active_nav == 'event' %}is-active{% endif %}">
+          <i data-lucide="trophy" width="16" height="16"></i>
+          <span>Event &amp; Rank</span>
+        </a>
+        <a href="{% url 'giveaway:order_page' %}" class="nav-pill-link {% if active_nav == 'order' %}is-active{% endif %}">
+          <i data-lucide="gift" width="16" height="16"></i>
+          <span>Order Combos</span>
+        </a>
+        <a href="{% url 'giveaway:admin_page' %}" class="nav-pill-link {% if active_nav == 'admin' %}is-active{% endif %}">
+          <i data-lucide="shield-check" width="16" height="16"></i>
+          <span>Admin</span>
+        </a>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light and dark theme" title="Toggle Midnight Lavender theme">
+          <span data-theme-icon="moon"><i data-lucide="moon" width="18" height="18"></i></span>
+          <span data-theme-icon="sun" style="display:none;"><i data-lucide="sun" width="18" height="18"></i></span>
+        </button>
+        <a href="{% url 'giveaway:order_page' %}" class="btn btn-primary btn-sm" style="display:inline-flex;">
+          <span>Order Now</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <main class="page-main">
+    <div class="container">
+      {% block content %}{% endblock %}
+
+      <footer class="glass-2 site-footer reveal">
+        <div class="footer-grid">
+          <div>
+            <div class="brand-mark" style="margin-bottom:10px;">
+              {% include 'partials/daizzy_logo.html' with logo_id='footer' %}
+            </div>
+            <p class="muted" style="margin:0; font-size:0.875rem;">
+              Daizzy • Premium crafting supplies and 5-star handpicked artisanal finds. Making Every Moment Special!
+            </p>
+          </div>
+          <div>
+            <div style="font-weight:600; margin-bottom:8px;">Quick Links</div>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:0.875rem;">
+              <a href="{% url 'giveaway:event_page' %}">Ongoing Event &amp; Leaderboard</a>
+              <a href="{% url 'giveaway:order_page' %}">Combo Products &amp; Order</a>
+              <a href="{% url 'giveaway:admin_page' %}">Admin Portal</a>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight:600; margin-bottom:8px;">Giveaway Deadline</div>
+            <p class="muted" style="margin:0 0 8px; font-size:0.875rem;">
+              Orders placed up to <strong>21 December 2026</strong> qualify for the Year-End Grand Giveaway.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <span class="pill-tag">bKash</span>
+              <span class="pill-tag">Nagad</span>
+              <span class="pill-tag">Rocket</span>
+              <span class="pill-tag">COD</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <nav class="mobile-tabbar glass-1" aria-label="Mobile navigation">
+    <a href="{% url 'giveaway:event_page' %}" class="mobile-tab {% if active_nav == 'event' %}is-active{% endif %}">
+      <i data-lucide="trophy" width="18" height="18"></i>
+      <span>Event</span>
+    </a>
+    <a href="{% url 'giveaway:order_page' %}" class="mobile-tab {% if active_nav == 'order' %}is-active{% endif %}">
+      <i data-lucide="gift" width="18" height="18"></i>
+      <span>Combos</span>
+    </a>
+    <a href="{% url 'giveaway:admin_page' %}" class="mobile-tab {% if active_nav == 'admin' %}is-active{% endif %}">
+      <i data-lucide="shield-check" width="18" height="18"></i>
+      <span>Admin</span>
+    </a>
+  </nav>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="{% static 'js/core.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

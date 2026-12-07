@@ -1,0 +1,631 @@
+"""Views and JSON APIs for Daizzy.online giveaway, combo ordering, and admin portal."""
+
+import csv
+import json
+from datetime import datetime
+from functools import wraps
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from django.db import transaction
+from django.db.models import Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import ComboProduct, EventConfig, Order, OrderItem
+from .services import (
+    generate_order_code,
+    get_event_config,
+    get_leaderboard,
+    is_valid_phone,
+    normalize_phone,
+    render_announcement_html,
+)
+
+ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+
+
+def _parse_json_body(request) -> dict:
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            data = json.loads(request.body.decode('utf-8') or '{}')
+            return data if isinstance(data, dict) else {}
+        except (ValueError, UnicodeDecodeError):
+            return {}
+    return request.POST.dict()
+
+
+def _parse_bool(value, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _validate_uploaded_image(uploaded_file) -> str | None:
+    if not uploaded_file:
+        return None
+    ext = Path(uploaded_file.name).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        return 'Please upload a valid image file (.jpg, .jpeg, .png, .webp, or .gif).'
+    if uploaded_file.size > 8 * 1024 * 1024:
+        return 'Image size must be 8 MB or smaller.'
+    return None
+
+
+def _serialize_combo(combo: ComboProduct) -> dict:
+    return {
+        'id': combo.id,
+        'name': combo.name,
+        'badge': combo.badge,
+        'items_text': combo.items_text,
+        'items_list': combo.items_list,
+        'price': combo.price,
+        'original_price': combo.original_price,
+        'savings': combo.savings,
+        'stock': combo.stock,
+        'image_url': combo.display_image_url,
+        'raw_image_url': combo.image_url,
+        'is_active': combo.is_active,
+        'sort_order': combo.sort_order,
+    }
+
+
+def _serialize_order(order: Order) -> dict:
+    return {
+        'id': order.id,
+        'order_code': order.order_code,
+        'customer_name': order.customer_name,
+        'phone': order.phone_raw,
+        'phone_normalized': order.phone_normalized,
+        'full_address': order.full_address,
+        'source': order.source,
+        'status': order.status,
+        'manual_order_weight': order.manual_order_weight,
+        'total_amount': order.total_amount,
+        'notes': order.notes,
+        'created_at_iso': order.created_at.isoformat(),
+        'created_at_display': timezone.localtime(order.created_at).strftime('%d %b %Y, %I:%M %p'),
+        'items': [
+            {
+                'combo_name': item.combo_name,
+                'unit_price': item.unit_price,
+                'quantity': item.quantity,
+                'line_total': item.line_total,
+            }
+            for item in order.items.all()
+        ],
+    }
+
+
+def admin_api_required(view_func):
+    """Ensure the request has an authenticated admin session."""
+
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not request.session.get('is_daizzy_admin'):
+            return JsonResponse(
+                {'ok': False, 'error': 'Admin authentication required. Please unlock the Admin Portal.'},
+                status=401,
+            )
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
+@require_GET
+def event_page(request):
+    """Main ongoing giveaway event and all-customer rank leaderboard page."""
+    config = get_event_config()
+    leaderboard = get_leaderboard(include_unmasked=False)
+    announcement_html = render_announcement_html(config.announcement_bn)
+    title_words = [w for w in config.title.split() if w]
+
+    return render(
+        request,
+        'giveaway/event.html',
+        {
+            'config': config,
+            'leaderboard': leaderboard,
+            'announcement_html': announcement_html,
+            'title_words': title_words,
+            'deadline_iso': config.deadline.isoformat(),
+            'active_nav': 'event',
+        },
+    )
+
+
+@require_GET
+def order_page(request):
+    """Combo showcase and customer order checkout page."""
+    config = get_event_config()
+    combos = ComboProduct.objects.filter(is_active=True)
+
+    return render(
+        request,
+        'giveaway/order.html',
+        {
+            'config': config,
+            'combos': combos,
+            'active_nav': 'order',
+        },
+    )
+
+
+@require_GET
+def admin_page(request):
+    """Passcode-protected Admin Portal for combos, orders, and event management."""
+    config = get_event_config()
+    authenticated = bool(request.session.get('is_daizzy_admin'))
+
+    if not authenticated:
+        return render(
+            request,
+            'giveaway/admin.html',
+            {
+                'config': config,
+                'authenticated': False,
+                'active_nav': 'admin',
+            },
+        )
+
+    combos = ComboProduct.objects.all()
+    orders = Order.objects.prefetch_related('items').all()
+    leaderboard = get_leaderboard(include_unmasked=True)
+
+    confirmed_qs = Order.objects.filter(status=Order.STATUS_CONFIRMED)
+    total_revenue = confirmed_qs.aggregate(total=Sum('total_amount'))['total'] or 0
+    metrics = {
+        'total_revenue': total_revenue,
+        'confirmed_orders': confirmed_qs.count(),
+        'pending_orders': Order.objects.filter(status=Order.STATUS_PENDING).count(),
+        'ranked_customers': leaderboard['total_customers'],
+        'active_combos': combos.filter(is_active=True).count(),
+    }
+
+    deadline_local = timezone.localtime(config.deadline).strftime('%Y-%m-%dT%H:%M')
+
+    return render(
+        request,
+        'giveaway/admin.html',
+        {
+            'config': config,
+            'authenticated': True,
+            'combos': combos,
+            'orders': orders,
+            'leaderboard': leaderboard,
+            'metrics': metrics,
+            'deadline_local': deadline_local,
+            'active_nav': 'admin',
+        },
+    )
+
+
+@require_GET
+def api_leaderboard(request):
+    """Public live leaderboard JSON endpoint with optional name/phone search."""
+    config = get_event_config()
+    q = request.GET.get('q', '')
+    data = get_leaderboard(include_unmasked=False, search_query=q)
+    data['event_status'] = config.status
+    data['deadline_iso'] = config.deadline.isoformat()
+    return JsonResponse({'ok': True, **data})
+
+
+@require_POST
+def api_create_order(request):
+    """Create a customer combo order from /order/."""
+    config = get_event_config()
+    if config.status != EventConfig.STATUS_ACTIVE:
+        return JsonResponse(
+            {'ok': False, 'error': 'This giveaway event has ended and is no longer accepting new orders.'},
+            status=400,
+        )
+
+    payload = _parse_json_body(request)
+    customer_name = (payload.get('customer_name') or '').strip()
+    phone_raw = (payload.get('phone') or '').strip()
+    full_address = (payload.get('full_address') or '').strip()
+    items_payload = payload.get('items')
+
+    if not customer_name or len(customer_name) < 2:
+        return JsonResponse({'ok': False, 'error': 'Please enter your full name.'}, status=400)
+    if not is_valid_phone(phone_raw):
+        return JsonResponse(
+            {'ok': False, 'error': 'Please enter a valid phone number (e.g., 017XXXXXXXX).'},
+            status=400,
+        )
+    if not full_address or len(full_address) < 6:
+        return JsonResponse({'ok': False, 'error': 'Please enter your complete delivery address.'}, status=400)
+    if not isinstance(items_payload, list) or not items_payload:
+        return JsonResponse({'ok': False, 'error': 'Please select at least one combo to order.'}, status=400)
+
+    normalized = normalize_phone(phone_raw)
+    requested_items: list[tuple[int, int]] = []
+    for entry in items_payload:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            combo_id = int(entry.get('combo_id'))
+            qty = int(entry.get('quantity', 0))
+        except (TypeError, ValueError):
+            continue
+        if qty > 0:
+            requested_items.append((combo_id, min(qty, 50)))
+
+    if not requested_items:
+        return JsonResponse({'ok': False, 'error': 'Select a quantity of 1 or more for at least one combo.'}, status=400)
+
+    with transaction.atomic():
+        combo_ids = [cid for cid, _ in requested_items]
+        combos_by_id = {
+            c.id: c
+            for c in ComboProduct.objects.select_for_update().filter(id__in=combo_ids, is_active=True)
+        }
+
+        total_amount = 0
+        order_items_to_create = []
+        for cid, qty in requested_items:
+            combo = combos_by_id.get(cid)
+            if not combo:
+                return JsonResponse({'ok': False, 'error': 'One of the selected combos is no longer available.'}, status=400)
+            if combo.stock is not None:
+                if combo.stock < qty:
+                    return JsonResponse(
+                        {'ok': False, 'error': f'Only {combo.stock} left for "{combo.name}".'},
+                        status=400,
+                    )
+                combo.stock -= qty
+                combo.save(update_fields=['stock'])
+
+            total_amount += combo.price * qty
+            order_items_to_create.append(
+                OrderItem(
+                    combo=combo,
+                    combo_name=combo.name,
+                    unit_price=combo.price,
+                    quantity=qty,
+                )
+            )
+
+        order = Order.objects.create(
+            order_code=generate_order_code(),
+            customer_name=customer_name,
+            phone_raw=phone_raw,
+            phone_normalized=normalized,
+            full_address=full_address,
+            source=Order.SOURCE_WEB,
+            status=Order.STATUS_PENDING,
+            manual_order_weight=1,
+            total_amount=total_amount,
+        )
+        for item in order_items_to_create:
+            item.order = order
+        OrderItem.objects.bulk_create(order_items_to_create)
+
+    return JsonResponse(
+        {
+            'ok': True,
+            'order': _serialize_order(order),
+            'counted_immediately': config.count_pending_orders,
+        },
+        status=201,
+    )
+
+
+@require_POST
+def admin_login(request):
+    """Authenticate admin session via passcode."""
+    config = get_event_config()
+    payload = _parse_json_body(request)
+    passcode = (payload.get('passcode') or '').strip()
+
+    if not config.verify_passcode(passcode):
+        if request.content_type and 'application/json' in request.content_type:
+            return JsonResponse({'ok': False, 'error': 'Incorrect passcode. Please try again.'}, status=401)
+        return render(
+            request,
+            'giveaway/admin.html',
+            {
+                'config': config,
+                'authenticated': False,
+                'login_error': 'Incorrect passcode. Please try again.',
+                'active_nav': 'admin',
+            },
+            status=401,
+        )
+
+    request.session['is_daizzy_admin'] = True
+    request.session.set_expiry(60 * 60 * 12)
+    if request.content_type and 'application/json' in request.content_type:
+        return JsonResponse({'ok': True})
+    return redirect('giveaway:admin_page')
+
+
+@require_POST
+def admin_logout(request):
+    """Clear admin session."""
+    request.session.pop('is_daizzy_admin', None)
+    if request.content_type and 'application/json' in request.content_type:
+        return JsonResponse({'ok': True})
+    return redirect('giveaway:admin_page')
+
+
+@require_POST
+@admin_api_required
+def admin_save_combo(request):
+    """Create or update a combo product (supports uploaded image or image URL)."""
+    combo_id = (request.POST.get('combo_id') or '').strip()
+    name = (request.POST.get('name') or '').strip()
+    badge = (request.POST.get('badge') or '').strip()
+    items_text = (request.POST.get('items_text') or '').strip()
+    image_url = (request.POST.get('image_url') or '').strip()
+    uploaded_image = request.FILES.get('image')
+
+    if not name:
+        return JsonResponse({'ok': False, 'error': 'Combo name is required.'}, status=400)
+    if not items_text:
+        return JsonResponse({'ok': False, 'error': 'Please list at least one item inside the combo.'}, status=400)
+
+    try:
+        price = int(request.POST.get('price') or 0)
+        if price <= 0:
+            raise ValueError
+    except ValueError:
+        return JsonResponse({'ok': False, 'error': 'Price must be a positive number.'}, status=400)
+
+    original_price_raw = (request.POST.get('original_price') or '').strip()
+    original_price = None
+    if original_price_raw:
+        try:
+            original_price = int(original_price_raw)
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Original price must be a valid number.'}, status=400)
+
+    stock_raw = (request.POST.get('stock') or '').strip()
+    stock = None
+    if stock_raw:
+        try:
+            stock = max(0, int(stock_raw))
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Stock must be a whole number.'}, status=400)
+
+    try:
+        sort_order = int(request.POST.get('sort_order') or 0)
+    except ValueError:
+        sort_order = 0
+
+    img_error = _validate_uploaded_image(uploaded_image)
+    if img_error:
+        return JsonResponse({'ok': False, 'error': img_error}, status=400)
+
+    is_active = _parse_bool(request.POST.get('is_active'), default=True)
+
+    if combo_id:
+        combo = get_object_or_404(ComboProduct, pk=combo_id)
+    else:
+        combo = ComboProduct()
+
+    combo.name = name
+    combo.badge = badge
+    combo.items_text = items_text
+    combo.price = price
+    combo.original_price = original_price
+    combo.stock = stock
+    combo.image_url = image_url
+    combo.is_active = is_active
+    combo.sort_order = sort_order
+    if uploaded_image:
+        combo.image = uploaded_image
+    elif _parse_bool(request.POST.get('clear_image'), default=False):
+        combo.image = None
+
+    combo.save()
+    return JsonResponse({'ok': True, 'combo': _serialize_combo(combo)})
+
+
+@require_POST
+@admin_api_required
+def admin_toggle_combo(request, combo_id: int):
+    """Toggle a combo product's active visibility."""
+    combo = get_object_or_404(ComboProduct, pk=combo_id)
+    combo.is_active = not combo.is_active
+    combo.save(update_fields=['is_active'])
+    return JsonResponse({'ok': True, 'combo': _serialize_combo(combo)})
+
+
+@require_POST
+@admin_api_required
+def admin_delete_combo(request, combo_id: int):
+    """Delete a combo product."""
+    combo = get_object_or_404(ComboProduct, pk=combo_id)
+    combo.delete()
+    return JsonResponse({'ok': True, 'deleted_id': combo_id})
+
+
+@require_POST
+@admin_api_required
+def admin_manual_order(request):
+    """Manually create a customer order from the Admin Portal."""
+    payload = _parse_json_body(request)
+    customer_name = (payload.get('customer_name') or '').strip()
+    phone_raw = (payload.get('phone') or '').strip()
+    full_address = (payload.get('full_address') or '').strip() or 'Manual Admin Entry'
+    status = (payload.get('status') or Order.STATUS_CONFIRMED).strip()
+    notes = (payload.get('notes') or '').strip()
+
+    if status not in (Order.STATUS_PENDING, Order.STATUS_CONFIRMED, Order.STATUS_CANCELLED):
+        status = Order.STATUS_CONFIRMED
+
+    if not customer_name:
+        return JsonResponse({'ok': False, 'error': 'Customer name is required.'}, status=400)
+    if not is_valid_phone(phone_raw):
+        return JsonResponse({'ok': False, 'error': 'Valid phone number is required.'}, status=400)
+
+    try:
+        weight = max(1, int(payload.get('manual_order_weight') or 1))
+    except ValueError:
+        weight = 1
+
+    try:
+        custom_amount = int(payload.get('total_amount') or 0)
+    except ValueError:
+        custom_amount = 0
+
+    combo_id = payload.get('combo_id')
+    try:
+        combo_qty = max(1, int(payload.get('combo_quantity') or 1))
+    except ValueError:
+        combo_qty = 1
+
+    with transaction.atomic():
+        items_to_create = []
+        computed_total = max(0, custom_amount)
+        if combo_id:
+            combo = get_object_or_404(ComboProduct, pk=combo_id)
+            line_price = combo.price * combo_qty
+            if computed_total == 0:
+                computed_total = line_price
+            items_to_create.append(
+                OrderItem(
+                    combo=combo,
+                    combo_name=combo.name,
+                    unit_price=combo.price,
+                    quantity=combo_qty,
+                )
+            )
+
+        order = Order.objects.create(
+            order_code=generate_order_code(),
+            customer_name=customer_name,
+            phone_raw=phone_raw,
+            phone_normalized=normalize_phone(phone_raw),
+            full_address=full_address,
+            source=Order.SOURCE_MANUAL,
+            status=status,
+            manual_order_weight=weight,
+            total_amount=computed_total,
+            notes=notes,
+        )
+        for item in items_to_create:
+            item.order = order
+        if items_to_create:
+            OrderItem.objects.bulk_create(items_to_create)
+
+    return JsonResponse({'ok': True, 'order': _serialize_order(order)}, status=201)
+
+
+@require_POST
+@admin_api_required
+def admin_order_status(request, order_id: int):
+    """Update an order's status (confirm/pending/cancel) or delete it."""
+    order = get_object_or_404(Order, pk=order_id)
+    payload = _parse_json_body(request)
+    action = (payload.get('action') or '').strip().lower()
+
+    status_map = {
+        'confirm': Order.STATUS_CONFIRMED,
+        'pending': Order.STATUS_PENDING,
+        'cancel': Order.STATUS_CANCELLED,
+    }
+    if action == 'delete':
+        order.delete()
+        return JsonResponse({'ok': True, 'deleted_id': order_id})
+
+    if action not in status_map:
+        return JsonResponse({'ok': False, 'error': 'Invalid order action.'}, status=400)
+
+    order.status = status_map[action]
+    order.save(update_fields=['status', 'updated_at'])
+    return JsonResponse({'ok': True, 'order': _serialize_order(order)})
+
+
+@require_POST
+@admin_api_required
+def admin_update_event(request):
+    """Update giveaway event configuration, prizes, deadline, privacy, or passcode."""
+    config = get_event_config()
+
+    title = (request.POST.get('title') or '').strip()
+    subtitle = (request.POST.get('subtitle') or '').strip()
+    announcement_bn = (request.POST.get('announcement_bn') or '').strip()
+    status = (request.POST.get('status') or config.status).strip()
+    deadline_raw = (request.POST.get('deadline') or '').strip()
+
+    if not title or not announcement_bn:
+        return JsonResponse({'ok': False, 'error': 'Event title and Bengali announcement are required.'}, status=400)
+
+    if status not in (EventConfig.STATUS_ACTIVE, EventConfig.STATUS_ENDED, EventConfig.STATUS_WINNERS):
+        status = config.status
+
+    if deadline_raw:
+        try:
+            parsed = datetime.fromisoformat(deadline_raw)
+            if timezone.is_naive(parsed):
+                parsed = parsed.replace(tzinfo=ZoneInfo('Asia/Dhaka'))
+            config.deadline = parsed
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Invalid deadline date/time format.'}, status=400)
+
+    poster_file = request.FILES.get('poster_image')
+    img_error = _validate_uploaded_image(poster_file)
+    if img_error:
+        return JsonResponse({'ok': False, 'error': img_error}, status=400)
+
+    config.title = title
+    config.subtitle = subtitle or config.subtitle
+    config.announcement_bn = announcement_bn
+    config.status = status
+
+    config.prize_1_title = (request.POST.get('prize_1_title') or config.prize_1_title).strip()
+    config.prize_1_desc = (request.POST.get('prize_1_desc') or config.prize_1_desc).strip()
+    config.prize_2_title = (request.POST.get('prize_2_title') or config.prize_2_title).strip()
+    config.prize_2_desc = (request.POST.get('prize_2_desc') or config.prize_2_desc).strip()
+    config.prize_3_title = (request.POST.get('prize_3_title') or config.prize_3_title).strip()
+    config.prize_3_desc = (request.POST.get('prize_3_desc') or config.prize_3_desc).strip()
+
+    config.poster_url = (request.POST.get('poster_url') or '').strip()
+    if poster_file:
+        config.poster_image = poster_file
+
+    config.mask_phone_publicly = _parse_bool(request.POST.get('mask_phone_publicly'), default=True)
+    config.count_pending_orders = _parse_bool(request.POST.get('count_pending_orders'), default=False)
+
+    new_passcode = (request.POST.get('new_passcode') or '').strip()
+    if new_passcode:
+        if len(new_passcode) < 4:
+            return JsonResponse({'ok': False, 'error': 'New passcode must be at least 4 characters.'}, status=400)
+        config.set_passcode(new_passcode)
+
+    config.save()
+    return JsonResponse(
+        {
+            'ok': True,
+            'title': config.title,
+            'status': config.status,
+            'mask_phone_publicly': config.mask_phone_publicly,
+            'count_pending_orders': config.count_pending_orders,
+            'poster_url': config.display_poster_url,
+        }
+    )
+
+
+@require_GET
+def admin_export_leaderboard_csv(request):
+    """Export unmasked customer leaderboard as UTF-8 CSV for admin verification."""
+    if not request.session.get('is_daizzy_admin'):
+        return HttpResponse('Admin authentication required.', status=403)
+
+    leaderboard = get_leaderboard(include_unmasked=True)
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="daizzy-giveaway-leaderboard.csv"'
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+    writer.writerow(['Rank', 'Customer Name', 'Phone', 'Total Orders', 'Total Spent (BDT)'])
+    for row in leaderboard['rows']:
+        writer.writerow([row['rank'], row['name'], row['phone'], row['order_count'], row['total_spent']])
+    return response

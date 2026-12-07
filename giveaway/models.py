@@ -1,0 +1,200 @@
+"""Database models for Daizzy.online giveaway event, combos, and orders."""
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
+from django.db import models
+
+DEFAULT_ANNOUNCEMENT_BN = (
+    "🎉 বছরের শেষটা হোক Daizzy-এর সঙ্গে আনন্দ ও চমকে ভরপুর! 🎉\n\n"
+    "প্রিয় Daizzy পরিবার,\n\n"
+    "আপনাদের জন্য বছরের সবচেয়ে বড় ও আকর্ষণীয় আয়োজন নিয়ে হাজির হচ্ছে Daizzy.online! ❤️\n\n"
+    "বছরজুড়ে আপনাদের ভালোবাসা, বিশ্বাস এবং সহযোগিতার জন্য আমরা আয়োজন করতে যাচ্ছি একটি বিশেষ Year-End Grand Giveaway Event!\n\n"
+    "এবার থাকছে অর্ডারের ভিত্তিতে আকর্ষণীয় সব পুরস্কার!\n\n"
+    "🏆 1st Prize: একটি Premium Coffee Thermos এবং আরও আকর্ষণীয় উপহার!\n"
+    "🥈 2nd Prize: একটি সুন্দর Coffee Thermos!\n"
+    "🥉 3rd Prize: থাকছে আরও একটি চমৎকার ও আকর্ষণীয় উপহার!\n\n"
+    "✨ অংশগ্রহণ করবেন কীভাবে?\n"
+    "নিয়ম একদম সহজ!\n"
+    "আগামী 21 ডিসেম্বর পর্যন্ত Daizzy.online থেকে যেসব সম্মানিত কাস্টমার সবচেয়ে বেশি অর্ডার করবেন, তাদের মধ্য থেকেই নির্বাচিত হবেন আমাদের বিজয়ীরা!\n"
+    "অর্থাৎ, যত বেশি অর্ডার, পুরস্কার জেতার তত বেশি সুযোগ!\n\n"
+    "তাই আর দেরি কেন? আজই অর্ডার করুন Daizzy.online থেকে এবং হয়ে উঠুন আমাদের Grand Giveaway-এর বিজয়ী!\n\n"
+    "💜 আপনাদের ভালোবাসাই আমাদের সবচেয়ে বড় অনুপ্রেরণা।\n"
+    "Daizzy.online — Making Every Moment Special!\n\n"
+    "সবাইকে অসংখ্য ধন্যবাদ। আমাদের সঙ্গে থাকুন, কেনাকাটা করুন এবং জিতে নিন দারুণ সব উপহার!"
+)
+
+
+def default_event_deadline():
+    """Return 21 December 2026 23:59:59 Asia/Dhaka."""
+    return datetime(2026, 12, 21, 23, 59, 59, tzinfo=ZoneInfo('Asia/Dhaka'))
+
+
+class EventConfig(models.Model):
+    """Singleton configuration for the ongoing Daizzy giveaway event."""
+
+    STATUS_ACTIVE = 'active'
+    STATUS_ENDED = 'ended'
+    STATUS_WINNERS = 'winners_announced'
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, 'Active'),
+        (STATUS_ENDED, 'Ended'),
+        (STATUS_WINNERS, 'Winners Announced'),
+    ]
+
+    title = models.CharField(max_length=160, default='Year-End Grand Giveaway 2026')
+    subtitle = models.CharField(
+        max_length=200,
+        default='Daizzy.online — Making Every Moment Special!',
+    )
+    announcement_bn = models.TextField(default=DEFAULT_ANNOUNCEMENT_BN)
+    deadline = models.DateTimeField(default=default_event_deadline)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+
+    prize_1_title = models.CharField(max_length=140, default='Premium Coffee Thermos + Special Gifts')
+    prize_1_desc = models.CharField(
+        max_length=220,
+        default='একটি Premium Coffee Thermos এবং আরও আকর্ষণীয় উপহার!',
+    )
+    prize_2_title = models.CharField(max_length=140, default='Beautiful Coffee Thermos')
+    prize_2_desc = models.CharField(
+        max_length=220,
+        default='একটি সুন্দর Coffee Thermos!',
+    )
+    prize_3_title = models.CharField(max_length=140, default='Surprise Gift!')
+    prize_3_desc = models.CharField(
+        max_length=220,
+        default='থাকছে আরও একটি চমৎকার ও আকর্ষণীয় উপহার!',
+    )
+
+    poster_image = models.ImageField(upload_to='event/', blank=True, null=True)
+    poster_url = models.URLField(blank=True)
+
+    mask_phone_publicly = models.BooleanField(default=True)
+    count_pending_orders = models.BooleanField(default=False)
+    admin_passcode_hash = models.CharField(max_length=255, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Event Configuration'
+        verbose_name_plural = 'Event Configuration'
+
+    def __str__(self) -> str:
+        return self.title
+
+    @property
+    def display_poster_url(self) -> str:
+        if self.poster_image:
+            return self.poster_image.url
+        if self.poster_url:
+            return self.poster_url
+        return '/static/images/giveaway-poster.jpg'
+
+    def set_passcode(self, raw_passcode: str) -> None:
+        self.admin_passcode_hash = make_password(raw_passcode)
+
+    def verify_passcode(self, raw_passcode: str) -> bool:
+        if self.admin_passcode_hash:
+            return check_password(raw_passcode, self.admin_passcode_hash)
+        return raw_passcode == settings.DAIZZY_ADMIN_PASSCODE
+
+
+class ComboProduct(models.Model):
+    """Curated combo package available for customers to order."""
+
+    name = models.CharField(max_length=160)
+    badge = models.CharField(max_length=40, blank=True)
+    items_text = models.TextField(help_text='Enter one included combo item per line.')
+    price = models.PositiveIntegerField()
+    original_price = models.PositiveIntegerField(blank=True, null=True)
+    stock = models.PositiveIntegerField(blank=True, null=True)
+    image = models.ImageField(upload_to='combos/', blank=True, null=True)
+    image_url = models.URLField(blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    sort_order = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', '-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.name} (৳{self.price})'
+
+    @property
+    def items_list(self) -> list[str]:
+        return [line.strip() for line in self.items_text.splitlines() if line.strip()]
+
+    @property
+    def savings(self) -> int:
+        if self.original_price and self.original_price > self.price:
+            return self.original_price - self.price
+        return 0
+
+    @property
+    def display_image_url(self) -> str:
+        if self.image:
+            return self.image.url
+        if self.image_url:
+            return self.image_url
+        return '/static/images/giveaway-poster.jpg'
+
+
+class Order(models.Model):
+    """Customer combo order (submitted via /order/ or manually added in /admin/)."""
+
+    STATUS_PENDING = 'pending'
+    STATUS_CONFIRMED = 'confirmed'
+    STATUS_CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_CONFIRMED, 'Confirmed'),
+        (STATUS_CANCELLED, 'Cancelled'),
+    ]
+
+    SOURCE_WEB = 'web'
+    SOURCE_MANUAL = 'manual'
+    SOURCE_CHOICES = [
+        (SOURCE_WEB, 'Website Order'),
+        (SOURCE_MANUAL, 'Manual Admin Entry'),
+    ]
+
+    order_code = models.CharField(max_length=20, unique=True)
+    customer_name = models.CharField(max_length=140)
+    phone_raw = models.CharField(max_length=32)
+    phone_normalized = models.CharField(max_length=24, db_index=True)
+    full_address = models.TextField()
+    source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_WEB)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    manual_order_weight = models.PositiveIntegerField(
+        default=1,
+        help_text='Number of orders credited toward leaderboard rank for this entry.',
+    )
+    total_amount = models.PositiveIntegerField(default=0)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.order_code} — {self.customer_name} ({self.status})'
+
+
+class OrderItem(models.Model):
+    """Line item linking an Order to a ComboProduct snapshot."""
+
+    order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
+    combo = models.ForeignKey(ComboProduct, related_name='order_items', null=True, blank=True, on_delete=models.SET_NULL)
+    combo_name = models.CharField(max_length=160)
+    unit_price = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField(default=1)
+
+    def __str__(self) -> str:
+        return f'{self.combo_name} x{self.quantity}'
+
+    @property
+    def line_total(self) -> int:
+        return self.unit_price * self.quantity

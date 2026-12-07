@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Portal — {{ config.title }}{% endblock %}
+
+{% block content %}
+{% if not authenticated %}
+  <section style="display:flex; justify-content:center; padding-block:48px;">
+    <div class="glass-3" style="width:100%; max-width:440px; padding:32px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <span class="brand-dot"><i data-lucide="shield-check" width="18" height="18"></i></span>
+        <span class="pill-tag pill-lavender">Protected Workspace</span>
+      </div>
+      <h1 class="section-title" style="font-size:1.75rem; margin-bottom:8px;">Daizzy Admin Portal</h1>
+      <p class="muted" style="margin:0 0 20px; font-size:0.9rem;">
+        Enter your admin passcode to manage combos, confirm or add customer orders, and configure the giveaway event.
+      </p>
+
+      <form method="post" action="{% url 'giveaway:admin_login' %}" style="display:flex; flex-direction:column; gap:14px;">
+        {% csrf_token %}
+        <div class="field">
+          <label class="field-label" for="admin-passcode">Admin Passcode</label>
+          <input class="input" type="password" id="admin-passcode" name="passcode" placeholder="Enter passcode" required autofocus>
+        </div>
+        {% if login_error %}
+          <div class="field-error">{{ login_error }}</div>
+        {% endif %}
+        <button type="submit" class="btn btn-accent" style="width:100%;">
+          <i data-lucide="unlock" width="17" height="17"></i>
+          <span>Unlock Admin Portal</span>
+        </button>
+      </form>
+    </div>
+  </section>
+{% else %}
+  <section style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:24px;">
+    <div>
+      <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Daizzy Operations</span>
+      <h1 class="section-title">Admin Control Center</h1>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
+        <i data-lucide="external-link" width="15" height="15"></i>
+        <span>View Event Page</span>
+      </a>
+      <form method="post" action="{% url 'giveaway:admin_logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-sm">
+          <i data-lucide="lock" width="15" height="15"></i>
+          <span>Lock Portal</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section class="metrics-grid" aria-label="Store metrics">
+    <div class="glass-2 metric-card">
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Confirmed Revenue</div>
+      <div class="big-number" data-countup="{{ metrics.total_revenue }}" data-prefix="৳">৳{{ metrics.total_revenue }}</div>
+    </div>
+    <div class="glass-2 metric-card">
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Confirmed Orders</div>
+      <div class="big-number" data-countup="{{ metrics.confirmed_orders }}">{{ metrics.confirmed_orders }}</div>
+    </div>
+    <div class="glass-2 metric-card">
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Pending Verification</div>
+      <div class="big-number" style="color:var(--warning);" data-countup="{{ metrics.pending_orders }}">{{ metrics.pending_orders }}</div>
+    </div>
+    <div class="glass-2 metric-card">
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Ranked Customers</div>
+      <div class="big-number" data-countup="{{ metrics.ranked_customers }}">{{ metrics.ranked_customers }}</div>
+    </div>
+  </section>
+
+  <div class="segmented-track glass-1" role="tablist" aria-label="Admin sections">
+    <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders &amp; Manual Entry</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combo Products ({{ combos|length }})</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-rank" role="tab" aria-selected="false">Full Rank (Unmasked)</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-event" role="tab" aria-selected="false">Event Settings</button>
+  </div>
+
+  <!-- TAB 1: ORDERS & MANUAL ENTRY -->
+  <section id="tab-orders" class="admin-panel-section is-active">
+    <div class="admin-grid-2">
+      <div class="glass-2" style="padding:24px;">
+        <h2 class="card-title" style="margin-bottom:14px;">Add Manual Customer Order</h2>
+        <p class="muted" style="margin:0 0 16px; font-size:0.85rem;">
+          Record orders from Facebook, WhatsApp, or phone directly into the giveaway standings.
+        </p>
+
+        <form id="manual-order-form" style="display:flex; flex-direction:column; gap:12px;">
+          {% csrf_token %}
+          <div class="field">
+            <label class="field-label" for="mo-name">Customer Full Name</label>
+            <input class="input" type="text" id="mo-name" name="customer_name" placeholder="Full name" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="mo-phone">Phone Number</label>
+            <input class="input" type="tel" id="mo-phone" name="phone" placeholder="017XXXXXXXX" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="mo-address">Full Address</label>
+            <textarea class="textarea" id="mo-address" name="full_address" style="min-height:70px;" placeholder="Delivery address"></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1.5fr 0.7fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="mo-combo">Combo (Optional)</label>
+              <select class="select" id="mo-combo" name="combo_id">
+                <option value="">-- Custom / No specific combo --</option>
+                {% for combo in combos %}
+                  <option value="{{ combo.id }}" data-price="{{ combo.price }}">{{ combo.name }} (৳{{ combo.price }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="mo-qty">Qty</label>
+              <input class="input num" type="number" id="mo-qty" name="combo_quantity" value="1" min="1">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="mo-amount">Amount (৳)</label>
+              <input class="input num" type="number" id="mo-amount" name="total_amount" value="0" min="0">
+            </div>
+            <div class="field">
+              <label class="field-label" for="mo-weight">Order Count</label>
+              <input class="input num" type="number" id="mo-weight" name="manual_order_weight" value="1" min="1" title="How many orders this entry adds to the customer's rank">
+            </div>
+            <div class="field">
+              <label class="field-label" for="mo-status">Status</label>
+              <select class="select" id="mo-status" name="status">
+                <option value="confirmed" selected>Confirmed</option>
+                <option value="pending">Pending</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="mo-notes">Notes (Optional)</label>
+            <input class="input" type="text" id="mo-notes" name="notes" placeholder="e.g., Ordered via Facebook Inbox">
+          </div>
+
+          <button type="submit" class="btn btn-accent">
+            <i data-lucide="plus-circle" width="17" height="17"></i>
+            <span>Add Customer Order</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-2" style="padding:24px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <h2 class="card-title">Customer Orders ({{ orders|length }})</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary" data-order-filter="all">All</button>
+            <button type="button" class="btn btn-sm btn-glass" data-order-filter="pending">Pending{% if metrics.pending_orders %} ({{ metrics.pending_orders }}){% endif %}</button>
+            <button type="button" class="btn btn-sm btn-glass" data-order-filter="confirmed">Confirmed</button>
+            <button type="button" class="btn btn-sm btn-glass" data-order-filter="cancelled">Cancelled</button>
+          </div>
+        </div>
+
+        <div class="search-box" style="max-width:100%; margin-bottom:14px;">
+          <i data-lucide="search" width="16" height="16"></i>
+          <input type="search" id="admin-order-search" class="input" placeholder="Search orders by code, customer name, or phone...">
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Items &amp; Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-orders-tbody">
+              {% for order in orders %}
+                <tr data-order-row data-status="{{ order.status }}">
+                  <td>
+                    <div class="num" style="font-weight:700;">{{ order.order_code }}</div>
+                    <div class="muted" style="font-size:0.75rem;">{{ order.get_source_display }}</div>
+                  </td>
+                  <td>
+                    <div style="font-weight:600;">{{ order.customer_name }}</div>
+                    <div class="muted num" style="font-size:0.8rem;">{{ order.phone_raw }}</div>
+                    <div class="muted" style="font-size:0.75rem; max-width:200px;">{{ order.full_address }}</div>
+                  </td>
+                  <td>
+                    {% for item in order.items.all %}
+                      <div style="font-size:0.8rem;">{{ item.combo_name }} ×{{ item.quantity }}</div>
+                    {% empty %}
+                      <div class="muted" style="font-size:0.8rem;">Manual entry</div>
+                    {% endfor %}
+                    <div class="num" style="font-weight:700; margin-top:4px;">
+                      ৳{{ order.total_amount }}
+                      {% if order.manual_order_weight > 1 %}
+                        <span class="pill-tag pill-lavender">×{{ order.manual_order_weight }} orders</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    {% if order.status == 'confirmed' %}
+                      <span class="pill-tag pill-success">Confirmed</span>
+                    {% elif order.status == 'pending' %}
+                      <span class="pill-tag pill-warning">Pending</span>
+                    {% else %}
+                      <span class="pill-tag pill-danger">Cancelled</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                      {% if order.status != 'confirmed' %}
+                        <button type="button" class="btn btn-sm btn-success" data-order-action="confirm" data-order-id="{{ order.id }}">Confirm</button>
+                      {% endif %}
+                      {% if order.status != 'cancelled' %}
+                        <button type="button" class="btn btn-sm btn-glass" data-order-action="cancel" data-order-id="{{ order.id }}">Cancel</button>
+                      {% endif %}
+                      <button type="button" class="btn btn-sm btn-danger" data-order-action="delete" data-order-id="{{ order.id }}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="muted" style="text-align:center; padding:28px;">No orders recorded yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: COMBO PRODUCTS -->
+  <section id="tab-combos" class="admin-panel-section">
+    <div class="admin-grid-2">
+      <div class="glass-2" style="padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 class="card-title" id="combo-form-heading">Add New Combo Product</h2>
+          <button type="button" id="combo-reset-btn" class="btn btn-glass btn-sm" style="display:none;">Cancel Edit</button>
+        </div>
+
+        <form id="combo-form" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:12px;">
+          {% csrf_token %}
+          <input type="hidden" id="combo-id" name="combo_id" value="">
+
+          <div class="field">
+            <label class="field-label" for="combo-name">Combo Name</label>
+            <input class="input" type="text" id="combo-name" name="name" placeholder="e.g., Winter Cozy Craft Combo" required>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="combo-badge">Badge Tag (Optional)</label>
+              <input class="input" type="text" id="combo-badge" name="badge" placeholder="Best Value / Limited">
+            </div>
+            <div class="field">
+              <label class="field-label" for="combo-sort">Sort Order</label>
+              <input class="input num" type="number" id="combo-sort" name="sort_order" value="0">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="combo-items">Combo Items (one item per line)</label>
+            <textarea class="textarea" id="combo-items" name="items_text" placeholder="1x Coffee Thermos&#10;2x Handmade Candles&#10;1x Gift Box" required></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="combo-price">Price (৳)</label>
+              <input class="input num" type="number" id="combo-price" name="price" min="1" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="combo-original">Original (৳)</label>
+              <input class="input num" type="number" id="combo-original" name="original_price" min="0" placeholder="Optional">
+            </div>
+            <div class="field">
+              <label class="field-label" for="combo-stock">Stock</label>
+              <input class="input num" type="number" id="combo-stock" name="stock" min="0" placeholder="Unlimited">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="combo-image-file">Upload Combo Image</label>
+            <input class="input" type="file" id="combo-image-file" name="image" accept="image/*" style="padding:8px;">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="combo-image-url">Or Image URL</label>
+            <input class="input" type="url" id="combo-image-url" name="image_url" placeholder="https://...">
+            <span class="muted" style="font-size:0.75rem;">Tip: On free cloud hosting (Render/Koyeb), paste a hosted Image URL (e.g. ImgBB/Cloudinary) so images persist across restarts.</span>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="combo-active" name="is_active" checked>
+            <span style="font-weight:600; font-size:0.875rem;">Show combo on public /order/ page</span>
+          </label>
+
+          <button type="submit" class="btn btn-accent">
+            <i data-lucide="save" width="17" height="17"></i>
+            <span id="combo-submit-label">Save Combo Product</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-2" style="padding:24px;">
+        <h2 class="card-title" style="margin-bottom:14px;">Published &amp; Draft Combos</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          {% for combo in combos %}
+            <div class="glass-1" style="padding:14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+              <div style="display:flex; gap:12px; align-items:center; min-width:220px; flex:1;">
+                <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" style="width:68px; height:68px; object-fit:cover; border-radius:12px;">
+                <div>
+                  <div style="font-weight:700;">{{ combo.name }}</div>
+                  <div class="num" style="font-size:0.875rem;">
+                    ৳{{ combo.price }}
+                    {% if combo.original_price %}<span class="muted" style="text-decoration:line-through;">৳{{ combo.original_price }}</span>{% endif %}
+                    • {{ combo.items_list|length }} items
+                  </div>
+                  <div style="display:flex; gap:6px; margin-top:4px;">
+                    {% if combo.is_active %}
+                      <span class="pill-tag pill-success">Active</span>
+                    {% else %}
+                      <span class="pill-tag pill-warning">Hidden</span>
+                    {% endif %}
+                    {% if combo.badge %}<span class="pill-tag">{{ combo.badge }}</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  data-edit-combo
+                  data-id="{{ combo.id }}"
+                  data-name="{{ combo.name }}"
+                  data-badge="{{ combo.badge }}"
+                  data-items="{{ combo.items_text }}"
+                  data-price="{{ combo.price }}"
+                  data-original="{{ combo.original_price|default_if_none:'' }}"
+                  data-stock="{{ combo.stock|default_if_none:'' }}"
+                  data-sort="{{ combo.sort_order }}"
+                  data-image-url="{{ combo.image_url }}"
+                  data-active="{{ combo.is_active|yesno:'1,0' }}"
+                >Edit</button>
+                <button type="button" class="btn btn-sm btn-glass" data-toggle-combo="{{ combo.id }}">
+                  {% if combo.is_active %}Hide{% else %}Activate{% endif %}
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete-combo="{{ combo.id }}">Delete</button>
+              </div>
+            </div>
+          {% empty %}
+            <p class="muted">No combos added yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: UNMASKED LEADERBOARD -->
+  <section id="tab-rank" class="admin-panel-section">
+    <div class="glass-2" style="padding:24px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+        <div>
+          <h2 class="card-title">Full Customer Leaderboard (Unmasked Phones)</h2>
+          <p class="muted" style="margin:4px 0 0; font-size:0.85rem;">Full phone numbers are visible here for winner verification.</p>
+        </div>
+        <a href="{% url 'giveaway:admin_export_csv' %}" class="btn btn-primary btn-sm">
+          <i data-lucide="download" width="15" height="15"></i>
+          <span>Export CSV</span>
+        </a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Customer Name</th>
+              <th>Phone Number</th>
+              <th>Total Orders</th>
+              <th>Total Spent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in leaderboard.rows %}
+              <tr>
+                <td><span class="rank-chip {{ row.medal }}">#{{ row.rank }}</span></td>
+                <td style="font-weight:600;">{{ row.name }}</td>
+                <td class="num">{{ row.phone }}</td>
+                <td class="num" style="font-weight:700;">{{ row.order_count }}</td>
+                <td class="num">৳{{ row.total_spent }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="muted" style="text-align:center; padding:24px;">No eligible orders yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EVENT SETTINGS -->
+  <section id="tab-event" class="admin-panel-section">
+    <div class="glass-2" style="padding:24px; max-width:860px;">
+      <h2 class="card-title" style="margin-bottom:16px;">Event Configuration &amp; Giveaway Rules</h2>
+
+      <form id="event-form" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:14px;">
+        {% csrf_token %}
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="field">
+            <label class="field-label" for="ev-title">Event Title</label>
+            <input class="input" type="text" id="ev-title" name="title" value="{{ config.title }}" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="ev-subtitle">Subtitle / Tagline</label>
+            <input class="input" type="text" id="ev-subtitle" name="subtitle" value="{{ config.subtitle }}">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="field">
+            <label class="field-label" for="ev-deadline">Deadline (Asia/Dhaka)</label>
+            <input class="input" type="datetime-local" id="ev-deadline" name="deadline" value="{{ deadline_local }}">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ev-status">Event Status</label>
+            <select class="select" id="ev-status" name="status">
+              <option value="active" {% if config.status == 'active' %}selected{% endif %}>Active (Accepting Orders)</option>
+              <option value="ended" {% if config.status == 'ended' %}selected{% endif %}>Ended</option>
+              <option value="winners_announced" {% if config.status == 'winners_announced' %}selected{% endif %}>Winners Announced (Confetti)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="ev-bn">Bengali Event Announcement</label>
+          <textarea class="textarea" id="ev-bn" name="announcement_bn" style="min-height:220px;" required>{{ config.announcement_bn }}</textarea>
+          <span class="muted" style="font-size:0.78rem;">Supports Markdown headings (<code>#</code>, <code>###</code>), <code>**bold**</code>, and <code>- bullet</code> lists.</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          <div class="glass-1" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <span class="pill-tag pill-gold" style="align-self:start;">1st Prize</span>
+            <input class="input" type="text" name="prize_1_title" value="{{ config.prize_1_title }}" placeholder="1st Prize title">
+            <input class="input" type="text" name="prize_1_desc" value="{{ config.prize_1_desc }}" placeholder="1st Prize description">
+          </div>
+          <div class="glass-1" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <span class="pill-tag" style="align-self:start;">2nd Prize</span>
+            <input class="input" type="text" name="prize_2_title" value="{{ config.prize_2_title }}" placeholder="2nd Prize title">
+            <input class="input" type="text" name="prize_2_desc" value="{{ config.prize_2_desc }}" placeholder="2nd Prize description">
+          </div>
+          <div class="glass-1" style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <span class="pill-tag" style="align-self:start;">3rd Prize</span>
+            <input class="input" type="text" name="prize_3_title" value="{{ config.prize_3_title }}" placeholder="3rd Prize title">
+            <input class="input" type="text" name="prize_3_desc" value="{{ config.prize_3_desc }}" placeholder="3rd Prize description">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="field">
+            <label class="field-label" for="ev-poster-file">Upload New Event Poster</label>
+            <input class="input" type="file" id="ev-poster-file" name="poster_image" accept="image/*" style="padding:8px;">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ev-poster-url">Or Poster URL</label>
+            <input class="input" type="url" id="ev-poster-url" name="poster_url" value="{{ config.poster_url }}" placeholder="https://...">
+          </div>
+        </div>
+
+        <div class="glass-1" style="padding:14px; display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="mask_phone_publicly" {% if config.mask_phone_publicly %}checked{% endif %}>
+            <span><strong>Mask phone numbers publicly</strong> on the main leaderboard (e.g., <code>017****5678</code>)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="count_pending_orders" {% if config.count_pending_orders %}checked{% endif %}>
+            <span><strong>Count pending orders immediately</strong> on the public leaderboard (otherwise only Admin-confirmed orders count)</span>
+          </label>
+        </div>
+
+        <div class="field" style="max-width:340px;">
+          <label class="field-label" for="ev-passcode">Change Admin Passcode (Optional)</label>
+          <input class="input" type="password" id="ev-passcode" name="new_passcode" placeholder="Leave blank to keep current">
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-accent">
+            <i data-lucide="save" width="17" height="17"></i>
+            <span>Save Event Settings</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if authenticated %}
+<script src="{% static 'js/admin.js' %}"></script>
+{% endif %}
+{% endblock %}

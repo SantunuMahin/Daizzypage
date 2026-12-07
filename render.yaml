@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: daizzy-giveaway
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn daizzy_site.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,daizzy.online,www.daizzy.online"
+      - key: DAIZZY_ADMIN_PASSCODE
+        sync: false
+      - key: DATABASE_URL
+        sync: false
