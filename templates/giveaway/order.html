@@ -139,9 +139,9 @@
       </div>
 
       <div class="glass-1" style="padding:12px 14px; border-color:rgba(184,190,221,0.45);" lang="bn">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <div>
-            <div style="font-size:0.78rem; font-weight:600; color:var(--muted);">ডেলিভারি অ্যাডভান্স পাঠানোর নাম্বার (bKash / Nagad)</div>
+            <div style="font-size:0.78rem; font-weight:600; color:var(--muted);">ডেলিভারি অ্যাডভান্স (bKash / Nagad)</div>
             <div class="num" id="advance-receiver-number" style="font-size:1.05rem; font-weight:700; color:var(--accent);">{{ config.advance_receiver_phone }}</div>
           </div>
           <button type="button" id="copy-advance-number-btn" class="btn btn-glass btn-sm">
@@ -152,22 +152,20 @@
       </div>
 
       <div class="field" lang="bn">
-        <label class="field-label" for="advance_payment_phone">যে নাম্বার থেকে ডেলিভারি অ্যাডভান্স করেছেন</label>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:2px;">
-          <button type="button" class="btn btn-glass btn-sm" id="adv-same-btn">হ্যাঁ / Yes (একই নাম্বার)</button>
-          <button type="button" class="btn btn-glass btn-sm" id="adv-other-btn">না / No (অন্য নাম্বার লিখুন)</button>
+        <label class="field-label" for="advance_payment_phone">ডেলিভারি ও অ্যাডভান্স নাম্বার কি একই?</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="btn btn-glass btn-sm" id="adv-same-btn">হ্যাঁ (একই নাম্বার)</button>
+          <button type="button" class="btn btn-glass btn-sm" id="adv-other-btn">না (অন্য নাম্বার)</button>
         </div>
-        <input
-          class="input"
-          type="text"
-          id="advance_payment_phone"
-          name="advance_payment_phone"
-          placeholder="একই হলে লিখুন Yes / ইয়েস — না হলে পুরো নাম্বারটি লিখুন"
-          required
-        >
-        <span class="muted" style="font-size:0.76rem; line-height:1.45;">
-          যদি ডেলিভারিতে দেওয়া নাম্বার আর বিকাশ/নগদ অ্যাডভান্স করার নাম্বার দোনোটাই একই হয় তাহলে শুধু <strong>ইয়েস (Yes)</strong> লিখুন। আর যদি না হয় তাহলে পুরো নাম্বারটি যেখান থেকে অ্যাডভান্স করবেন ওই নাম্বারটা লিখতে হবে।
-        </span>
+        <div id="adv-phone-wrap" style="display:none; margin-top:4px;">
+          <input
+            class="input num"
+            type="tel"
+            id="advance_payment_phone"
+            name="advance_payment_phone"
+            placeholder="যে নাম্বার থেকে অ্যাডভান্স করেছেন (017XXXXXXXX)"
+          >
+        </div>
       </div>
 
       <div id="order-error-box" class="field-error" style="display:none;"></div>

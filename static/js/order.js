@@ -122,23 +122,37 @@
       }
     });
 
-    // Quick Yes / No helpers for advance payment phone
+    // Simple Yes / No toggle for advance payment phone
     const advInput = document.getElementById('advance_payment_phone');
+    const advWrap = document.getElementById('adv-phone-wrap');
     const sameBtn = document.getElementById('adv-same-btn');
     const otherBtn = document.getElementById('adv-other-btn');
+
+    function resetAdvanceChoice() {
+      if (advInput) advInput.value = '';
+      if (advWrap) advWrap.style.display = 'none';
+      sameBtn?.classList.remove('btn-primary');
+      sameBtn?.classList.add('btn-glass');
+      otherBtn?.classList.remove('btn-primary');
+      otherBtn?.classList.add('btn-glass');
+    }
+
     sameBtn?.addEventListener('click', () => {
       if (!advInput) return;
       advInput.value = 'Yes';
+      if (advWrap) advWrap.style.display = 'none';
       sameBtn.classList.add('btn-primary');
       sameBtn.classList.remove('btn-glass');
       otherBtn?.classList.remove('btn-primary');
       otherBtn?.classList.add('btn-glass');
     });
+
     otherBtn?.addEventListener('click', () => {
       if (!advInput) return;
       if (['yes', 'ইয়েস', 'ইয়েস', 'হ্যাঁ'].includes(advInput.value.trim().toLowerCase())) {
         advInput.value = '';
       }
+      if (advWrap) advWrap.style.display = 'block';
       otherBtn.classList.add('btn-primary');
       otherBtn.classList.remove('btn-glass');
       sameBtn?.classList.remove('btn-primary');
@@ -202,6 +216,7 @@
           selections.clear();
           updateSummary();
           form.reset();
+          resetAdvanceChoice();
           if (modal) modal.classList.add('is-open');
           if (window.Daizzy) window.Daizzy.showToast(`Order ${data.order.order_code} placed!`, 'success');
         } catch (err) {
