@@ -78,7 +78,7 @@
             {% endif %}
           </div>
 
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:auto; padding-top:6px;">
+          <div class="combo-actions-row">
             <div class="qty-stepper">
               <button type="button" class="qty-btn" data-qty-action="dec" aria-label="Decrease quantity of {{ combo.name }}">-</button>
               <span class="qty-value num" data-qty-display>0</span>
@@ -177,7 +177,7 @@
     </p>
     <p id="modal-status-note" class="glass-1" style="padding:12px 14px; margin:0 0 20px; font-size:0.875rem;"></p>
 
-    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+    <div class="modal-actions-row">
       <a href="{% url 'giveaway:event_page' %}#leaderboard" class="btn btn-accent">View Leaderboard</a>
       <button type="button" id="modal-continue-btn" class="btn btn-primary">Order Another Combo</button>
     </div>

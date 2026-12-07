@@ -103,7 +103,7 @@
             <textarea class="textarea" id="mo-address" name="full_address" style="min-height:70px;" placeholder="Delivery address"></textarea>
           </div>
 
-          <div style="display:grid; grid-template-columns:1.5fr 0.7fr; gap:10px;">
+          <div class="form-row-combo">
             <div class="field">
               <label class="field-label" for="mo-combo">Combo (Optional)</label>
               <select class="select" id="mo-combo" name="combo_id">
@@ -119,7 +119,7 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="form-row-3">
             <div class="field">
               <label class="field-label" for="mo-amount">Amount (৳)</label>
               <input class="input num" type="number" id="mo-amount" name="total_amount" value="0" min="0">
@@ -252,7 +252,7 @@
             <input class="input" type="text" id="combo-name" name="name" placeholder="e.g., Winter Cozy Craft Combo" required>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-row-2">
             <div class="field">
               <label class="field-label" for="combo-badge">Badge Tag (Optional)</label>
               <input class="input" type="text" id="combo-badge" name="badge" placeholder="Best Value / Limited">
@@ -268,7 +268,7 @@
             <textarea class="textarea" id="combo-items" name="items_text" placeholder="1x Coffee Thermos&#10;2x Handmade Candles&#10;1x Gift Box" required></textarea>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="form-row-3">
             <div class="field">
               <label class="field-label" for="combo-price">Price (৳)</label>
               <input class="input num" type="number" id="combo-price" name="price" min="1" required>
@@ -413,7 +413,7 @@
 
       <form id="event-form" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:14px;">
         {% csrf_token %}
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-row-2">
           <div class="field">
             <label class="field-label" for="ev-title">Event Title</label>
             <input class="input" type="text" id="ev-title" name="title" value="{{ config.title }}" required>
@@ -424,7 +424,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-row-2">
           <div class="field">
             <label class="field-label" for="ev-deadline">Deadline (Asia/Dhaka)</label>
             <input class="input" type="datetime-local" id="ev-deadline" name="deadline" value="{{ deadline_local }}">
@@ -463,7 +463,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-row-2">
           <div class="field">
             <label class="field-label" for="ev-poster-file">Upload New Event Poster</label>
             <input class="input" type="file" id="ev-poster-file" name="poster_image" accept="image/*" style="padding:8px;">
