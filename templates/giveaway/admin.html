@@ -493,9 +493,15 @@
           </label>
         </div>
 
-        <div class="field" style="max-width:340px;">
-          <label class="field-label" for="ev-passcode">Change Admin Passcode (Optional)</label>
-          <input class="input" type="password" id="ev-passcode" name="new_passcode" placeholder="Leave blank to keep current">
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="ev-advance-phone">Delivery Advance Payment Number (bKash / Nagad)</label>
+            <input class="input num" type="text" id="ev-advance-phone" name="advance_receiver_phone" value="{{ config.advance_receiver_phone }}" placeholder="+880 1611-193115">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ev-passcode">Change Admin Passcode (Optional)</label>
+            <input class="input" type="password" id="ev-passcode" name="new_passcode" placeholder="Leave blank to keep current">
+          </div>
         </div>
 
         <div>

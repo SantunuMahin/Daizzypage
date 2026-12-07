@@ -73,6 +73,11 @@ class EventConfig(models.Model):
 
     poster_image = models.ImageField(upload_to='event/', blank=True, null=True)
     poster_url = models.URLField(blank=True)
+    advance_receiver_phone = models.CharField(
+        max_length=40,
+        default='+880 1611-193115',
+        help_text='bKash/Nagad number shown on checkout for delivery advance.',
+    )
 
     mask_phone_publicly = models.BooleanField(default=True)
     count_pending_orders = models.BooleanField(default=False)

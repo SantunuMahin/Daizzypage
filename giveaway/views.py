@@ -248,9 +248,19 @@ def api_create_order(request):
         )
     if not full_address or len(full_address) < 6:
         return JsonResponse({'ok': False, 'error': 'Please enter your complete delivery address.'}, status=400)
-    if not is_valid_phone(advance_payment_phone):
+
+    yes_aliases = {'yes', 'y', 'same', 'ইয়েস', 'ইয়েস', 'হ্যাঁ', 'হ্যা'}
+    cleaned_adv = advance_payment_phone.strip().lower()
+    if cleaned_adv in yes_aliases:
+        resolved_advance_phone = f'{phone_raw} (Same)'
+    elif is_valid_phone(advance_payment_phone):
+        resolved_advance_phone = normalize_phone(advance_payment_phone)
+    else:
         return JsonResponse(
-            {'ok': False, 'error': 'যে নাম্বার থেকে ডেলিভারি অ্যাডভান্স করেছেন, সেই সঠিক মোবাইল নাম্বারটি লিখুন (যেমন: 017XXXXXXXX)।'},
+            {
+                'ok': False,
+                'error': 'ডেলিভারি নাম্বারের সাথে অ্যাডভান্স নাম্বার এক হলে "Yes / ইয়েস" লিখুন, অথবা যে নাম্বার থেকে অ্যাডভান্স করেছেন সেই পুরো মোবাইল নাম্বারটি লিখুন।',
+            },
             status=400,
         )
     if not isinstance(items_payload, list) or not items_payload:
@@ -309,7 +319,7 @@ def api_create_order(request):
             customer_name=customer_name,
             phone_raw=phone_raw,
             phone_normalized=normalized,
-            advance_payment_phone=advance_payment_phone,
+            advance_payment_phone=resolved_advance_phone,
             full_address=full_address,
             source=Order.SOURCE_WEB,
             status=Order.STATUS_PENDING,
@@ -609,6 +619,9 @@ def admin_update_event(request):
     config.prize_3_desc = (request.POST.get('prize_3_desc') or config.prize_3_desc).strip()
 
     config.poster_url = (request.POST.get('poster_url') or '').strip()
+    advance_receiver = (request.POST.get('advance_receiver_phone') or '').strip()
+    if advance_receiver:
+        config.advance_receiver_phone = advance_receiver
     if poster_file:
         config.poster_image = poster_file
 

@@ -88,12 +88,20 @@ class OrderAndLeaderboardTests(TestCase):
         }
         bad_res = self.client.post(
             reverse('giveaway:api_create_order'),
-            data=json.dumps(base_payload),
+            data=json.dumps({**base_payload, 'advance_payment_phone': 'না'}),
             content_type='application/json',
         )
         self.assertEqual(bad_res.status_code, 400)
 
-        payload = {**base_payload, 'advance_payment_phone': '01811998877'}
+        yes_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({**base_payload, 'advance_payment_phone': 'ইয়েস'}),
+            content_type='application/json',
+        )
+        self.assertEqual(yes_res.status_code, 201)
+        self.assertEqual(yes_res.json()['order']['advance_payment_phone'], '+8801711-223344 (Same)')
+
+        payload = {**base_payload, 'advance_payment_phone': 'না 01811998877'}
         res = self.client.post(
             reverse('giveaway:api_create_order'),
             data=json.dumps(payload),
