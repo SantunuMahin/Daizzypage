@@ -12,6 +12,10 @@ urlpatterns = [
     path('order/', views.order_page, name='order_page'),
     path('admin/', views.admin_page, name='admin_page'),
 
+    # PWA manifest & service worker
+    path('manifest.webmanifest', views.web_manifest, name='web_manifest'),
+    path('sw.js', views.service_worker, name='service_worker'),
+
     # Public APIs
     path('api/leaderboard/', views.api_leaderboard, name='api_leaderboard'),
     path('api/orders/', views.api_create_order, name='api_create_order'),

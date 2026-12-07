@@ -1,0 +1,46 @@
+{
+  "id": "/",
+  "name": "Daizzy — Year-End Grand Giveaway",
+  "short_name": "Daizzy",
+  "description": "Shop curated combos, track live customer rankings, and win Daizzy Year-End Grand Giveaway prizes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1C1B22",
+  "theme_color": "#4A5578",
+  "icons": [
+    {
+      "src": "/static/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/images/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Rank",
+      "short_name": "Rank",
+      "url": "/#leaderboard",
+      "icons": [{ "src": "/static/images/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Order Combos",
+      "short_name": "Order",
+      "url": "/order/",
+      "icons": [{ "src": "/static/images/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

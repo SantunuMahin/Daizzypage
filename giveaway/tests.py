@@ -325,3 +325,17 @@ class HttpErrorHandlersTests(TestCase):
         self.assertEqual(api_res.status_code, 404)
         self.assertEqual(api_res.json()['status'], 404)
 
+    def test_pwa_manifest_and_service_worker_served(self):
+        client = Client()
+        m_res = client.get('/manifest.webmanifest')
+        self.assertEqual(m_res.status_code, 200)
+        self.assertIn('application/manifest+json', m_res['Content-Type'])
+        manifest = json.loads(m_res.content.decode('utf-8'))
+        self.assertEqual(manifest['display'], 'standalone')
+        self.assertTrue(len(manifest['icons']) >= 2)
+
+        sw_res = client.get('/sw.js')
+        self.assertEqual(sw_res.status_code, 200)
+        self.assertIn('javascript', sw_res['Content-Type'])
+        self.assertIn(b'fetch', sw_res.content)
+

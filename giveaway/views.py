@@ -7,6 +7,7 @@ from functools import wraps
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
@@ -639,6 +640,28 @@ def admin_export_leaderboard_csv(request):
     for row in leaderboard['rows']:
         writer.writerow([row['rank'], row['name'], row['phone'], row['order_count'], row['total_spent']])
     return response
+
+
+@require_GET
+def web_manifest(request):
+    """Serve PWA web app manifest at root /manifest.webmanifest."""
+    manifest_path = Path(settings.BASE_DIR) / 'static' / 'manifest.webmanifest'
+    return HttpResponse(
+        manifest_path.read_text(encoding='utf-8'),
+        content_type='application/manifest+json',
+    )
+
+
+@require_GET
+def service_worker(request):
+    """Serve PWA service worker at root /sw.js for full-site scope."""
+    sw_path = Path(settings.BASE_DIR) / 'static' / 'sw.js'
+    resp = HttpResponse(
+        sw_path.read_text(encoding='utf-8'),
+        content_type='application/javascript',
+    )
+    resp['Cache-Control'] = 'no-cache'
+    return resp
 
 
 def _is_api_request(request) -> bool:
