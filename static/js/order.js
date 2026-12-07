@@ -110,7 +110,7 @@
     document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
     document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
 
-    // 10-second auto-dismissing Delivery Charge Mandatory popup (browser localStorage based)
+    // 15-second auto-dismissing Delivery Charge Mandatory popup (browser localStorage based)
     const noticeModal = document.getElementById('delivery-notice-modal');
     if (noticeModal) {
       const NOTICE_KEY = 'daizzy_delivery_notice_seen';
@@ -132,7 +132,7 @@
         noticeModal.classList.add('is-open');
 
         const timerLabel = document.getElementById('delivery-notice-timer');
-        let remaining = 10;
+        let remaining = 15;
         let closed = false;
 
         const dismissNotice = () => {
@@ -156,7 +156,7 @@
           }
         }, 1000);
 
-        setTimeout(dismissNotice, 10000);
+        setTimeout(dismissNotice, 15000);
         document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
         noticeModal.addEventListener('click', (e) => {
           if (e.target === noticeModal) dismissNotice();

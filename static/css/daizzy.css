@@ -1725,7 +1725,7 @@ textarea {
 }
 
 .delivery-notice-backdrop.is-open .delivery-notice-bar {
-  animation: notice-drain 10s linear forwards;
+  animation: notice-drain 15s linear forwards;
 }
 
 @keyframes notice-drain {
