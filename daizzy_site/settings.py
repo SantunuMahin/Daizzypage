@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -96,8 +97,9 @@ TEMPLATES = [
 WSGI_APPLICATION = 'daizzy_site.wsgi.application'
 ASGI_APPLICATION = 'daizzy_site.asgi.application'
 
+_is_test_run = 'test' in sys.argv
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
-if DATABASE_URL and importlib.util.find_spec('dj_database_url') is not None:
+if DATABASE_URL and (not _is_test_run or os.environ.get('TEST_USE_POSTGRES')) and importlib.util.find_spec('dj_database_url') is not None:
     import dj_database_url
 
     DATABASES = {
@@ -145,10 +147,27 @@ if HAS_WHITENOISE and not DEBUG:
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SESSION_COOKIE_SECURE = os.environ.get('DJANGO_SECURE_COOKIES', 'True').lower() in ('1', 'true', 'yes')
+    SESSION_COOKIE_SECURE = os.environ.get(
+        'DJANGO_SECURE_COOKIES',
+        'False' if _is_test_run else 'True',
+    ).lower() in ('1', 'true', 'yes')
     CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    SECURE_SSL_REDIRECT = os.environ.get(
+        'DJANGO_SECURE_SSL_REDIRECT',
+        'False' if _is_test_run else 'True',
+    ).lower() in ('1', 'true', 'yes')
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0' if _is_test_run else '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
+    SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
