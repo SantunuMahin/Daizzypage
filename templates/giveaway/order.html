@@ -228,8 +228,44 @@
   </div>
   <a href="#checkout-heading" class="btn btn-accent btn-sm">Checkout</a>
 </div>
+
+{% if show_delivery_notice %}
+<div id="delivery-notice-modal" class="modal-backdrop delivery-notice-backdrop is-open" role="dialog" aria-modal="true" aria-labelledby="delivery-notice-title" lang="bn">
+  <div class="glass-3 modal-card delivery-notice-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="pill-tag pill-lavender">
+        <i data-lucide="info" width="14" height="14"></i>
+        <span>গুরুত্বপূর্ণ নির্দেশনা</span>
+      </span>
+      <button type="button" id="close-delivery-notice" class="icon-btn" style="width:36px;height:36px;" aria-label="Close notice">
+        <i data-lucide="x" width="16" height="16"></i>
+      </button>
+    </div>
+
+    <div class="delivery-notice-icon" aria-hidden="true">
+      <i data-lucide="truck" width="26" height="26"></i>
+    </div>
+
+    <h3 id="delivery-notice-title" class="section-title" style="font-size:1.35rem; margin-bottom:10px;">
+      অর্ডার কনফার্ম করতে ডেলিভারি চার্জ বাধ্যতামূলক
+    </h3>
+
+    <p class="muted" style="margin:0 0 16px; font-size:0.95rem; line-height:1.6;">
+      আপনার অর্ডারটি নিশ্চিত করতে ডেলিভারি চার্জ ({{ config.advance_receiver_phone }} নাম্বারে bKash / Nagad) অ্যাডভান্স করে অর্ডার সম্পন্ন করুন।
+    </p>
+
+    <div class="pill-tag num" id="delivery-notice-timer" style="margin-bottom:4px;">
+      ৫ সেকেন্ড পর আপনা-আপনি বন্ধ হবে (5s)
+    </div>
+
+    <div class="delivery-notice-track" aria-hidden="true">
+      <div class="delivery-notice-bar"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/order.js' %}?v=2"></script>
+<script src="{% static 'js/order.js' %}?v=3"></script>
 {% endblock %}

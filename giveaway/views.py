@@ -8,14 +8,14 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ComboProduct, EventConfig, Order, OrderItem
+from .models import ComboProduct, DeliveryNoticeSeen, EventConfig, Order, OrderItem
 from .services import (
     generate_order_code,
     get_event_config,
@@ -140,21 +140,40 @@ def event_page(request):
     )
 
 
+def _get_client_ip(request) -> str:
+    xff = (request.META.get('HTTP_X_FORWARDED_FOR') or '').strip()
+    if xff:
+        ip = xff.split(',')[0].strip()
+        if ip:
+            return ip[:64]
+    return (request.META.get('REMOTE_ADDR') or 'unknown').strip()[:64]
+
+
 @require_GET
 def order_page(request):
     """Combo showcase and customer order checkout page."""
     config = get_event_config()
     combos = ComboProduct.objects.filter(is_active=True)
 
-    return render(
+    client_ip = _get_client_ip(request)
+    try:
+        _, created = DeliveryNoticeSeen.objects.get_or_create(ip_address=client_ip)
+        show_delivery_notice = created
+    except IntegrityError:
+        show_delivery_notice = False
+
+    response = render(
         request,
         'giveaway/order.html',
         {
             'config': config,
             'combos': combos,
+            'show_delivery_notice': show_delivery_notice,
             'active_nav': 'order',
         },
     )
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @require_GET

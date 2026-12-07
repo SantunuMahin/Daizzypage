@@ -110,6 +110,41 @@
     document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
     document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
 
+    // 5-second auto-dismissing Delivery Charge Mandatory popup (shown once per IP)
+    const noticeModal = document.getElementById('delivery-notice-modal');
+    if (noticeModal) {
+      const timerLabel = document.getElementById('delivery-notice-timer');
+      let remaining = 5;
+      let closed = false;
+
+      const dismissNotice = () => {
+        if (closed) return;
+        closed = true;
+        clearInterval(countdownInterval);
+        noticeModal.classList.add('is-closing');
+        setTimeout(() => {
+          noticeModal.classList.remove('is-open', 'is-closing');
+          noticeModal.remove();
+        }, 280);
+      };
+
+      const countdownInterval = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0 && timerLabel) {
+          timerLabel.textContent = `আপনা-আপনি বন্ধ হবে (${remaining}s)`;
+        }
+        if (remaining <= 0) {
+          dismissNotice();
+        }
+      }, 1000);
+
+      setTimeout(dismissNotice, 5000);
+      document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
+      noticeModal.addEventListener('click', (e) => {
+        if (e.target === noticeModal) dismissNotice();
+      });
+    }
+
     // Copy Daizzy advance payment receiver number
     document.getElementById('copy-advance-number-btn')?.addEventListener('click', async () => {
       const numText = document.getElementById('advance-receiver-number')?.textContent?.trim() || '';

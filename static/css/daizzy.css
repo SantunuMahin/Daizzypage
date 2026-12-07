@@ -1675,6 +1675,61 @@ textarea {
   to { opacity: 1; transform: none; }
 }
 
+/* Delivery Charge 5s Notice Popup */
+.delivery-notice-backdrop {
+  transition: opacity 280ms var(--ease-out);
+}
+
+.delivery-notice-backdrop.is-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.delivery-notice-card {
+  position: relative;
+  overflow: hidden;
+  max-width: 440px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(184, 190, 221, 0.28), transparent 65%),
+    var(--glass-3);
+}
+
+.delivery-notice-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, var(--lavender), var(--peach));
+  color: #33302C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 6px rgba(184, 190, 221, 0.20), var(--shadow-2);
+}
+
+.delivery-notice-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(74, 85, 120, 0.16);
+}
+
+.delivery-notice-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  transform-origin: left center;
+  animation: notice-drain 5s linear forwards;
+}
+
+@keyframes notice-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 /* --- Scroll Reveal --- */
 .reveal {
   opacity: 0;

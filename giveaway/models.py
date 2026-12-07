@@ -210,3 +210,16 @@ class OrderItem(models.Model):
     @property
     def line_total(self) -> int:
         return self.unit_price * self.quantity
+
+
+class DeliveryNoticeSeen(models.Model):
+    """Tracks unique visitor IPs that have seen the 5-second delivery charge notice."""
+
+    ip_address = models.CharField(max_length=64, unique=True, db_index=True)
+    seen_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-seen_at']
+
+    def __str__(self) -> str:
+        return f'{self.ip_address} ({self.seen_at})'

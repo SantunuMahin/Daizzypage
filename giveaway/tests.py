@@ -79,6 +79,25 @@ class OrderAndLeaderboardTests(TestCase):
         self.assertEqual(auth_res.status_code, 200)
         self.assertIn(b'Admin Control Center', auth_res.content)
 
+    def test_delivery_notice_shown_once_per_ip(self):
+        rf = RequestFactory()
+        req1 = rf.get('/order/', HTTP_X_FORWARDED_FOR='203.0.113.10, 10.0.0.1')
+        res1 = views.order_page(req1)
+        self.assertEqual(res1.status_code, 200)
+        self.assertIn(b'delivery-notice-modal', res1.content)
+
+        # Same IP revisiting does NOT see the popup again
+        req2 = rf.get('/order/', HTTP_X_FORWARDED_FOR='203.0.113.10')
+        res2 = views.order_page(req2)
+        self.assertEqual(res2.status_code, 200)
+        self.assertNotIn(b'delivery-notice-modal', res2.content)
+
+        # Different IP sees the popup once
+        req3 = rf.get('/order/', HTTP_X_FORWARDED_FOR='203.0.113.25')
+        res3 = views.order_page(req3)
+        self.assertEqual(res3.status_code, 200)
+        self.assertIn(b'delivery-notice-modal', res3.content)
+
     def test_create_order_pending_not_counted_until_confirmed(self):
         base_payload = {
             'customer_name': 'Nadia Islam',
