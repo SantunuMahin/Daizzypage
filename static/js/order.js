@@ -110,11 +110,11 @@
     document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
     document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
 
-    // 5-second auto-dismissing Delivery Charge Mandatory popup (shown once per IP)
+    // 10-second auto-dismissing Delivery Charge Mandatory popup (shown once per IP)
     const noticeModal = document.getElementById('delivery-notice-modal');
     if (noticeModal) {
       const timerLabel = document.getElementById('delivery-notice-timer');
-      let remaining = 5;
+      let remaining = 10;
       let closed = false;
 
       const dismissNotice = () => {
@@ -138,7 +138,7 @@
         }
       }, 1000);
 
-      setTimeout(dismissNotice, 5000);
+      setTimeout(dismissNotice, 10000);
       document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
       noticeModal.addEventListener('click', (e) => {
         if (e.target === noticeModal) dismissNotice();
