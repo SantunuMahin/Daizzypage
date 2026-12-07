@@ -85,14 +85,37 @@
 
     const navbar = document.getElementById('main-navbar');
     if (navbar) {
-      const onScroll = () => {
-        navbar.classList.toggle('is-condensed', window.scrollY > 24);
+      let lastCondensed = null;
+      let ticking = false;
+      const updateNavbar = () => {
+        const nextCondensed = window.scrollY > 24;
+        if (nextCondensed !== lastCondensed) {
+          navbar.classList.toggle('is-condensed', nextCondensed);
+          lastCondensed = nextCondensed;
+        }
+        ticking = false;
       };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateNavbar);
+          }
+        },
+        { passive: true }
+      );
+      updateNavbar();
     }
 
-    // Scroll reveal & count-up observer
+    // Pause ambient aurora drift on low-power devices
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) {
+      document.querySelectorAll('.aurora span, .poster-frame').forEach((el) => {
+        el.style.animation = 'none';
+      });
+    }
+
+    // Scroll reveal & count-up observer (fast rootMargin so scrolling never waits)
     const revealEls = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(
@@ -104,7 +127,7 @@
             }
           });
         },
-        { threshold: 0.08 }
+        { rootMargin: '80px 0px', threshold: 0.01 }
       );
       revealEls.forEach((el) => observer.observe(el));
 
