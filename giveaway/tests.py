@@ -278,3 +278,13 @@ class HttpErrorHandlersTests(TestCase):
         self.assertEqual(page_res.status_code, 405)
         self.assertIn(b'Method Not Allowed', page_res.content)
 
+    def test_unknown_url_renders_styled_404_and_json_api_404(self):
+        client = Client()
+        page_res = client.get('/sss')
+        self.assertEqual(page_res.status_code, 404)
+        self.assertIn(b'Page Not Found', page_res.content)
+
+        api_res = client.get('/api/sss')
+        self.assertEqual(api_res.status_code, 404)
+        self.assertEqual(api_res.json()['status'], 404)
+

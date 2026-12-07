@@ -22,7 +22,8 @@ SECRET_KEY = os.environ.get(
     'django-insecure-daizzy-year-end-giveaway-2026-dev-key-change-in-prod',
 )
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+_on_cloud_host = any(os.environ.get(v) for v in ('RENDER', 'RENDER_EXTERNAL_HOSTNAME', 'KOYEB_PUBLIC_DOMAIN', 'DYNO'))
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False' if _on_cloud_host else 'True').lower() in ('1', 'true', 'yes')
 
 raw_hosts = os.environ.get(
     'DJANGO_ALLOWED_HOSTS',
