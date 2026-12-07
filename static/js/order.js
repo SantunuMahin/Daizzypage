@@ -110,39 +110,58 @@
     document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
     document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
 
-    // 10-second auto-dismissing Delivery Charge Mandatory popup (shown once per IP)
+    // 10-second auto-dismissing Delivery Charge Mandatory popup (browser localStorage based)
     const noticeModal = document.getElementById('delivery-notice-modal');
     if (noticeModal) {
-      const timerLabel = document.getElementById('delivery-notice-timer');
-      let remaining = 10;
-      let closed = false;
+      const NOTICE_KEY = 'daizzy_delivery_notice_seen';
+      let alreadySeen = false;
+      try {
+        alreadySeen = localStorage.getItem(NOTICE_KEY) === '1';
+      } catch (_) {
+        alreadySeen = false;
+      }
 
-      const dismissNotice = () => {
-        if (closed) return;
-        closed = true;
-        clearInterval(countdownInterval);
-        noticeModal.classList.add('is-closing');
-        setTimeout(() => {
-          noticeModal.classList.remove('is-open', 'is-closing');
-          noticeModal.remove();
-        }, 280);
-      };
-
-      const countdownInterval = setInterval(() => {
-        remaining -= 1;
-        if (remaining > 0 && timerLabel) {
-          timerLabel.textContent = `আপনা-আপনি বন্ধ হবে (${remaining}s)`;
+      if (alreadySeen) {
+        noticeModal.remove();
+      } else {
+        try {
+          localStorage.setItem(NOTICE_KEY, '1');
+        } catch (_) {
+          // Ignore storage errors in restricted private browsers
         }
-        if (remaining <= 0) {
-          dismissNotice();
-        }
-      }, 1000);
+        noticeModal.classList.add('is-open');
 
-      setTimeout(dismissNotice, 10000);
-      document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
-      noticeModal.addEventListener('click', (e) => {
-        if (e.target === noticeModal) dismissNotice();
-      });
+        const timerLabel = document.getElementById('delivery-notice-timer');
+        let remaining = 10;
+        let closed = false;
+
+        const dismissNotice = () => {
+          if (closed) return;
+          closed = true;
+          clearInterval(countdownInterval);
+          noticeModal.classList.add('is-closing');
+          setTimeout(() => {
+            noticeModal.classList.remove('is-open', 'is-closing');
+            noticeModal.remove();
+          }, 280);
+        };
+
+        const countdownInterval = setInterval(() => {
+          remaining -= 1;
+          if (remaining > 0 && timerLabel) {
+            timerLabel.textContent = `আপনা-আপনি বন্ধ হবে (${remaining}s)`;
+          }
+          if (remaining <= 0) {
+            dismissNotice();
+          }
+        }, 1000);
+
+        setTimeout(dismissNotice, 10000);
+        document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
+        noticeModal.addEventListener('click', (e) => {
+          if (e.target === noticeModal) dismissNotice();
+        });
+      }
     }
 
     // Copy Daizzy advance payment receiver number

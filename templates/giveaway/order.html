@@ -229,8 +229,7 @@
   <a href="#checkout-heading" class="btn btn-accent btn-sm">Checkout</a>
 </div>
 
-{% if show_delivery_notice %}
-<div id="delivery-notice-modal" class="modal-backdrop delivery-notice-backdrop is-open" role="dialog" aria-modal="true" aria-labelledby="delivery-notice-title" lang="bn">
+<div id="delivery-notice-modal" class="modal-backdrop delivery-notice-backdrop" role="dialog" aria-modal="true" aria-labelledby="delivery-notice-title" lang="bn">
   <div class="glass-3 modal-card delivery-notice-card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span class="pill-tag pill-lavender">
@@ -263,9 +262,8 @@
     </div>
   </div>
 </div>
-{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/order.js' %}?v=4"></script>
+<script src="{% static 'js/order.js' %}?v=5"></script>
 {% endblock %}
