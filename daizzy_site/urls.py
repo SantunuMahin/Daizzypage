@@ -12,3 +12,8 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+handler400 = 'giveaway.views.error_400'
+handler403 = 'giveaway.views.error_403'
+handler404 = 'giveaway.views.error_404'
+handler500 = 'giveaway.views.error_500'

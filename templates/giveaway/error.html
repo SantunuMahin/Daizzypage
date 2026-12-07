@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ status_code }} — {{ error_title }} | Daizzy.online{% endblock %}
+
+{% block content %}
+<section style="display:flex; justify-content:center; padding-block:48px;">
+  <div class="glass-3" style="width:100%; max-width:560px; padding:34px 28px; text-align:center;">
+    <div style="display:flex; justify-content:center; margin-bottom:14px;">
+      <span class="pill-tag {% if status_code >= 500 %}pill-danger{% else %}pill-warning{% endif %}">
+        <i data-lucide="alert-circle" width="14" height="14"></i>
+        <span class="num">HTTP {{ status_code }}</span>
+      </span>
+    </div>
+
+    <div class="big-number" style="font-size:clamp(3.2rem, 8vw, 4.75rem); color:var(--accent); margin-bottom:10px;">
+      {{ status_code }}
+    </div>
+
+    <h1 class="section-title" style="font-size:clamp(1.4rem, 3vw, 1.9rem); margin-bottom:10px;">
+      {{ error_title }}
+    </h1>
+
+    <p class="muted" style="margin:0 auto 24px; max-width:46ch;">
+      {{ error_message }}
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+      <a href="{% url 'giveaway:event_page' %}" class="btn btn-accent">
+        <i data-lucide="trophy" width="17" height="17"></i>
+        <span>Back to Giveaway</span>
+      </a>
+      <a href="{% url 'giveaway:order_page' %}" class="btn btn-primary">
+        <i data-lucide="gift" width="17" height="17"></i>
+        <span>Order Combos</span>
+      </a>
+      <button type="button" class="btn btn-glass" onclick="history.back()">
+        <i data-lucide="arrow-left" width="17" height="17"></i>
+        <span>Go Back</span>
+      </button>
+    </div>
+  </div>
+</section>
+{% endblock %}

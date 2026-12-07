@@ -617,7 +617,7 @@ def admin_update_event(request):
 def admin_export_leaderboard_csv(request):
     """Export unmasked customer leaderboard as UTF-8 CSV for admin verification."""
     if not request.session.get('is_daizzy_admin'):
-        return HttpResponse('Admin authentication required.', status=403)
+        return error_403(request)
 
     leaderboard = get_leaderboard(include_unmasked=True)
     response = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -629,3 +629,96 @@ def admin_export_leaderboard_csv(request):
     for row in leaderboard['rows']:
         writer.writerow([row['rank'], row['name'], row['phone'], row['order_count'], row['total_spent']])
     return response
+
+
+def _is_api_request(request) -> bool:
+    accept = request.headers.get('Accept', '') if hasattr(request, 'headers') else ''
+    return (
+        request.path.startswith('/api/')
+        or request.path.startswith('/admin/api/')
+        or 'application/json' in accept
+    )
+
+
+def render_http_error(request, status_code: int, title: str, message: str):
+    """Render a JSON error for API routes or the Daizzy glassmorphic error page."""
+    if _is_api_request(request):
+        resp = JsonResponse({'ok': False, 'status': status_code, 'error': message}, status=status_code)
+        resp._daizzy_handled = True
+        return resp
+
+    try:
+        resp = render(
+            request,
+            'giveaway/error.html',
+            {
+                'status_code': status_code,
+                'error_title': title,
+                'error_message': message,
+                'active_nav': '',
+            },
+            status=status_code,
+        )
+        resp._daizzy_handled = True
+        return resp
+    except Exception:
+        fallback = (
+            f'<!doctype html><html><body style="font-family:sans-serif;padding:40px;background:#EDEDE9;color:#33302C;">'
+            f'<h1>{status_code} — {title}</h1><p>{message}</p>'
+            f'<p><a href="/">Return to Daizzy.online</a></p></body></html>'
+        )
+        return HttpResponse(fallback, status=status_code)
+
+
+def error_400(request, exception=None):
+    return render_http_error(
+        request,
+        400,
+        'Bad Request',
+        'Something in that request could not be processed. Please refresh and try again.',
+    )
+
+
+def error_403(request, exception=None):
+    return render_http_error(
+        request,
+        403,
+        'Access Denied',
+        'You do not have permission to view this page, or your admin/session verification expired.',
+    )
+
+
+def error_404(request, exception=None):
+    return render_http_error(
+        request,
+        404,
+        'Page Not Found',
+        'We could not find that page. Check the address or return to the live giveaway leaderboard.',
+    )
+
+
+def error_405(request):
+    return render_http_error(
+        request,
+        405,
+        'Method Not Allowed',
+        'That HTTP method is not allowed for this endpoint.',
+    )
+
+
+def error_500(request):
+    return render_http_error(
+        request,
+        500,
+        'Server Hiccup',
+        'Something went wrong on our end while loading this page. Please try again in a moment.',
+    )
+
+
+def csrf_failure_view(request, reason=''):
+    return render_http_error(
+        request,
+        403,
+        'Security Check Expired',
+        'Your session security token expired or was missing. Please refresh the page and try again.',
+    )

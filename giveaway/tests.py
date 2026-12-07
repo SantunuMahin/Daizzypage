@@ -233,3 +233,48 @@ class AdminEndpointsTests(TestCase):
         lb = get_leaderboard()
         self.assertEqual(lb['rows'][0]['phone'], '01612345678')
         self.assertEqual(lb['rows'][0]['order_count'], 3)
+
+
+class HttpErrorHandlersTests(TestCase):
+    def test_error_handlers_render_html_for_pages(self):
+        rf = RequestFactory()
+        for handler_fn, code in [
+            (views.error_400, 400),
+            (views.error_403, 403),
+            (views.error_404, 404),
+            (views.error_405, 405),
+            (views.error_500, 500),
+            (views.csrf_failure_view, 403),
+        ]:
+            req = rf.get('/nonexistent-page/')
+            res = handler_fn(req)
+            self.assertEqual(res.status_code, code)
+            self.assertIn(str(code).encode(), res.content)
+            self.assertIn(b'Back to Giveaway', res.content)
+
+    def test_error_handlers_return_json_for_api_routes(self):
+        rf = RequestFactory()
+        for handler_fn, code in [
+            (views.error_400, 400),
+            (views.error_403, 403),
+            (views.error_404, 404),
+            (views.error_405, 405),
+            (views.error_500, 500),
+        ]:
+            req = rf.get('/api/unknown-endpoint/')
+            res = handler_fn(req)
+            self.assertEqual(res.status_code, code)
+            body = json.loads(res.content.decode('utf-8'))
+            self.assertFalse(body['ok'])
+            self.assertEqual(body['status'], code)
+
+    def test_405_middleware_handles_wrong_method(self):
+        client = Client()
+        api_res = client.get('/api/orders/')
+        self.assertEqual(api_res.status_code, 405)
+        self.assertEqual(api_res.json()['status'], 405)
+
+        page_res = client.get('/admin/login/')
+        self.assertEqual(page_res.status_code, 405)
+        self.assertIn(b'Method Not Allowed', page_res.content)
+

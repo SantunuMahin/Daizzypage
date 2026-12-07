@@ -74,7 +74,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'giveaway.middleware.FriendlyErrorMiddleware',
 ]
+
+CSRF_FAILURE_VIEW = 'giveaway.views.csrf_failure_view'
 
 ROOT_URLCONF = 'daizzy_site.urls'
 
