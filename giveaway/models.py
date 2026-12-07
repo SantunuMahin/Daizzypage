@@ -35,10 +35,12 @@ def default_event_deadline():
 class EventConfig(models.Model):
     """Singleton configuration for the ongoing Daizzy giveaway event."""
 
+    STATUS_COMING_SOON = 'coming_soon'
     STATUS_ACTIVE = 'active'
     STATUS_ENDED = 'ended'
     STATUS_WINNERS = 'winners_announced'
     STATUS_CHOICES = [
+        (STATUS_COMING_SOON, 'Coming Soon'),
         (STATUS_ACTIVE, 'Active'),
         (STATUS_ENDED, 'Ended'),
         (STATUS_WINNERS, 'Winners Announced'),

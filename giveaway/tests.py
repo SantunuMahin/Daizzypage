@@ -234,6 +234,43 @@ class AdminEndpointsTests(TestCase):
         self.assertEqual(lb['rows'][0]['phone'], '01612345678')
         self.assertEqual(lb['rows'][0]['order_count'], 3)
 
+    def test_coming_soon_status_blocks_orders_and_renders_preview(self):
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        ev_res = self.client.post(
+            reverse('giveaway:admin_update_event'),
+            data={
+                'title': 'Year-End Grand Giveaway 2026',
+                'subtitle': 'Daizzy.online — Making Every Moment Special!',
+                'announcement_bn': self.config.announcement_bn,
+                'status': EventConfig.STATUS_COMING_SOON,
+            },
+        )
+        self.assertEqual(ev_res.status_code, 200)
+        self.assertEqual(ev_res.json()['status'], EventConfig.STATUS_COMING_SOON)
+
+        order_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                'customer_name': 'Nadia',
+                'phone': '01711223344',
+                'full_address': 'Dhaka',
+                'items': [{'combo_id': 1, 'quantity': 1}],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(order_res.status_code, 400)
+        self.assertIn('coming soon', order_res.json()['error'].lower())
+
+        rf = RequestFactory()
+        ev_page = views.event_page(rf.get('/'))
+        self.assertIn(b'Coming Soon', ev_page.content)
+        ord_page = views.order_page(rf.get('/order/'))
+        self.assertIn(b'Coming Soon', ord_page.content)
+
 
 class HttpErrorHandlersTests(TestCase):
     def test_error_handlers_render_html_for_pages(self):

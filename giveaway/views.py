@@ -220,8 +220,13 @@ def api_create_order(request):
     """Create a customer combo order from /order/."""
     config = get_event_config()
     if config.status != EventConfig.STATUS_ACTIVE:
+        msg = (
+            'This giveaway event is coming soon and will open for orders shortly!'
+            if config.status == EventConfig.STATUS_COMING_SOON
+            else 'This giveaway event has ended and is no longer accepting new orders.'
+        )
         return JsonResponse(
-            {'ok': False, 'error': 'This giveaway event has ended and is no longer accepting new orders.'},
+            {'ok': False, 'error': msg},
             status=400,
         )
 
@@ -558,7 +563,12 @@ def admin_update_event(request):
     if not title or not announcement_bn:
         return JsonResponse({'ok': False, 'error': 'Event title and Bengali announcement are required.'}, status=400)
 
-    if status not in (EventConfig.STATUS_ACTIVE, EventConfig.STATUS_ENDED, EventConfig.STATUS_WINNERS):
+    if status not in (
+        EventConfig.STATUS_COMING_SOON,
+        EventConfig.STATUS_ACTIVE,
+        EventConfig.STATUS_ENDED,
+        EventConfig.STATUS_WINNERS,
+    ):
         status = config.status
 
     if deadline_raw:

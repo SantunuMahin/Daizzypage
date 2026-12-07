@@ -7,7 +7,12 @@
 <section class="hero-shell glass-2" aria-labelledby="event-hero-title">
   <div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-      {% if config.status == 'active' %}
+      {% if config.status == 'coming_soon' %}
+        <span class="pill-tag pill-lavender">
+          <i data-lucide="calendar-clock" width="14" height="14"></i>
+          <span>Coming Soon • Launching Shortly</span>
+        </span>
+      {% elif config.status == 'active' %}
         <span class="pill-tag pill-success">
           <i data-lucide="sparkles" width="14" height="14"></i>
           <span>Ongoing Event • Ends 21 December 2026</span>
@@ -53,7 +58,9 @@
         </div>
       </div>
       <div id="countdown-ended" class="glass-1" style="display:none; padding:14px 18px; margin-top:12px; font-weight:600;">
-        {% if config.status == 'winners_announced' %}
+        {% if config.status == 'coming_soon' %}
+          Coming Soon! Orders and the live giveaway leaderboard will open shortly — stay tuned.
+        {% elif config.status == 'winners_announced' %}
           Winners have been announced! Check the final rankings below.
         {% else %}
           The giveaway deadline (21 December 2026) has passed. Final results are shown below.
@@ -64,7 +71,7 @@
     <div class="hero-cta-row">
       <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">
         <i data-lucide="gift" width="18" height="18"></i>
-        <span>Order Combos &amp; Join Event</span>
+        <span>{% if config.status == 'coming_soon' %}Preview Combos (Coming Soon){% else %}Order Combos &amp; Join Event{% endif %}</span>
       </a>
       <a href="#leaderboard" class="btn btn-glass">
         <i data-lucide="bar-chart-3" width="18" height="18"></i>
