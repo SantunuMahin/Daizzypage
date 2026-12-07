@@ -86,7 +86,7 @@
 
   <div>
     <div class="poster-frame glass-2">
-      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster">
+      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster" decoding="async">
     </div>
     <div class="stats-strip">
       <div class="stat-tile glass-1">
@@ -324,5 +324,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/event.js' %}?v=2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script defer src="{% static 'js/event.js' %}?v=7"></script>
 {% endblock %}

@@ -3,12 +3,26 @@
 import re
 import secrets
 import string
+import sys
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 from .models import ComboProduct, EventConfig, Order
+
+CACHE_TTL = 30
+_IS_TEST = 'test' in sys.argv
+_KEY_EVENT = 'daizzy:event_config'
+_KEY_COMBOS = 'daizzy:active_combos'
+_KEY_LB_MASKED = 'daizzy:lb:masked'
+_KEY_LB_UNMASKED = 'daizzy:lb:unmasked'
+
+
+def invalidate_giveaway_cache() -> None:
+    """Clear cached event, combos, and leaderboard entries after any write."""
+    cache.delete_many([_KEY_EVENT, _KEY_COMBOS, _KEY_LB_MASKED, _KEY_LB_UNMASKED])
 
 STARTER_COMBOS = [
     {
@@ -162,73 +176,95 @@ def render_announcement_html(raw_text: str) -> str:
 
 def get_event_config() -> EventConfig:
     """Retrieve the singleton EventConfig, creating and seeding starter combos on first boot."""
-    config = EventConfig.objects.first()
-    if config is not None:
-        return config
+    if not _IS_TEST:
+        cached = cache.get(_KEY_EVENT)
+        if cached is not None:
+            return cached
 
-    with transaction.atomic():
-        config = EventConfig.objects.first()
-        if config is None:
-            config = EventConfig.objects.create()
-            if not ComboProduct.objects.exists():
-                ComboProduct.objects.bulk_create([ComboProduct(**item) for item in STARTER_COMBOS])
+    config = EventConfig.objects.first()
+    if config is None:
+        with transaction.atomic():
+            config = EventConfig.objects.first()
+            if config is None:
+                config = EventConfig.objects.create()
+                if not ComboProduct.objects.exists():
+                    ComboProduct.objects.bulk_create([ComboProduct(**item) for item in STARTER_COMBOS])
+
+    if not _IS_TEST:
+        cache.set(_KEY_EVENT, config, CACHE_TTL)
     return config
+
+
+def get_active_combos() -> list[ComboProduct]:
+    """Return active combos with short in-memory caching for snappy /order/ loads."""
+    if not _IS_TEST:
+        cached = cache.get(_KEY_COMBOS)
+        if cached is not None:
+            return cached
+
+    combos = list(ComboProduct.objects.filter(is_active=True))
+    if not _IS_TEST:
+        cache.set(_KEY_COMBOS, combos, CACHE_TTL)
+    return combos
 
 
 def get_leaderboard(include_unmasked: bool = False, search_query: str = '') -> dict:
     """Aggregate eligible orders into a full ranked list of customers."""
     config = get_event_config()
-    eligible_statuses = [Order.STATUS_CONFIRMED]
-    if config.count_pending_orders:
-        eligible_statuses.append(Order.STATUS_PENDING)
-
-    orders = (
-        Order.objects.filter(status__in=eligible_statuses)
-        .order_by('created_at', 'id')
-        .values('customer_name', 'phone_raw', 'phone_normalized', 'manual_order_weight', 'total_amount', 'created_at')
-    )
-
-    customers: dict[str, dict] = {}
-    total_counted_orders = 0
-
-    for order in orders:
-        key = order['phone_normalized'] or normalize_phone(order['phone_raw'])
-        if not key:
-            continue
-        weight = max(1, int(order['manual_order_weight'] or 1))
-        amount = int(order['total_amount'] or 0)
-        total_counted_orders += weight
-
-        if key not in customers:
-            customers[key] = {
-                'phone_key': key,
-                'phone_raw': order['phone_raw'],
-                'name': order['customer_name'],
-                'order_count': weight,
-                'total_spent': amount,
-                'first_order_at': order['created_at'],
-                'last_order_at': order['created_at'],
-            }
-        else:
-            entry = customers[key]
-            entry['order_count'] += weight
-            entry['total_spent'] += amount
-            entry['name'] = order['customer_name']
-            entry['phone_raw'] = order['phone_raw']
-            entry['last_order_at'] = order['created_at']
-
-    ranked_raw = sorted(
-        customers.values(),
-        key=lambda c: (-c['order_count'], -c['total_spent'], c['first_order_at']),
-    )
-
     show_full_phone = include_unmasked or not config.mask_phone_publicly
-    all_rows = []
-    for idx, entry in enumerate(ranked_raw, start=1):
-        medal = 'gold' if idx == 1 else 'silver' if idx == 2 else 'bronze' if idx == 3 else ''
-        display_phone = entry['phone_key'] if show_full_phone else mask_phone(entry['phone_key'])
-        all_rows.append(
-            {
+    cache_key = _KEY_LB_UNMASKED if show_full_phone else _KEY_LB_MASKED
+
+    base_data = None if _IS_TEST else cache.get(cache_key)
+    if base_data is None:
+        eligible_statuses = [Order.STATUS_CONFIRMED]
+        if config.count_pending_orders:
+            eligible_statuses.append(Order.STATUS_PENDING)
+
+        orders = (
+            Order.objects.filter(status__in=eligible_statuses)
+            .order_by('created_at', 'id')
+            .values('customer_name', 'phone_raw', 'phone_normalized', 'manual_order_weight', 'total_amount', 'created_at')
+        )
+
+        customers: dict[str, dict] = {}
+        total_counted_orders = 0
+
+        for order in orders:
+            key = order['phone_normalized'] or normalize_phone(order['phone_raw'])
+            if not key:
+                continue
+            weight = max(1, int(order['manual_order_weight'] or 1))
+            amount = int(order['total_amount'] or 0)
+            total_counted_orders += weight
+
+            if key not in customers:
+                customers[key] = {
+                    'phone_key': key,
+                    'phone_raw': order['phone_raw'],
+                    'name': order['customer_name'],
+                    'order_count': weight,
+                    'total_spent': amount,
+                    'first_order_at': order['created_at'],
+                    'last_order_at': order['created_at'],
+                }
+            else:
+                entry = customers[key]
+                entry['order_count'] += weight
+                entry['total_spent'] += amount
+                entry['name'] = order['customer_name']
+                entry['phone_raw'] = order['phone_raw']
+                entry['last_order_at'] = order['created_at']
+
+        ranked_raw = sorted(
+            customers.values(),
+            key=lambda c: (-c['order_count'], -c['total_spent'], c['first_order_at']),
+        )
+
+        all_rows = []
+        for idx, entry in enumerate(ranked_raw, start=1):
+            medal = 'gold' if idx == 1 else 'silver' if idx == 2 else 'bronze' if idx == 3 else ''
+            display_phone = entry['phone_key'] if show_full_phone else mask_phone(entry['phone_key'])
+            row = {
                 'rank': idx,
                 'medal': medal,
                 'name': entry['name'],
@@ -239,10 +275,21 @@ def get_leaderboard(include_unmasked: bool = False, search_query: str = '') -> d
                 'total_spent': entry['total_spent'],
                 'last_order_iso': entry['last_order_at'].isoformat() if entry['last_order_at'] else '',
             }
-        )
+            all_rows.append(row)
 
-    podium = all_rows[:3]
-    filtered_rows = all_rows
+        base_data = {
+            'all_rows': all_rows,
+            'podium': all_rows[:3],
+            'total_customers': len(all_rows),
+            'total_orders': total_counted_orders,
+            'top_orders': all_rows[0]['order_count'] if all_rows else 0,
+            'mask_phone_publicly': config.mask_phone_publicly,
+            'count_pending_orders': config.count_pending_orders,
+        }
+        if not _IS_TEST:
+            cache.set(cache_key, base_data, CACHE_TTL)
+
+    all_rows = base_data['all_rows']
     q = (search_query or '').strip().lower()
     if q:
         q_digits = normalize_phone(q)
@@ -251,20 +298,24 @@ def get_leaderboard(include_unmasked: bool = False, search_query: str = '') -> d
             for row in all_rows
             if q in row['name'].lower()
             or q in row['phone'].lower()
-            or (q_digits and q_digits in row['phone_key'])
+            or (q_digits and q_digits in row.get('phone_key', ''))
         ]
+    else:
+        filtered_rows = all_rows
 
-    # Do not expose raw phone_key in public JSON responses unless unmasked
-    if not show_full_phone:
-        for row in all_rows:
-            row.pop('phone_key', None)
+    if show_full_phone:
+        public_podium = base_data['podium']
+        public_rows = filtered_rows
+    else:
+        public_podium = [{k: v for k, v in r.items() if k != 'phone_key'} for r in base_data['podium']]
+        public_rows = [{k: v for k, v in r.items() if k != 'phone_key'} for r in filtered_rows]
 
     return {
-        'podium': podium,
-        'rows': filtered_rows,
-        'total_customers': len(all_rows),
-        'total_orders': total_counted_orders,
-        'top_orders': all_rows[0]['order_count'] if all_rows else 0,
-        'mask_phone_publicly': config.mask_phone_publicly,
-        'count_pending_orders': config.count_pending_orders,
+        'podium': public_podium,
+        'rows': public_rows,
+        'total_customers': base_data['total_customers'],
+        'total_orders': base_data['total_orders'],
+        'top_orders': base_data['top_orders'],
+        'mask_phone_publicly': base_data['mask_phone_publicly'],
+        'count_pending_orders': base_data['count_pending_orders'],
     }

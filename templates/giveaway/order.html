@@ -46,7 +46,7 @@
           data-combo-stock="{{ combo.stock|default_if_none:'' }}"
         >
           <div class="combo-media">
-            <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy">
+            <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async">
             {% if combo.badge %}
               <span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>
             {% endif %}
@@ -265,5 +265,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/order.js' %}?v=6"></script>
+<script defer src="{% static 'js/order.js' %}?v=7"></script>
 {% endblock %}

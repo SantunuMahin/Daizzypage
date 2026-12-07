@@ -16,10 +16,11 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'images/icon-192.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=7">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <div id="nav-progress" aria-hidden="true"></div>
   <div class="aurora" aria-hidden="true">
     <span class="blob-a"></span>
     <span class="blob-b"></span>
@@ -120,9 +121,8 @@
     </a>
   </nav>
 
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="{% static 'js/core.js' %}?v=2"></script>
+  <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script defer src="{% static 'js/core.js' %}?v=7"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

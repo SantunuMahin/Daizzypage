@@ -18,8 +18,10 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import ComboProduct, EventConfig, Order, OrderItem
 from .services import (
     generate_order_code,
+    get_active_combos,
     get_event_config,
     get_leaderboard,
+    invalidate_giveaway_cache,
     is_valid_phone,
     normalize_phone,
     render_announcement_html,
@@ -144,7 +146,7 @@ def event_page(request):
 def order_page(request):
     """Combo showcase and customer order checkout page."""
     config = get_event_config()
-    combos = ComboProduct.objects.filter(is_active=True)
+    combos = get_active_combos()
 
     return render(
         request,
@@ -330,6 +332,7 @@ def api_create_order(request):
             item.order = order
         OrderItem.objects.bulk_create(order_items_to_create)
 
+    invalidate_giveaway_cache()
     return JsonResponse(
         {
             'ok': True,
@@ -448,6 +451,7 @@ def admin_save_combo(request):
         combo.image = None
 
     combo.save()
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'combo': _serialize_combo(combo)})
 
 
@@ -458,6 +462,7 @@ def admin_toggle_combo(request, combo_id: int):
     combo = get_object_or_404(ComboProduct, pk=combo_id)
     combo.is_active = not combo.is_active
     combo.save(update_fields=['is_active'])
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'combo': _serialize_combo(combo)})
 
 
@@ -467,6 +472,7 @@ def admin_delete_combo(request, combo_id: int):
     """Delete a combo product."""
     combo = get_object_or_404(ComboProduct, pk=combo_id)
     combo.delete()
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'deleted_id': combo_id})
 
 
@@ -541,6 +547,7 @@ def admin_manual_order(request):
         if items_to_create:
             OrderItem.objects.bulk_create(items_to_create)
 
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'order': _serialize_order(order)}, status=201)
 
 
@@ -559,6 +566,7 @@ def admin_order_status(request, order_id: int):
     }
     if action == 'delete':
         order.delete()
+        invalidate_giveaway_cache()
         return JsonResponse({'ok': True, 'deleted_id': order_id})
 
     if action not in status_map:
@@ -566,6 +574,7 @@ def admin_order_status(request, order_id: int):
 
     order.status = status_map[action]
     order.save(update_fields=['status', 'updated_at'])
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'order': _serialize_order(order)})
 
 
@@ -635,6 +644,7 @@ def admin_update_event(request):
         config.set_passcode(new_passcode)
 
     config.save()
+    invalidate_giveaway_cache()
     return JsonResponse(
         {
             'ok': True,
