@@ -63,6 +63,13 @@
     });
   }
 
+  const DELIVERY_CHARGES = {
+    inside_feni: 60,
+    outside_feni: 120,
+  };
+  let selectedDeliveryZone = '';
+  let deliveryZoneManuallySet = false;
+
   function syncFloatingMobileState() {
     const mobileBar = document.getElementById('mobile-checkout-bar');
     const barVisible = Boolean(
@@ -80,6 +87,9 @@
     const clearBtn = document.getElementById('clear-cart-btn');
     const savingsRow = document.getElementById('order-savings-row');
     const savingsEl = document.getElementById('order-savings-display');
+    const deliveryDisplay = document.getElementById('order-delivery-display');
+    const deliveryZoneNote = document.getElementById('order-delivery-zone-note');
+    const advChargeHeading = document.getElementById('advance-charge-heading');
     const submitLabel = document.getElementById('place-order-label');
     const mobileBar = document.getElementById('mobile-checkout-bar');
     const mobileCount = document.getElementById('mobile-bar-count');
@@ -151,11 +161,34 @@
       savingsRow.style.display = totalSavings > 0 ? 'flex' : 'none';
       savingsEl.textContent = `Save ৳${totalSavings.toLocaleString()}`;
     }
+    const deliveryCharge = selectedDeliveryZone ? (DELIVERY_CHARGES[selectedDeliveryZone] || 0) : 0;
+    const grandTotal = totalQty > 0 ? total + deliveryCharge : 0;
+
+    if (deliveryDisplay) {
+      deliveryDisplay.textContent = selectedDeliveryZone ? `৳${deliveryCharge}` : 'Select area';
+      deliveryDisplay.style.color = selectedDeliveryZone ? 'var(--ink)' : 'var(--muted)';
+    }
+    if (deliveryZoneNote) {
+      deliveryZoneNote.textContent =
+        selectedDeliveryZone === 'inside_feni'
+          ? '(Inside Feni)'
+          : selectedDeliveryZone === 'outside_feni'
+            ? '(Outside Feni)'
+            : '';
+    }
+    if (advChargeHeading) {
+      advChargeHeading.textContent = selectedDeliveryZone
+        ? `ডেলিভারি অ্যাডভান্স: ৳${deliveryCharge} (${selectedDeliveryZone === 'inside_feni' ? 'ফেনীর ভেতরে' : 'ফেনীর বাইরে'} • bKash / Nagad)`
+        : 'ডেলিভারি অ্যাডভান্স (৳60 / ৳120 • bKash / Nagad)';
+    }
     if (totalEl) {
-      totalEl.textContent = `৳${total.toLocaleString()}`;
+      totalEl.textContent = `৳${grandTotal.toLocaleString()}`;
     }
     if (submitLabel) {
-      submitLabel.textContent = total > 0 ? `Place Order • ৳${total.toLocaleString()}` : 'Place Order';
+      submitLabel.textContent =
+        totalQty > 0
+          ? `Place Order • ৳${grandTotal.toLocaleString()}`
+          : 'Place Order';
     }
     if (mobileBar) {
       mobileBar.classList.toggle('is-visible', totalQty > 0);
@@ -166,7 +199,9 @@
             : `${totalQty} combo${totalQty === 1 ? '' : 's'} selected`;
       }
       if (mobileTotal) {
-        mobileTotal.textContent = `৳${total.toLocaleString()}`;
+        mobileTotal.textContent = selectedDeliveryZone
+          ? `৳${grandTotal.toLocaleString()}`
+          : `৳${total.toLocaleString()} + ডেলিভারি`;
       }
     }
     syncFloatingMobileState();
@@ -436,7 +471,42 @@
       const nameInput = document.getElementById('customer_name');
       const phoneInput = document.getElementById('phone');
       const addressInput = document.getElementById('full_address');
+      const deliveryZoneGroup = document.getElementById('delivery-zone-group');
       const advChoiceGroup = document.getElementById('adv-choice-group');
+
+      function setDeliveryZone(zone, manual = true) {
+        selectedDeliveryZone = zone;
+        if (manual) deliveryZoneManuallySet = true;
+        deliveryZoneGroup?.classList.remove('is-error');
+        document.querySelectorAll('[data-delivery-zone]').forEach((btn) => {
+          const active = btn.dataset.deliveryZone === zone;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        updateSummary();
+      }
+
+      function resetDeliveryZone() {
+        selectedDeliveryZone = '';
+        deliveryZoneManuallySet = false;
+        deliveryZoneGroup?.classList.remove('is-error');
+        document.querySelectorAll('[data-delivery-zone]').forEach((btn) => {
+          btn.classList.remove('is-active');
+          btn.setAttribute('aria-pressed', 'false');
+        });
+      }
+
+      document.querySelectorAll('[data-delivery-zone]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setDeliveryZone(btn.dataset.deliveryZone || '', true);
+        });
+      });
+
+      addressInput?.addEventListener('input', () => {
+        if (!deliveryZoneManuallySet && /feni|ফেনী/i.test(addressInput.value)) {
+          setDeliveryZone('inside_feni', false);
+        }
+      });
 
       [nameInput, phoneInput, addressInput, advInput].forEach((el) => {
         el?.addEventListener('input', () => el.classList.remove('is-error'));
@@ -462,7 +532,7 @@
           errorBox.style.display = 'none';
           errorBox.textContent = '';
         }
-        [nameInput, phoneInput, addressInput, advInput, advChoiceGroup].forEach((el) =>
+        [nameInput, phoneInput, addressInput, advInput, advChoiceGroup, deliveryZoneGroup].forEach((el) =>
           el?.classList.remove('is-error')
         );
 
@@ -495,6 +565,10 @@
           showFieldError('Please enter your complete delivery address.', addressInput);
           return;
         }
+        if (!selectedDeliveryZone) {
+          showFieldError('ডেলিভারি এরিয়া সিলেক্ট করুন: ফেনীর ভেতরে (৳৬০) অথবা ফেনীর বাইরে (৳১২০)।', deliveryZoneGroup);
+          return;
+        }
         if (!advance_payment_phone) {
           showFieldError('ডেলিভারি ও অ্যাডভান্স নাম্বার কি একই? হ্যাঁ অথবা না সিলেক্ট করুন।', advChoiceGroup);
           return;
@@ -504,6 +578,7 @@
           customer_name,
           phone,
           full_address,
+          delivery_zone: selectedDeliveryZone,
           advance_payment_phone,
           items,
         };
@@ -538,6 +613,7 @@
 
           selections.clear();
           resetAllCustomNotes();
+          resetDeliveryZone();
           updateSummary();
           form.reset();
           resetAdvanceChoice();

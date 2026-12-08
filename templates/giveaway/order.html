@@ -218,6 +218,10 @@
         <span>Combo Savings</span>
         <span id="order-savings-display" class="pill-tag pill-success num">Saved ৳0</span>
       </div>
+      <div id="order-delivery-row" class="summary-delivery-row">
+        <span>Delivery Charge <small id="order-delivery-zone-note" class="muted"></small></span>
+        <span id="order-delivery-display" class="num" style="font-weight:700;">Select area</span>
+      </div>
       <div class="summary-total-row">
         <span style="font-weight:600;">Total Payable</span>
         <span class="big-number" id="order-total-display" style="font-size:1.45rem;">৳0</span>
@@ -241,10 +245,30 @@
         <textarea class="textarea" id="full_address" name="full_address" autocomplete="street-address" placeholder="House, road, area, city / thana" required></textarea>
       </div>
 
+      <div class="field" lang="bn">
+        <span class="field-label">Delivery Area / ডেলিভারি এরিয়া *</span>
+        <div id="delivery-zone-group" class="delivery-zone-grid" role="group" aria-label="Delivery area charge">
+          <button type="button" class="delivery-zone-card" data-delivery-zone="inside_feni" aria-pressed="false">
+            <div class="delivery-zone-top">
+              <span class="delivery-zone-title">Inside Feni</span>
+              <span class="delivery-zone-price num">৳60</span>
+            </div>
+            <div class="delivery-zone-sub">ফেনীর ভেতরে (60 BDT)</div>
+          </button>
+          <button type="button" class="delivery-zone-card" data-delivery-zone="outside_feni" aria-pressed="false">
+            <div class="delivery-zone-top">
+              <span class="delivery-zone-title">Outside Feni</span>
+              <span class="delivery-zone-price num">৳120</span>
+            </div>
+            <div class="delivery-zone-sub">ফেনীর বাইরে (120 BDT)</div>
+          </button>
+        </div>
+      </div>
+
       <div class="glass-1 checkout-advance-box" lang="bn">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <div>
-            <div style="font-size:0.78rem; font-weight:600; color:var(--muted);">ডেলিভারি অ্যাডভান্স (bKash / Nagad &amp; WhatsApp)</div>
+            <div id="advance-charge-heading" style="font-size:0.78rem; font-weight:600; color:var(--muted);">ডেলিভারি অ্যাডভান্স (৳60 / ৳120 • bKash / Nagad)</div>
             <div class="num" id="advance-receiver-number" style="font-size:1.05rem; font-weight:700; color:var(--accent);">{{ config.advance_receiver_phone }}</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
@@ -392,7 +416,7 @@
     </h3>
 
     <p class="muted" style="margin:0 0 16px; font-size:0.95rem; line-height:1.6;">
-      আপনার অর্ডারটি নিশ্চিত করতে ডেলিভারি চার্জ ({{ config.advance_receiver_phone }} নাম্বারে bKash / Nagad) অ্যাডভান্স করে অর্ডার সম্পন্ন করুন।
+      আপনার অর্ডারটি নিশ্চিত করতে ডেলিভারি চার্জ (<strong>ফেনীর ভেতরে ৳৬০</strong> / <strong>ফেনীর বাইরে ৳১২০</strong>) — {{ config.advance_receiver_phone }} নাম্বারে bKash / Nagad এ অ্যাডভান্স করে অর্ডার সম্পন্ন করুন।
     </p>
 
     <div class="pill-tag num" id="delivery-notice-timer" style="margin-bottom:4px;">
@@ -407,5 +431,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=21"></script>
+<script defer src="{% static 'js/order.js' %}?v=22"></script>
 {% endblock %}

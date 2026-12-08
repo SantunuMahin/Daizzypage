@@ -87,6 +87,10 @@ def _serialize_order(order: Order) -> dict:
         'phone_normalized': order.phone_normalized,
         'advance_payment_phone': order.advance_payment_phone,
         'full_address': order.full_address,
+        'delivery_zone': order.delivery_zone,
+        'delivery_zone_label': order.get_delivery_zone_display(),
+        'delivery_charge': order.delivery_charge,
+        'subtotal_amount': order.subtotal_amount,
         'source': order.source,
         'status': order.status,
         'manual_order_weight': order.manual_order_weight,
@@ -231,6 +235,7 @@ def api_create_order(request):
     phone_raw = (payload.get('phone') or '').strip()
     advance_payment_phone = (payload.get('advance_payment_phone') or '').strip()
     full_address = (payload.get('full_address') or '').strip()
+    delivery_zone_raw = (payload.get('delivery_zone') or '').strip().lower()
     items_payload = payload.get('items')
 
     if not customer_name or len(customer_name) < 2:
@@ -242,6 +247,22 @@ def api_create_order(request):
         )
     if not full_address or len(full_address) < 6:
         return JsonResponse({'ok': False, 'error': 'Please enter your complete delivery address.'}, status=400)
+
+    if delivery_zone_raw:
+        if delivery_zone_raw not in Order.DELIVERY_CHARGES:
+            return JsonResponse(
+                {'ok': False, 'error': 'Please choose Inside Feni (৳60) or Outside Feni (৳120) delivery area.'},
+                status=400,
+            )
+        delivery_zone = delivery_zone_raw
+    else:
+        addr_lower = full_address.lower()
+        delivery_zone = (
+            Order.DELIVERY_INSIDE_FENI
+            if ('feni' in addr_lower or 'ফেনী' in full_address)
+            else Order.DELIVERY_OUTSIDE_FENI
+        )
+    delivery_charge = Order.DELIVERY_CHARGES[delivery_zone]
 
     yes_aliases = {'yes', 'y', 'same', 'ইয়েস', 'ইয়েস', 'হ্যাঁ', 'হ্যা'}
     cleaned_adv = advance_payment_phone.strip().lower()
@@ -317,10 +338,12 @@ def api_create_order(request):
             phone_normalized=normalized,
             advance_payment_phone=resolved_advance_phone,
             full_address=full_address,
+            delivery_zone=delivery_zone,
+            delivery_charge=delivery_charge,
             source=Order.SOURCE_WEB,
             status=Order.STATUS_PENDING,
             manual_order_weight=1,
-            total_amount=total_amount,
+            total_amount=total_amount + delivery_charge,
         )
         for item in order_items_to_create:
             item.order = order

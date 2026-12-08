@@ -121,8 +121,38 @@ class OrderAndLeaderboardTests(TestCase):
         data = res.json()
         self.assertEqual(data['order']['advance_payment_phone'], '01811998877')
         self.assertTrue(data['ok'])
-        self.assertEqual(data['order']['total_amount'], self.combo.price * 2)
+        self.assertEqual(data['order']['delivery_zone'], Order.DELIVERY_OUTSIDE_FENI)
+        self.assertEqual(data['order']['delivery_charge'], 120)
+        self.assertEqual(data['order']['subtotal_amount'], self.combo.price * 2)
+        self.assertEqual(data['order']['total_amount'], self.combo.price * 2 + 120)
         self.assertEqual(data['order']['status'], Order.STATUS_PENDING)
+
+        inside_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                **base_payload,
+                'full_address': 'Trunk Road, Feni Sadar',
+                'delivery_zone': Order.DELIVERY_INSIDE_FENI,
+                'advance_payment_phone': 'Yes',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(inside_res.status_code, 201)
+        inside_order = inside_res.json()['order']
+        self.assertEqual(inside_order['delivery_zone'], Order.DELIVERY_INSIDE_FENI)
+        self.assertEqual(inside_order['delivery_charge'], 60)
+        self.assertEqual(inside_order['total_amount'], self.combo.price * 2 + 60)
+
+        invalid_zone_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                **base_payload,
+                'delivery_zone': 'mars',
+                'advance_payment_phone': 'Yes',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(invalid_zone_res.status_code, 400)
 
         # Not on leaderboard while pending (default config)
         lb = get_leaderboard()
@@ -512,6 +542,10 @@ class HttpErrorHandlersTests(TestCase):
 
         order_page_res = views.order_page(RequestFactory().get('/order/'))
         self.assertContains(order_page_res, 'combo-custom-wrap')
+        self.assertContains(order_page_res, 'Inside Feni')
+        self.assertContains(order_page_res, 'Outside Feni')
+        self.assertContains(order_page_res, '৳60')
+        self.assertContains(order_page_res, '৳120')
         self.assertContains(order_page_res, 'Lavender Shade')
         self.assertContains(order_page_res, 'https://api.whatsapp.com/send?phone=8801611193115')
         self.assertContains(order_page_res, 'wa-chat-root')

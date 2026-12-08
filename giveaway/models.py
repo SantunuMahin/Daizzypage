@@ -262,6 +262,17 @@ class Order(models.Model):
         (SOURCE_MANUAL, 'Manual Admin Entry'),
     ]
 
+    DELIVERY_INSIDE_FENI = 'inside_feni'
+    DELIVERY_OUTSIDE_FENI = 'outside_feni'
+    DELIVERY_ZONE_CHOICES = [
+        (DELIVERY_INSIDE_FENI, 'Inside Feni (৳60)'),
+        (DELIVERY_OUTSIDE_FENI, 'Outside Feni (৳120)'),
+    ]
+    DELIVERY_CHARGES = {
+        DELIVERY_INSIDE_FENI: 60,
+        DELIVERY_OUTSIDE_FENI: 120,
+    }
+
     order_code = models.CharField(max_length=20, unique=True)
     customer_name = models.CharField(max_length=140)
     phone_raw = models.CharField(max_length=32)
@@ -272,6 +283,12 @@ class Order(models.Model):
         help_text='Mobile number (bKash/Nagad/Rocket) used for delivery advance payment.',
     )
     full_address = models.TextField()
+    delivery_zone = models.CharField(
+        max_length=24,
+        choices=DELIVERY_ZONE_CHOICES,
+        default=DELIVERY_OUTSIDE_FENI,
+    )
+    delivery_charge = models.PositiveIntegerField(default=0)
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_WEB)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
     manual_order_weight = models.PositiveIntegerField(
@@ -288,6 +305,10 @@ class Order(models.Model):
 
     def __str__(self) -> str:
         return f'{self.order_code} — {self.customer_name} ({self.status})'
+
+    @property
+    def subtotal_amount(self) -> int:
+        return max(0, int(self.total_amount or 0) - int(self.delivery_charge or 0))
 
 
 class OrderItem(models.Model):

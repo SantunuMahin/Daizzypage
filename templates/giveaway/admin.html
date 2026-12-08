@@ -210,6 +210,9 @@
                     {% endfor %}
                     <div class="num" style="font-weight:700; margin-top:4px;">
                       ৳{{ order.total_amount }}
+                      {% if order.delivery_charge %}
+                        <span class="pill-tag" style="font-size:0.7rem; padding:2px 7px;">{{ order.get_delivery_zone_display }}</span>
+                      {% endif %}
                       {% if order.manual_order_weight > 1 %}
                         <span class="pill-tag pill-lavender">×{{ order.manual_order_weight }} orders</span>
                       {% endif %}
@@ -540,6 +543,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=21"></script>
+<script defer src="{% static 'js/admin.js' %}?v=22"></script>
 {% endif %}
 {% endblock %}

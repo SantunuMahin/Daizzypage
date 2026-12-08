@@ -2239,7 +2239,8 @@ button,
   text-align: right;
 }
 
-.summary-savings-row {
+.summary-savings-row,
+.summary-delivery-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2276,10 +2277,78 @@ button,
   font-weight: 600;
 }
 
-#adv-choice-group.is-error {
+#adv-choice-group.is-error,
+#delivery-zone-group.is-error {
   padding: 4px;
   border-radius: var(--r-input);
   box-shadow: 0 0 0 2px rgba(184, 92, 92, 0.4);
+}
+
+.delivery-zone-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.delivery-zone-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--r-input);
+  border: 1px solid var(--hairline);
+  background: var(--glass-1);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.delivery-zone-card:hover {
+  border-color: var(--accent);
+}
+
+.delivery-zone-card.is-active {
+  border-color: var(--accent);
+  background: rgba(74, 85, 120, 0.12);
+  box-shadow: 0 0 0 2px rgba(74, 85, 120, 0.18);
+}
+
+[data-theme="dark"] .delivery-zone-card.is-active {
+  background: rgba(184, 190, 221, 0.16);
+}
+
+.delivery-zone-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.delivery-zone-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.delivery-zone-price {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(184, 190, 221, 0.24);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+
+.delivery-zone-card.is-active .delivery-zone-price {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.delivery-zone-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
 }
 
 .mobile-checkout-bar {
