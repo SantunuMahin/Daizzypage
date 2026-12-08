@@ -55,7 +55,10 @@
         chip.setAttribute('aria-pressed', 'false');
       });
       const textarea = card.querySelector('[data-custom-note]');
-      if (textarea) textarea.value = '';
+      if (textarea) {
+        textarea.value = '';
+        textarea.style.height = 'auto';
+      }
       syncCardCustomBadge(card);
     });
   }
@@ -235,6 +238,8 @@
       });
 
       customNoteInput?.addEventListener('input', () => {
+        customNoteInput.style.height = 'auto';
+        customNoteInput.style.height = `${Math.max(60, customNoteInput.scrollHeight)}px`;
         syncCardCustomBadge(card);
         updateSummary();
       });

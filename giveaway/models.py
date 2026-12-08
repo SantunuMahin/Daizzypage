@@ -193,7 +193,7 @@ class ComboProduct(models.Model):
             parts = [p.strip() for p in re.split(r'[\n,]+', raw) if p.strip()]
             if parts:
                 return parts[:12]
-        item_names = [item['name'] for item in self.parsed_items[:4] if item.get('name')]
+        item_names = [item['name'] for item in self.parsed_items[:2] if item.get('name')]
         presets = ['Pastel Shades', 'Assorted Mix', 'Gift Wrap + Note']
         chips: list[str] = []
         for name in item_names:
@@ -201,7 +201,7 @@ class ComboProduct(models.Model):
         for preset in presets:
             if preset not in chips:
                 chips.append(preset)
-        return chips[:7]
+        return chips[:5]
 
     @property
     def title_parts(self) -> dict[str, str]:

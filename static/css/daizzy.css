@@ -1658,6 +1658,7 @@ button,
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
+  align-items: start;
 }
 
 @media (min-width: 640px) {
@@ -1896,7 +1897,16 @@ button,
 .combo-custom-wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-radius: var(--r-inner);
+  border: 1px solid var(--hairline);
+  background: var(--glass-1);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.combo-custom-wrap:has(.is-open),
+.combo-custom-wrap:has(.has-note) {
+  border-color: rgba(74, 85, 120, 0.34);
 }
 
 .combo-custom-trigger {
@@ -1905,22 +1915,24 @@ button,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 11px;
-  border-radius: var(--r-input);
-  border: 1px dashed var(--hairline);
+  padding: 8px 12px;
+  border: none;
   background: transparent;
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.combo-custom-trigger:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .combo-custom-trigger:hover,
 .combo-custom-trigger.is-open,
 .combo-custom-trigger.has-note {
-  background: var(--glass-1);
-  border-color: rgba(74, 85, 120, 0.35);
+  background: rgba(184, 190, 221, 0.14);
   color: var(--ink);
 }
 
@@ -1940,10 +1952,8 @@ button,
 }
 
 .combo-custom-panel {
-  background: var(--glass-1);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-inner);
-  padding: 10px 11px;
+  border-top: 1px solid var(--hairline);
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1966,12 +1976,12 @@ button,
 }
 
 .combo-custom-chip {
-  padding: 4px 9px;
+  padding: 3px 9px;
   border-radius: var(--r-pill);
   border: 1px solid var(--hairline);
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 500;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
@@ -1989,8 +1999,9 @@ button,
 
 .combo-note-input {
   width: 100%;
-  min-height: 54px;
-  resize: vertical;
+  min-height: 60px;
+  resize: none;
+  overflow: hidden;
   padding: 8px 10px;
   border-radius: var(--r-input);
   border: 1px solid var(--hairline);
@@ -2597,6 +2608,12 @@ body.has-mobile-checkout .wa-chat-root {
   font-size: 0.72rem;
   color: var(--muted);
   padding-top: 2px;
+}
+
+.wa-foot-phone {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 @media (min-width: 768px) {
