@@ -135,6 +135,14 @@ class ComboProduct(models.Model):
         return [line.strip() for line in self.items_text.splitlines() if line.strip()]
 
     @property
+    def title_parts(self) -> dict[str, str]:
+        """Split bilingual titles on '|' into primary and secondary headings."""
+        if '|' in self.name:
+            main, sub = (part.strip() for part in self.name.split('|', 1))
+            return {'main': main or self.name.strip(), 'sub': sub}
+        return {'main': self.name.strip(), 'sub': ''}
+
+    @property
     def parsed_items(self) -> list[dict[str, str]]:
         """Return combo items stripped of leading numbers and split into name and qty."""
         parsed: list[dict[str, str]] = []

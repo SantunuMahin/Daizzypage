@@ -390,9 +390,15 @@ class HttpErrorHandlersTests(TestCase):
             ],
         )
 
+        self.assertEqual(
+            combo.title_parts,
+            {'main': 'স্টুডেন্টস কম্বো', 'sub': 'Students Combo'},
+        )
         req = RequestFactory().get('/order/')
         res = views.order_page(req)
         self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'স্টুডেন্টস কম্বো')
+        self.assertContains(res, 'Students Combo')
         self.assertContains(res, 'combo-inside-box')
         self.assertContains(res, '4 items')
         self.assertContains(res, 'Pipe Cleaner')

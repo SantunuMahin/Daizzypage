@@ -59,7 +59,12 @@
           </div>
 
           <div class="combo-header-row">
-            <h2 class="combo-title">{{ combo.name }}</h2>
+            <div class="combo-title-group">
+              <h2 class="combo-title">{{ combo.title_parts.main }}</h2>
+              {% if combo.title_parts.sub %}
+                <p class="combo-subtitle">{{ combo.title_parts.sub }}</p>
+              {% endif %}
+            </div>
             {% if combo.stock != None %}
               {% if combo.stock == 0 %}
                 <span class="pill-tag pill-danger">Out of stock</span>
@@ -79,7 +84,7 @@
                 {% for item in combo.parsed_items %}
                   <li class="{% if forloop.counter > 3 %}combo-item-extra{% endif %}">
                     <span class="combo-item-name">
-                      <i data-lucide="check" width="14" height="14"></i>
+                      <span class="combo-item-dot" aria-hidden="true"></span>
                       <span>{{ item.name }}</span>
                     </span>
                     {% if item.qty %}
@@ -97,7 +102,7 @@
                   aria-expanded="false"
                 >
                   <span data-toggle-label>More (+{{ combo.parsed_items|length|add:'-3' }})</span>
-                  <svg class="combo-more-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="combo-more-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m6 9 6 6 6-6"/>
                   </svg>
                 </button>
@@ -300,5 +305,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=11"></script>
+<script defer src="{% static 'js/order.js' %}?v=12"></script>
 {% endblock %}

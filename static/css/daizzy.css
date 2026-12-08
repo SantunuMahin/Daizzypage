@@ -1503,10 +1503,10 @@ button,
 }
 
 .combo-card {
-  padding: 18px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .combo-card:hover {
@@ -1523,7 +1523,7 @@ button,
   position: relative;
   border-radius: var(--r-inner);
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
   background: rgba(184, 190, 221, 0.2);
 }
 
@@ -1557,23 +1557,40 @@ button,
   gap: 10px;
 }
 
+.combo-title-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .combo-title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: clamp(1.08rem, 1.5vw, 1.24rem);
+  font-size: clamp(1.02rem, 1.35vw, 1.14rem);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.28;
   letter-spacing: -0.015em;
   color: var(--ink);
+}
+
+.combo-subtitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--accent);
 }
 
 .combo-inside-box {
   background: rgba(184, 190, 221, 0.13);
   border-radius: var(--r-inner);
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 [data-theme="dark"] .combo-inside-box {
@@ -1588,7 +1605,7 @@ button,
 }
 
 .combo-inside-label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1596,7 +1613,7 @@ button,
 }
 
 .combo-inside-count {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1607,16 +1624,16 @@ button,
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  font-size: 0.875rem;
-  line-height: 1.38;
+  gap: 5px;
+  font-size: 0.835rem;
+  line-height: 1.32;
 }
 
 .combo-items-list li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .combo-items-list li.combo-item-extra {
@@ -1630,24 +1647,29 @@ button,
 .combo-item-name {
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
-.combo-items-list svg {
-  color: var(--success);
+.combo-item-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--success);
   flex-shrink: 0;
-  opacity: 0.9;
-  margin-top: 3px;
+  margin-top: 6px;
+  opacity: 0.85;
 }
 
 .combo-item-qty {
   flex-shrink: 0;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--accent);
+  opacity: 0.9;
   white-space: nowrap;
 }
 
@@ -1656,13 +1678,13 @@ button,
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: 4px;
+  padding: 4px 10px;
   border-radius: var(--r-pill);
   background: var(--glass-2);
   border: 1px solid var(--hairline);
   color: var(--accent);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -1687,11 +1709,11 @@ button,
 
 .combo-footer {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .combo-price-row {
@@ -1702,14 +1724,25 @@ button,
 }
 
 .combo-price {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .combo-original {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.combo-card .qty-stepper {
+  gap: 6px;
+  padding: 3px;
+}
+
+.combo-card .qty-btn {
+  width: 32px;
+  height: 32px;
 }
 
 .qty-stepper {
@@ -2265,24 +2298,25 @@ button,
   }
 
   .combo-card {
-    padding: 14px;
+    padding: 12px;
+    gap: 8px;
   }
 
   .combo-media {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
   }
 
   .combo-inside-box {
-    padding: 10px 12px;
+    padding: 9px 11px;
   }
 
   .combo-items-list {
-    font-size: 0.84rem;
-    gap: 6px;
+    font-size: 0.81rem;
+    gap: 4px;
   }
 
   .combo-item-qty {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
   }
 
   .combo-actions-row [data-select-combo] {
