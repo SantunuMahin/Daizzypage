@@ -11,25 +11,25 @@
         <i data-lucide="gift" width="14" height="14"></i>
         <span>{{ config.title }}</span>
       </span>
-      <h1 class="section-title">Select Your Combos &amp; Order</h1>
+      <h1 class="section-title">Curated Combos &amp; Checkout</h1>
       <p class="muted" style="margin:6px 0 0; max-width:64ch;">
-        Choose one or more curated combos below, enter your full name, phone number, and delivery address, and boost your giveaway rank.
+        Select one or more combos below and enter your delivery details to enter the giveaway.
       </p>
     </div>
     <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
       <i data-lucide="arrow-left" width="16" height="16"></i>
-      <span>Back to Event &amp; Rank</span>
+      <span>Back to Event</span>
     </a>
   </div>
 </section>
 
 {% if config.status == 'coming_soon' %}
-  <div class="glass-2" style="padding:20px 24px; margin-bottom:24px; border-color:rgba(184,190,221,0.55);">
-    <strong>Coming Soon:</strong> Preview our combo packages below — ordering will open shortly!
+  <div class="glass-2" style="padding:18px 20px; margin-bottom:22px; border-color:rgba(184,190,221,0.55);">
+    <strong>Coming Soon:</strong> Preview our combo collections below. Ordering will open shortly.
   </div>
 {% elif config.status != 'active' %}
-  <div class="glass-2" style="padding:20px 24px; margin-bottom:24px; border-color:rgba(201,154,75,0.45);">
-    <strong>Notice:</strong> This giveaway event is currently closed for new orders.
+  <div class="glass-2" style="padding:18px 20px; margin-bottom:22px; border-color:rgba(201,154,75,0.45);">
+    <strong>Event Closed:</strong> This giveaway is no longer accepting new orders.
   </div>
 {% endif %}
 
@@ -109,14 +109,14 @@
   </section>
 
   <aside class="glass-2 checkout-panel" aria-labelledby="checkout-heading">
-    <h2 id="checkout-heading" class="card-title" style="font-size:1.35rem; margin-bottom:14px;">Your Combo Order</h2>
+    <h2 id="checkout-heading" class="card-title" style="font-size:1.35rem; margin-bottom:14px;">Order Summary &amp; Delivery</h2>
 
     <div id="selected-summary" class="glass-1" style="padding:14px; margin-bottom:18px;">
       <div id="selected-items-list" style="display:flex; flex-direction:column; gap:8px; font-size:0.875rem;">
-        <span class="muted">Select one or more combos from the left to begin.</span>
+        <span class="muted">Select at least one combo to start your order.</span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--hairline);">
-        <span style="font-weight:600;">Total Amount</span>
+        <span style="font-weight:600;">Total Payable</span>
         <span class="big-number" id="order-total-display" style="font-size:1.5rem;">৳0</span>
       </div>
     </div>
@@ -125,17 +125,17 @@
       {% csrf_token %}
       <div class="field">
         <label class="field-label" for="customer_name">Full Name</label>
-        <input class="input" type="text" id="customer_name" name="customer_name" placeholder="e.g., Ayesha Rahman" required>
+        <input class="input" type="text" id="customer_name" name="customer_name" placeholder="Enter your full name" required>
       </div>
 
       <div class="field">
         <label class="field-label" for="phone">Phone Number</label>
-        <input class="input" type="tel" id="phone" name="phone" placeholder="e.g., 017XXXXXXXX" required>
+        <input class="input" type="tel" id="phone" name="phone" placeholder="017XXXXXXXX" required>
       </div>
 
       <div class="field">
         <label class="field-label" for="full_address">Full Delivery Address</label>
-        <textarea class="textarea" id="full_address" name="full_address" placeholder="House, Road, Area, City / Thana..." required></textarea>
+        <textarea class="textarea" id="full_address" name="full_address" placeholder="House, road, area, city / thana" required></textarea>
       </div>
 
       <div class="glass-1" style="padding:12px 14px; border-color:rgba(184,190,221,0.45);" lang="bn">
@@ -185,9 +185,9 @@
       </button>
       <p class="muted" style="margin:0; font-size:0.78rem; text-align:center;">
         {% if config.count_pending_orders %}
-          Your order appears on the leaderboard immediately upon submission.
+          Your order counts toward your leaderboard rank immediately.
         {% else %}
-          Orders appear on the live leaderboard as soon as our team confirms your order.
+          Your order counts toward your leaderboard rank once verified by our team.
         {% endif %}
       </p>
     </form>
@@ -265,5 +265,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=7"></script>
+<script defer src="{% static 'js/order.js' %}?v=9"></script>
 {% endblock %}

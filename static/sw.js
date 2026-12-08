@@ -1,7 +1,7 @@
-const CACHE_NAME = 'daizzy-pwa-v4';
+const CACHE_NAME = 'daizzy-pwa-v5';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css?v=8',
-  '/static/js/core.js?v=7',
+  '/static/css/daizzy.css?v=9',
+  '/static/js/core.js?v=9',
   '/static/images/daizzy-logo.svg',
   '/static/images/icon-192.png',
 ];
@@ -30,7 +30,6 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) return;
 
-  // Stale-while-revalidate for static assets (instant 0ms repeat load, versioned via ?v=)
   if (url.pathname.startsWith('/static/')) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -49,7 +48,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML pages
   event.respondWith(
     fetch(request)
       .then((res) => {

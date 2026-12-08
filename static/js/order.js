@@ -44,7 +44,7 @@
     if (listEl) {
       listEl.innerHTML = rows.length
         ? rows.join('')
-        : '<span class="muted">Select one or more combos from the left to begin.</span>';
+        : '<span class="muted">Select at least one combo to start your order.</span>';
     }
     if (totalEl) {
       totalEl.textContent = `৳${total.toLocaleString()}`;

@@ -249,7 +249,7 @@
       list.innerHTML = `
         <div class="glass-1" style="padding:32px; text-align:center;">
           <p style="margin:0 0 14px; font-weight:500;">No matching customers found.</p>
-          <a href="/order/" class="btn btn-accent">Order a Combo Now</a>
+          <a href="/order/" class="btn btn-accent">Order Combos</a>
         </div>
       `;
       return;

@@ -2034,8 +2034,22 @@ button,
     height: 32px;
   }
 
+  .podium-card {
+    padding: 16px 14px 0;
+    gap: 8px;
+  }
+
+  .podium-pedestal {
+    width: calc(100% + 28px);
+    padding-block: 8px;
+  }
+
   .combo-card {
     padding: 14px;
+  }
+
+  .combo-media {
+    aspect-ratio: 16 / 10;
   }
 
   .combo-actions-row [data-select-combo] {
@@ -2052,10 +2066,21 @@ button,
     padding: 0;
   }
 
+  .modal-backdrop.delivery-notice-backdrop {
+    align-items: center;
+    padding: 16px;
+  }
+
   .modal-card {
     max-width: 100%;
     border-radius: var(--r-card) var(--r-card) 0 0;
     padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .delivery-notice-backdrop .modal-card.delivery-notice-card {
+    max-width: 420px;
+    border-radius: var(--r-card);
+    padding: 24px 20px;
   }
 
   .segmented-track {
@@ -2097,6 +2122,29 @@ button,
 @media (max-width: 479px) {
   .nav-order-cta {
     display: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .container {
+    padding-inline: 12px;
+  }
+
+  .daizzy-logo-svg {
+    height: 23px;
+  }
+
+  .display-hero {
+    font-size: 1.72rem;
+  }
+
+  .qty-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rank-row .rank-phone {
+    font-size: 0.75rem;
   }
 }
 

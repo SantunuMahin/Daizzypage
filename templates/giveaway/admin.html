@@ -13,7 +13,7 @@
       </div>
       <h1 class="section-title" style="font-size:1.75rem; margin-bottom:8px;">Daizzy Admin Portal</h1>
       <p class="muted" style="margin:0 0 20px; font-size:0.9rem;">
-        Enter your admin passcode to manage combos, confirm or add customer orders, and configure the giveaway event.
+        Enter your admin passcode to manage combo products, verify customer orders, and configure event settings.
       </p>
 
       <form method="post" action="{% url 'giveaway:admin_login' %}" style="display:flex; flex-direction:column; gap:14px;">
@@ -55,7 +55,7 @@
 
   <section class="metrics-grid" aria-label="Store metrics">
     <div class="glass-2 metric-card">
-      <div class="muted" style="font-size:0.8rem; font-weight:600;">Confirmed Revenue</div>
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Verified Revenue</div>
       <div class="big-number" data-countup="{{ metrics.total_revenue }}" data-prefix="৳">৳{{ metrics.total_revenue }}</div>
     </div>
     <div class="glass-2 metric-card">
@@ -63,7 +63,7 @@
       <div class="big-number" data-countup="{{ metrics.confirmed_orders }}">{{ metrics.confirmed_orders }}</div>
     </div>
     <div class="glass-2 metric-card">
-      <div class="muted" style="font-size:0.8rem; font-weight:600;">Pending Verification</div>
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Pending Review</div>
       <div class="big-number" style="color:var(--warning);" data-countup="{{ metrics.pending_orders }}">{{ metrics.pending_orders }}</div>
     </div>
     <div class="glass-2 metric-card">
@@ -73,9 +73,9 @@
   </section>
 
   <div class="segmented-track glass-1" role="tablist" aria-label="Admin sections">
-    <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders &amp; Manual Entry</button>
-    <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combo Products ({{ combos|length }})</button>
-    <button type="button" class="seg-btn" data-admin-tab="tab-rank" role="tab" aria-selected="false">Full Rank (Unmasked)</button>
+    <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combos ({{ combos|length }})</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-rank" role="tab" aria-selected="false">Rankings</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-event" role="tab" aria-selected="false">Event Settings</button>
   </div>
 
@@ -518,6 +518,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=7"></script>
+<script defer src="{% static 'js/admin.js' %}?v=9"></script>
 {% endif %}
 {% endblock %}

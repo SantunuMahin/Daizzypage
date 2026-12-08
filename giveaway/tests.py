@@ -64,7 +64,7 @@ class OrderAndLeaderboardTests(TestCase):
         rf = RequestFactory()
         for url_name, view_fn, marker in [
             ('giveaway:event_page', views.event_page, b'Year-End'),
-            ('giveaway:order_page', views.order_page, b'Select Your Combos'),
+            ('giveaway:order_page', views.order_page, b'Curated Combos'),
             ('giveaway:admin_page', views.admin_page, b'Daizzy Admin Portal'),
         ]:
             req = rf.get(reverse(url_name))
