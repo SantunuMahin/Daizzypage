@@ -1641,6 +1641,39 @@ button,
 }
 
 /* --- Combo Order Page --- */
+.order-hero-bar {
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  border-radius: var(--r-card);
+}
+
+.order-hero-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.order-trust-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.order-trust-pills .pill-tag {
+  font-size: 0.72rem;
+  padding: 3px 9px;
+}
+
+.combo-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
 .order-layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -1692,6 +1725,20 @@ button,
   overflow: hidden;
   aspect-ratio: 16 / 10;
   background: rgba(184, 190, 221, 0.2);
+}
+
+.combo-media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 44%;
+  background: linear-gradient(180deg, transparent, rgba(16, 15, 22, 0.28));
+  pointer-events: none;
+}
+
+.combo-media > .combo-badge-pos,
+.combo-media > .combo-video-trigger {
+  z-index: 2;
 }
 
 .combo-media img {
@@ -2160,6 +2207,40 @@ button,
   position: sticky;
   top: 90px;
   scroll-margin-top: 86px;
+}
+
+@media (min-width: 1024px) {
+  .checkout-panel {
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+.checkout-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.checkout-step-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .checkout-header {

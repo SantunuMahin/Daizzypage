@@ -458,6 +458,9 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(res, 'order-savings-row')
         self.assertContains(res, 'copy-order-code-btn')
         self.assertContains(res, 'mobile-checkout-go')
+        self.assertContains(res, 'order-hero-bar')
+        self.assertContains(res, 'combo-search-input')
+        self.assertContains(res, 'checkout-step-head')
 
     def test_image_url_normalization_and_switching_from_uploaded_file(self):
         self.assertEqual(

@@ -112,7 +112,9 @@
       card.classList.toggle('is-selected', qty > 0);
       const selectBtn = card.querySelector('[data-select-combo]');
       if (selectBtn && !selectBtn.disabled) {
-        selectBtn.textContent = qty > 0 ? 'Go to Checkout' : 'Select Combo';
+        selectBtn.textContent = qty > 0 ? `Go to Checkout (${qty})` : 'Select Combo';
+        selectBtn.classList.toggle('btn-accent', qty > 0);
+        selectBtn.classList.toggle('btn-primary', qty === 0);
       }
 
       if (qty > 0) {
@@ -691,6 +693,27 @@
         closeVideoModal();
       }
     });
+
+    const comboSearch = document.getElementById('combo-search-input');
+    const comboFilterCount = document.getElementById('combo-filter-count');
+    const comboSearchEmpty = document.getElementById('combo-search-empty');
+    if (comboSearch) {
+      comboSearch.addEventListener('input', () => {
+        const q = comboSearch.value.trim().toLowerCase();
+        let visibleCount = 0;
+        document.querySelectorAll('.combo-card').forEach((card) => {
+          const matches = !q || card.textContent.toLowerCase().includes(q);
+          card.style.display = matches ? '' : 'none';
+          if (matches) visibleCount += 1;
+        });
+        if (comboFilterCount) {
+          comboFilterCount.textContent = `${visibleCount} combo${visibleCount === 1 ? '' : 's'}`;
+        }
+        if (comboSearchEmpty) {
+          comboSearchEmpty.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+      });
+    }
 
     updateSummary();
   });

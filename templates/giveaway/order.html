@@ -4,46 +4,67 @@
 {% block title %}Order Combos — {{ config.title }}{% endblock %}
 
 {% block content %}
-<section style="margin-bottom:28px;">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px;">
+<section class="glass-2 order-hero-bar">
+  <div class="order-hero-main">
     <div>
-      <span class="pill-tag pill-lavender" style="margin-bottom:8px;">
-        {% if config.status == 'active' %}
-          <i data-lucide="gift" width="14" height="14"></i>
-          <span>{{ config.title }}</span>
-        {% else %}
-          <i data-lucide="shopping-bag" width="14" height="14"></i>
-          <span>Daizzy.online • Combos</span>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+        <span class="pill-tag pill-lavender">
+          {% if config.status == 'active' %}
+            <i data-lucide="gift" width="14" height="14"></i>
+            <span>{{ config.title }}</span>
+          {% else %}
+            <i data-lucide="shopping-bag" width="14" height="14"></i>
+            <span>Daizzy.online • Combos</span>
+          {% endif %}
+        </span>
+        {% if config.status == 'coming_soon' %}
+          <span class="pill-tag pill-success">Direct Orders Open</span>
+        {% elif config.status != 'active' %}
+          <span class="pill-tag pill-success">Orders Open Anytime</span>
         {% endif %}
-      </span>
-      <h1 class="section-title">Curated Combos &amp; Checkout</h1>
-      <p class="muted" style="margin:6px 0 0; max-width:64ch;">
+      </div>
+      <h1 class="section-title" style="margin:0;">Curated Combos &amp; Checkout</h1>
+      <p class="muted" style="margin:5px 0 0; max-width:60ch; font-size:0.92rem;">
         {% if config.status == 'active' %}
-          Select one or more combos below and enter your delivery details to enter the giveaway.
+          Pick your combos, customize items or notes, and enter the giveaway in one quick step.
         {% else %}
-          Select one or more combos below and enter your delivery details to place your order anytime.
+          Pick your combos, customize any color or product note, and order anytime.
         {% endif %}
       </p>
+      <div class="order-trust-pills">
+        <span class="pill-tag num">Inside Feni ৳60</span>
+        <span class="pill-tag num">Outside Feni ৳120</span>
+        <span class="pill-tag">Custom Notes Supported</span>
+      </div>
     </div>
-    <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
-      <i data-lucide="arrow-left" width="16" height="16"></i>
-      <span>{% if config.status == 'active' %}Back to Event{% else %}Event Page{% endif %}</span>
-    </a>
+    <div class="order-hero-actions">
+      <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
+        <i data-lucide="arrow-left" width="15" height="15"></i>
+        <span>{% if config.status == 'active' %}Back to Event{% else %}Event Page{% endif %}</span>
+      </a>
+    </div>
   </div>
 </section>
 
-{% if config.status == 'coming_soon' %}
-  <div class="glass-2" style="padding:14px 18px; margin-bottom:20px; border-color:rgba(184,190,221,0.55); font-size:0.9rem;">
-    <strong>Direct Orders Open:</strong> Upcoming event launching soon — you can order any combo right now without waiting for an event.
-  </div>
-{% elif config.status != 'active' %}
-  <div class="glass-2" style="padding:14px 18px; margin-bottom:20px; border-color:rgba(184,190,221,0.45); font-size:0.9rem;">
-    <strong>Orders Open:</strong> No giveaway event is running right now, and all active combos are available to order anytime.
-  </div>
-{% endif %}
-
 <div class="order-layout">
   <section aria-label="Combo products">
+    {% if combos %}
+      <div class="combo-search-wrap">
+        <div class="search-box" style="max-width:100%; flex:1;">
+          <i data-lucide="search" width="16" height="16"></i>
+          <input
+            type="search"
+            id="combo-search-input"
+            class="input"
+            placeholder="Search combos or items (e.g., Pipe Cleaner, Thermos)..."
+            aria-label="Search combos by name or item"
+          >
+        </div>
+        <span id="combo-filter-count" class="muted num" style="font-size:0.8rem; white-space:nowrap;">
+          {{ combos|length }} combo{% if combos|length != 1 %}s{% endif %}
+        </span>
+      </div>
+    {% endif %}
     <div class="combos-grid" id="combos-grid">
       {% for combo in combos %}
         <article
@@ -228,6 +249,9 @@
           <a href="{% url 'giveaway:admin_page' %}" class="btn btn-outline">Add Combos in Admin</a>
         </div>
       {% endfor %}
+      <div id="combo-search-empty" class="glass-1" style="display:none; padding:28px; text-align:center; grid-column:1 / -1;">
+        <p class="muted" style="margin:0;">No combos matched your search. Try another keyword.</p>
+      </div>
     </div>
   </section>
 
@@ -240,6 +264,11 @@
         <span id="checkout-count-pill" class="pill-tag pill-lavender num">0 selected</span>
         <button type="button" id="clear-cart-btn" class="checkout-clear-btn" style="display:none;">Clear</button>
       </div>
+    </div>
+
+    <div class="checkout-step-head">
+      <span class="checkout-step-badge num">1</span>
+      <span>Your Selected Combos</span>
     </div>
 
     <div id="selected-summary" class="glass-1 checkout-summary-box">
@@ -262,6 +291,11 @@
 
     <form id="order-form" novalidate style="display:flex; flex-direction:column; gap:13px;">
       {% csrf_token %}
+      <div class="checkout-step-head">
+        <span class="checkout-step-badge num">2</span>
+        <span>Delivery Details</span>
+      </div>
+
       <div class="field">
         <label class="field-label" for="customer_name">Full Name</label>
         <input class="input" type="text" id="customer_name" name="customer_name" autocomplete="name" placeholder="Enter your full name" required>
@@ -295,6 +329,11 @@
             <div class="delivery-zone-sub">ফেনীর বাইরে</div>
           </button>
         </div>
+      </div>
+
+      <div class="checkout-step-head" style="margin-top:4px;">
+        <span class="checkout-step-badge num">3</span>
+        <span>Delivery Advance Payment</span>
       </div>
 
       <div class="glass-1 checkout-advance-box" lang="bn">
@@ -480,5 +519,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=26"></script>
+<script defer src="{% static 'js/order.js' %}?v=27"></script>
 {% endblock %}
