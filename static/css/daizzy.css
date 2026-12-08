@@ -1021,14 +1021,70 @@ button,
 /* Stat Pills */
 .stats-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-top: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .stat-tile {
-  padding: 14px 16px;
+  padding: 14px 10px;
   border-radius: var(--r-inner);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.stat-tile.is-highlight {
+  background: linear-gradient(155deg, rgba(201, 162, 75, 0.14), rgba(251, 250, 248, 0.65));
+  border-color: rgba(201, 162, 75, 0.36);
+}
+
+[data-theme="dark"] .stat-tile.is-highlight {
+  background: linear-gradient(155deg, rgba(201, 162, 75, 0.16), rgba(44, 42, 54, 0.68));
+}
+
+.stat-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-icon-lavender {
+  background: rgba(184, 190, 221, 0.32);
+  color: var(--accent);
+}
+
+.stat-icon-success {
+  background: rgba(94, 140, 106, 0.18);
+  color: var(--success);
+}
+
+.stat-icon-gold {
+  background: rgba(201, 162, 75, 0.22);
+  color: var(--gold);
+}
+
+.stat-tile .big-number {
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 /* --- Prizes --- */
@@ -2865,13 +2921,21 @@ body.has-mobile-checkout .wa-chat-root {
   }
 
   .stat-tile {
-    padding: 10px 6px;
-    text-align: center;
+    padding: 11px 6px;
+    gap: 5px;
+  }
+
+  .stat-icon {
+    width: 26px;
+    height: 26px;
   }
 
   .stat-tile .big-number {
-    font-size: 1.35rem;
-    margin-top: 4px;
+    font-size: 1.3rem;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
   }
 
   .podium-card.is-open-slot {

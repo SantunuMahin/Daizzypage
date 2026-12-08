@@ -96,16 +96,25 @@
     </div>
     <div class="stats-strip">
       <div class="stat-tile glass-1">
-        <div class="muted" style="font-size:0.78rem; font-weight:600;">Participants</div>
+        <span class="stat-icon stat-icon-lavender" aria-hidden="true">
+          <i data-lucide="users" width="15" height="15"></i>
+        </span>
         <div class="big-number" id="stat-customers" data-countup="{{ leaderboard.total_customers }}">{{ leaderboard.total_customers }}</div>
+        <div class="stat-label">Participants</div>
       </div>
       <div class="stat-tile glass-1">
-        <div class="muted" style="font-size:0.78rem; font-weight:600;">Counted Orders</div>
+        <span class="stat-icon stat-icon-success" aria-hidden="true">
+          <i data-lucide="shopping-bag" width="15" height="15"></i>
+        </span>
         <div class="big-number" id="stat-orders" data-countup="{{ leaderboard.total_orders }}">{{ leaderboard.total_orders }}</div>
+        <div class="stat-label">Counted Orders</div>
       </div>
-      <div class="stat-tile glass-1">
-        <div class="muted" style="font-size:0.78rem; font-weight:600;">Top Rank Orders</div>
+      <div class="stat-tile glass-1 is-highlight">
+        <span class="stat-icon stat-icon-gold" aria-hidden="true">
+          <i data-lucide="trophy" width="15" height="15"></i>
+        </span>
         <div class="big-number" id="stat-top" data-countup="{{ leaderboard.top_orders }}">{{ leaderboard.top_orders }}</div>
+        <div class="stat-label">Top Orders</div>
       </div>
     </div>
   </div>
