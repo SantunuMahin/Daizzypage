@@ -27,6 +27,10 @@
       const qtyDisplay = card.querySelector('[data-qty-display]');
       if (qtyDisplay) qtyDisplay.textContent = String(qty);
       card.classList.toggle('is-selected', qty > 0);
+      const selectBtn = card.querySelector('[data-select-combo]');
+      if (selectBtn && !selectBtn.disabled) {
+        selectBtn.textContent = qty > 0 ? 'Go to Checkout' : 'Select Combo';
+      }
 
       if (qty > 0) {
         totalQty += qty;
