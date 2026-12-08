@@ -8,13 +8,35 @@
     return div.innerHTML;
   }
 
+  function getCardById(comboId) {
+    return document.querySelector(`.combo-card[data-combo-id="${comboId}"]`);
+  }
+
+  function scrollToCheckout(focusInput = true) {
+    const panel = document.getElementById('checkout-panel');
+    if (panel) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (focusInput) {
+      setTimeout(() => {
+        document.getElementById('customer_name')?.focus({ preventScroll: true });
+      }, 320);
+    }
+  }
+
   function updateSummary() {
     const listEl = document.getElementById('selected-items-list');
     const totalEl = document.getElementById('order-total-display');
+    const countPill = document.getElementById('checkout-count-pill');
+    const clearBtn = document.getElementById('clear-cart-btn');
+    const savingsRow = document.getElementById('order-savings-row');
+    const savingsEl = document.getElementById('order-savings-display');
+    const submitLabel = document.getElementById('place-order-label');
     const mobileBar = document.getElementById('mobile-checkout-bar');
     const mobileCount = document.getElementById('mobile-bar-count');
     const mobileTotal = document.getElementById('mobile-bar-total');
     let total = 0;
+    let totalSavings = 0;
     let totalQty = 0;
     const rows = [];
 
@@ -22,6 +44,7 @@
       const id = Number(card.dataset.comboId);
       const name = card.dataset.comboName;
       const price = Number(card.dataset.comboPrice);
+      const origRaw = Number(card.dataset.comboOriginal || 0);
       const qty = selections.get(id) || 0;
 
       const qtyDisplay = card.querySelector('[data-qty-display]');
@@ -36,10 +59,24 @@
         totalQty += qty;
         const lineTotal = price * qty;
         total += lineTotal;
+        if (origRaw > price) {
+          totalSavings += (origRaw - price) * qty;
+        }
         rows.push(
-          `<div style="display:flex; justify-content:space-between; gap:8px;">
-            <span>${escapeHtml(name)} <strong class="num">×${qty}</strong></span>
-            <span class="num" style="font-weight:600;">৳${lineTotal.toLocaleString()}</span>
+          `<div class="summary-item-row" data-summary-id="${id}">
+            <div class="summary-item-info">
+              <div class="summary-item-name">${escapeHtml(name)}</div>
+              <div class="summary-item-unit num">৳${price.toLocaleString()} each</div>
+            </div>
+            <div class="summary-item-controls">
+              <div class="summary-mini-stepper">
+                <button type="button" class="summary-step-btn" data-summary-dec="${id}" aria-label="Decrease ${escapeHtml(name)}">−</button>
+                <span class="num" style="min-width:18px; text-align:center; font-weight:700; font-size:0.8rem;">${qty}</span>
+                <button type="button" class="summary-step-btn" data-summary-inc="${id}" aria-label="Increase ${escapeHtml(name)}">+</button>
+              </div>
+              <span class="num summary-line-total">৳${lineTotal.toLocaleString()}</span>
+              <button type="button" class="summary-remove-btn" data-summary-remove="${id}" aria-label="Remove ${escapeHtml(name)}">×</button>
+            </div>
           </div>`
         );
       }
@@ -50,13 +87,29 @@
         ? rows.join('')
         : '<span class="muted">Select at least one combo to start your order.</span>';
     }
+    if (countPill) {
+      countPill.textContent = `${totalQty} selected`;
+    }
+    if (clearBtn) {
+      clearBtn.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+    }
+    if (savingsRow && savingsEl) {
+      savingsRow.style.display = totalSavings > 0 ? 'flex' : 'none';
+      savingsEl.textContent = `Save ৳${totalSavings.toLocaleString()}`;
+    }
     if (totalEl) {
       totalEl.textContent = `৳${total.toLocaleString()}`;
+    }
+    if (submitLabel) {
+      submitLabel.textContent = total > 0 ? `Place Order • ৳${total.toLocaleString()}` : 'Place Order';
     }
     if (mobileBar) {
       mobileBar.classList.toggle('is-visible', totalQty > 0);
       if (mobileCount) {
-        mobileCount.textContent = `${totalQty} combo${totalQty === 1 ? '' : 's'} selected`;
+        mobileCount.textContent =
+          totalSavings > 0
+            ? `${totalQty} combo${totalQty === 1 ? '' : 's'} • Save ৳${totalSavings.toLocaleString()}`
+            : `${totalQty} combo${totalQty === 1 ? '' : 's'} selected`;
       }
       if (mobileTotal) {
         mobileTotal.textContent = `৳${total.toLocaleString()}`;
@@ -111,11 +164,52 @@
             adjustCombo(card, 1);
             if (window.Daizzy) window.Daizzy.showToast('Combo added to your order', 'success');
           } else {
-            document.getElementById('customer_name')?.focus();
+            scrollToCheckout(true);
           }
         });
       }
     });
+
+    document.getElementById('selected-items-list')?.addEventListener('click', (e) => {
+      const decBtn = e.target.closest('[data-summary-dec]');
+      const incBtn = e.target.closest('[data-summary-inc]');
+      const remBtn = e.target.closest('[data-summary-remove]');
+      if (decBtn) {
+        const card = getCardById(decBtn.dataset.summaryDec);
+        if (card) adjustCombo(card, -1);
+      } else if (incBtn) {
+        const card = getCardById(incBtn.dataset.summaryInc);
+        if (card) adjustCombo(card, 1);
+      } else if (remBtn) {
+        const id = Number(remBtn.dataset.summaryRemove);
+        selections.delete(id);
+        updateSummary();
+      }
+    });
+
+    document.getElementById('clear-cart-btn')?.addEventListener('click', () => {
+      selections.clear();
+      updateSummary();
+    });
+
+    document.getElementById('mobile-checkout-go')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToCheckout(true);
+    });
+
+    const checkoutPanel = document.getElementById('checkout-panel');
+    const mobileBarEl = document.getElementById('mobile-checkout-bar');
+    if (checkoutPanel && mobileBarEl && 'IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            mobileBarEl.classList.toggle('is-at-checkout', entry.isIntersecting);
+          });
+        },
+        { threshold: 0.15 }
+      );
+      obs.observe(checkoutPanel);
+    }
 
     const form = document.getElementById('order-form');
     const errorBox = document.getElementById('order-error-box');
@@ -236,13 +330,50 @@
       advInput.focus();
     });
 
+    document.getElementById('copy-order-code-btn')?.addEventListener('click', async () => {
+      const code = document.getElementById('modal-order-code')?.textContent?.trim() || '';
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        if (window.Daizzy) window.Daizzy.showToast(`Copied order code ${code}`, 'success');
+      } catch (_) {
+        if (window.Daizzy) window.Daizzy.showToast(code, 'info');
+      }
+    });
+
     if (form) {
+      const nameInput = document.getElementById('customer_name');
+      const phoneInput = document.getElementById('phone');
+      const addressInput = document.getElementById('full_address');
+      const advChoiceGroup = document.getElementById('adv-choice-group');
+
+      [nameInput, phoneInput, addressInput, advInput].forEach((el) => {
+        el?.addEventListener('input', () => el.classList.remove('is-error'));
+      });
+      [sameBtn, otherBtn].forEach((btn) => {
+        btn?.addEventListener('click', () => advChoiceGroup?.classList.remove('is-error'));
+      });
+
+      function showFieldError(msg, focusEl) {
+        if (errorBox) {
+          errorBox.textContent = msg;
+          errorBox.style.display = 'block';
+        }
+        if (focusEl) {
+          focusEl.classList.add('is-error');
+          focusEl.focus?.();
+        }
+      }
+
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (errorBox) {
           errorBox.style.display = 'none';
           errorBox.textContent = '';
         }
+        [nameInput, phoneInput, addressInput, advInput, advChoiceGroup].forEach((el) =>
+          el?.classList.remove('is-error')
+        );
 
         const items = Array.from(selections.entries()).map(([combo_id, quantity]) => ({
           combo_id,
@@ -250,18 +381,38 @@
         }));
 
         if (!items.length) {
-          if (errorBox) {
-            errorBox.textContent = 'Please select at least one combo before placing your order.';
-            errorBox.style.display = 'block';
-          }
+          showFieldError('Please select at least one combo before placing your order.', null);
+          document.getElementById('combos-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+
+        const customer_name = (nameInput?.value || '').trim();
+        const phone = (phoneInput?.value || '').trim();
+        const full_address = (addressInput?.value || '').trim();
+        const advance_payment_phone = (advInput?.value || '').trim();
+
+        if (customer_name.length < 2) {
+          showFieldError('Please enter your full name.', nameInput);
+          return;
+        }
+        if (phone.replace(/\D/g, '').length < 10) {
+          showFieldError('Please enter a valid mobile number (e.g., 017XXXXXXXX).', phoneInput);
+          return;
+        }
+        if (full_address.length < 6) {
+          showFieldError('Please enter your complete delivery address.', addressInput);
+          return;
+        }
+        if (!advance_payment_phone) {
+          showFieldError('ডেলিভারি ও অ্যাডভান্স নাম্বার কি একই? হ্যাঁ অথবা না সিলেক্ট করুন।', advChoiceGroup);
           return;
         }
 
         const payload = {
-          customer_name: document.getElementById('customer_name').value.trim(),
-          phone: document.getElementById('phone').value.trim(),
-          full_address: document.getElementById('full_address').value.trim(),
-          advance_payment_phone: document.getElementById('advance_payment_phone').value.trim(),
+          customer_name,
+          phone,
+          full_address,
+          advance_payment_phone,
           items,
         };
 
