@@ -1,7 +1,7 @@
-const CACHE_NAME = 'daizzy-pwa-v9';
+const CACHE_NAME = 'daizzy-pwa-v10';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css?v=13',
-  '/static/js/core.js?v=13',
+  '/static/css/daizzy.css?v=14',
+  '/static/js/core.js?v=14',
   '/static/images/daizzy-logo.svg',
   '/static/images/icon-192.png',
 ];

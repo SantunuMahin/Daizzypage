@@ -439,10 +439,10 @@
           <div class="field">
             <label class="field-label" for="ev-status">Event Status</label>
             <select class="select" id="ev-status" name="status">
-              <option value="coming_soon" {% if config.status == 'coming_soon' %}selected{% endif %}>Coming Soon (Preview Only)</option>
-              <option value="active" {% if config.status == 'active' %}selected{% endif %}>Active (Accepting Orders)</option>
-              <option value="ended" {% if config.status == 'ended' %}selected{% endif %}>Ended</option>
-              <option value="winners_announced" {% if config.status == 'winners_announced' %}selected{% endif %}>Winners Announced (Confetti)</option>
+              <option value="coming_soon" {% if config.status == 'coming_soon' %}selected{% endif %}>No Active Event / Coming Soon (Orders Open)</option>
+              <option value="active" {% if config.status == 'active' %}selected{% endif %}>Active Event (Giveaway &amp; Leaderboard Live)</option>
+              <option value="ended" {% if config.status == 'ended' %}selected{% endif %}>Event Ended (Orders Still Open)</option>
+              <option value="winners_announced" {% if config.status == 'winners_announced' %}selected{% endif %}>Winners Announced (Confetti • Orders Open)</option>
             </select>
           </div>
         </div>

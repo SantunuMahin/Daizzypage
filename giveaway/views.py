@@ -221,18 +221,8 @@ def api_leaderboard(request):
 
 @require_POST
 def api_create_order(request):
-    """Create a customer combo order from /order/."""
+    """Create a customer combo order from /order/ (always open regardless of event status)."""
     config = get_event_config()
-    if config.status != EventConfig.STATUS_ACTIVE:
-        msg = (
-            'This giveaway event is coming soon and will open for orders shortly!'
-            if config.status == EventConfig.STATUS_COMING_SOON
-            else 'This giveaway event has ended and is no longer accepting new orders.'
-        )
-        return JsonResponse(
-            {'ok': False, 'error': msg},
-            status=400,
-        )
 
     payload = _parse_json_body(request)
     customer_name = (payload.get('customer_name') or '').strip()
@@ -333,11 +323,13 @@ def api_create_order(request):
         OrderItem.objects.bulk_create(order_items_to_create)
 
     invalidate_giveaway_cache()
+    event_active = config.status == EventConfig.STATUS_ACTIVE
     return JsonResponse(
         {
             'ok': True,
             'order': _serialize_order(order),
-            'counted_immediately': config.count_pending_orders,
+            'event_active': event_active,
+            'counted_immediately': event_active and config.count_pending_orders,
         },
         status=201,
     )

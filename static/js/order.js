@@ -285,9 +285,13 @@
           document.getElementById('modal-customer-name').textContent = data.order.customer_name;
           document.getElementById('modal-order-code').textContent = data.order.order_code;
           document.getElementById('modal-order-total').textContent = `৳${Number(data.order.total_amount).toLocaleString()}`;
-          document.getElementById('modal-status-note').textContent = data.counted_immediately
-            ? 'Your order has been counted on the live giveaway leaderboard!'
-            : 'Your order is pending verification. Once confirmed by our team, it will count toward your giveaway rank.';
+          let statusNote = 'Your order has been received! Our team will verify your delivery details and confirm shortly.';
+          if (data.event_active) {
+            statusNote = data.counted_immediately
+              ? 'Your order has been counted on the live giveaway leaderboard!'
+              : 'Your order is pending verification. Once confirmed by our team, it will count toward your giveaway rank.';
+          }
+          document.getElementById('modal-status-note').textContent = statusNote;
 
           selections.clear();
           updateSummary();

@@ -261,42 +261,56 @@ class AdminEndpointsTests(TestCase):
         self.assertEqual(lb['rows'][0]['phone'], '01612345678')
         self.assertEqual(lb['rows'][0]['order_count'], 3)
 
-    def test_coming_soon_status_blocks_orders_and_renders_preview(self):
+    def test_non_active_event_allows_combo_orders(self):
+        combo = ComboProduct.objects.create(
+            name='Direct Shop Combo',
+            items_text='1. Mug – 1 pc',
+            price=499,
+            is_active=True,
+        )
         self.client.post(
             reverse('giveaway:admin_login'),
             data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
             content_type='application/json',
         )
-        ev_res = self.client.post(
-            reverse('giveaway:admin_update_event'),
-            data={
-                'title': 'Year-End Grand Giveaway 2026',
-                'subtitle': 'Daizzy.online — Making Every Moment Special!',
-                'announcement_bn': self.config.announcement_bn,
-                'status': EventConfig.STATUS_COMING_SOON,
-            },
-        )
-        self.assertEqual(ev_res.status_code, 200)
-        self.assertEqual(ev_res.json()['status'], EventConfig.STATUS_COMING_SOON)
 
-        order_res = self.client.post(
-            reverse('giveaway:api_create_order'),
-            data=json.dumps({
-                'customer_name': 'Nadia',
-                'phone': '01711223344',
-                'full_address': 'Dhaka',
-                'items': [{'combo_id': 1, 'quantity': 1}],
-            }),
-            content_type='application/json',
-        )
-        self.assertEqual(order_res.status_code, 400)
-        self.assertIn('coming soon', order_res.json()['error'].lower())
+        for status_val in (EventConfig.STATUS_COMING_SOON, EventConfig.STATUS_ENDED):
+            ev_res = self.client.post(
+                reverse('giveaway:admin_update_event'),
+                data={
+                    'title': 'Year-End Grand Giveaway 2026',
+                    'subtitle': 'Daizzy.online — Making Every Moment Special!',
+                    'announcement_bn': self.config.announcement_bn,
+                    'status': status_val,
+                },
+            )
+            self.assertEqual(ev_res.status_code, 200)
+            self.assertEqual(ev_res.json()['status'], status_val)
 
-        rf = RequestFactory()
-        ev_page = views.event_page(rf.get('/'))
-        self.assertIn(b'Coming Soon', ev_page.content)
-        ord_page = views.order_page(rf.get('/order/'))
-        self.assertIn(b'Coming Soon', ord_page.content)
+            order_res = self.client.post(
+                reverse('giveaway:api_create_order'),
+                data=json.dumps({
+                    'customer_name': 'Nadia',
+                    'phone': '01711223344',
+                    'advance_payment_phone': 'Yes',
+                    'full_address': 'House 10, Road 5, Dhanmondi, Dhaka',
+                    'items': [{'combo_id': combo.id, 'quantity': 1}],
+                }),
+                content_type='application/json',
+            )
+            self.assertEqual(order_res.status_code, 201)
+            body = order_res.json()
+            self.assertTrue(body['ok'])
+            self.assertFalse(body['event_active'])
+            self.assertFalse(body['counted_immediately'])
+
+            rf = RequestFactory()
+            ev_page = views.event_page(rf.get('/'))
+            self.assertIn(b'Order Combos', ev_page.content)
+            self.assertNotIn(b'Preview Combos', ev_page.content)
+            ord_page = views.order_page(rf.get('/order/'))
+            self.assertIn(b'Place Order', ord_page.content)
+            self.assertNotIn(b'no longer accepting new orders', ord_page.content)
 
 
 class HttpErrorHandlersTests(TestCase):

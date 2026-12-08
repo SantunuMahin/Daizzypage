@@ -59,11 +59,11 @@
       </div>
       <div id="countdown-ended" class="glass-1" style="display:none; padding:14px 18px; margin-top:12px; font-weight:600;">
         {% if config.status == 'coming_soon' %}
-          Launching soon — combo ordering and live standings will open shortly.
+          Next giveaway launching soon — combo ordering is open now!
         {% elif config.status == 'winners_announced' %}
-          Winners have been announced. View the final standings below.
+          Winners have been announced. View final standings below — combo ordering remains open.
         {% else %}
-          This giveaway closed on 21 December 2026. Final standings are listed below.
+          This giveaway has ended. Final standings are listed below, and you can still order combos anytime.
         {% endif %}
       </div>
     </div>
@@ -71,7 +71,7 @@
     <div class="hero-cta-row">
       <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">
         <i data-lucide="gift" width="18" height="18"></i>
-        <span>{% if config.status == 'coming_soon' %}Preview Combos{% else %}Order Combos &amp; Enter{% endif %}</span>
+        <span>{% if config.status == 'active' %}Order Combos &amp; Enter{% else %}Order Combos{% endif %}</span>
       </a>
       <a href="#leaderboard" class="btn btn-glass">
         <i data-lucide="bar-chart-3" width="18" height="18"></i>
