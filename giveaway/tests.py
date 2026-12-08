@@ -519,6 +519,8 @@ class HttpErrorHandlersTests(TestCase):
 
         event_page_res = views.event_page(RequestFactory().get('/'))
         self.assertContains(event_page_res, 'wa-chat-root')
+        self.assertContains(event_page_res, 'hero-status-callout')
+        self.assertContains(event_page_res, 'data-toggle-announcement')
 
         order_res = self.client.post(
             reverse('giveaway:api_create_order'),

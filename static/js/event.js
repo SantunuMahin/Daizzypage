@@ -380,6 +380,19 @@
       }, 120);
     }
 
+    const annCard = document.getElementById('announcement-card');
+    const annBtn = document.getElementById('announcement-toggle-btn');
+    if (annCard && annBtn) {
+      annBtn.addEventListener('click', () => {
+        const expanded = annCard.classList.toggle('is-expanded');
+        annBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        const label = annBtn.querySelector('[data-ann-label]');
+        if (label) {
+          label.textContent = expanded ? 'Show less' : 'Read full details';
+        }
+      });
+    }
+
     setInterval(() => {
       if (!document.hidden) {
         fetchLeaderboard(false);

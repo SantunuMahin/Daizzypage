@@ -6,11 +6,11 @@
 {% block content %}
 <section class="hero-shell glass-2" aria-labelledby="event-hero-title">
   <div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;">
       {% if config.status == 'coming_soon' %}
         <span class="pill-tag pill-lavender">
           <i data-lucide="calendar-clock" width="14" height="14"></i>
-          <span>Coming Soon • Launching Soon</span>
+          <span>Coming Soon • Shop Open</span>
         </span>
       {% elif config.status == 'active' %}
         <span class="pill-tag pill-success">
@@ -28,7 +28,6 @@
           <span>Event Closed</span>
         </span>
       {% endif %}
-      <span class="pill-tag pill-lavender">Daizzy.online</span>
     </div>
 
     <h1 id="event-hero-title" class="display-hero">
@@ -36,9 +35,9 @@
         <span class="hero-word" style="--i:{{ forloop.counter0 }};">{{ word }}</span>
       {% endfor %}
     </h1>
-    <p class="muted" style="margin:10px 0 16px; font-size:1.05rem;">{{ config.subtitle }}</p>
+    <p class="hero-subtitle muted">{{ config.subtitle }}</p>
 
-    <div id="countdown-wrapper" data-deadline="{{ deadline_iso }}" data-status="{{ config.status }}" aria-live="polite" style="margin-bottom:20px;">
+    <div id="countdown-wrapper" data-deadline="{{ deadline_iso }}" data-status="{{ config.status }}" aria-live="polite" style="margin-bottom:16px;">
       <div class="countdown-grid" id="countdown-grid">
         <div class="countdown-tile glass-1">
           <span class="big-number" id="cd-days">--</span>
@@ -57,30 +56,59 @@
           <span class="countdown-label">Seconds</span>
         </div>
       </div>
-      <div id="countdown-ended" class="glass-1" style="display:none; padding:14px 18px; margin-top:12px; font-weight:600;">
-        {% if config.status == 'coming_soon' %}
-          Next giveaway launching soon — combo ordering is open now!
-        {% elif config.status == 'winners_announced' %}
-          Winners have been announced. View final standings below — combo ordering remains open.
-        {% else %}
-          This giveaway has ended. Final standings are listed below, and you can still order combos anytime.
-        {% endif %}
+      <div id="countdown-ended" style="display:none; margin-top:10px;">
+        <div class="hero-status-callout">
+          <span class="hero-status-icon" aria-hidden="true">
+            {% if config.status == 'coming_soon' %}
+              <i data-lucide="shopping-bag" width="16" height="16"></i>
+            {% elif config.status == 'winners_announced' %}
+              <i data-lucide="trophy" width="16" height="16"></i>
+            {% else %}
+              <i data-lucide="check-circle" width="16" height="16"></i>
+            {% endif %}
+          </span>
+          <div class="hero-status-copy">
+            {% if config.status == 'coming_soon' %}
+              <strong>Next giveaway launching soon</strong>
+              <span>All curated combos are open to order right now.</span>
+            {% elif config.status == 'winners_announced' %}
+              <strong>Winners have been announced</strong>
+              <span>View final standings below — combo ordering remains open.</span>
+            {% else %}
+              <strong>Giveaway event completed</strong>
+              <span>Final standings are listed below, and combos remain open anytime.</span>
+            {% endif %}
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="hero-cta-row">
       <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">
-        <i data-lucide="gift" width="18" height="18"></i>
+        <i data-lucide="gift" width="17" height="17"></i>
         <span>{% if config.status == 'active' %}Order Combos &amp; Enter{% else %}Order Combos{% endif %}</span>
       </a>
       <a href="#leaderboard" class="btn btn-glass">
-        <i data-lucide="bar-chart-3" width="18" height="18"></i>
-        <span>Live Leaderboard</span>
+        <i data-lucide="bar-chart-3" width="17" height="17"></i>
+        <span>Leaderboard</span>
       </a>
     </div>
 
-    <div class="announcement-box" lang="bn">
-      {{ announcement_html }}
+    <div class="announcement-box" id="announcement-card" lang="bn">
+      <div class="announcement-head">
+        <span class="announcement-eyebrow">
+          <i data-lucide="file-text" width="14" height="14"></i>
+          <span>Event Announcement &amp; Rules</span>
+        </span>
+        <span class="pill-tag" style="font-size:0.68rem; padding:2px 8px;">বাংলা</span>
+      </div>
+      <div class="announcement-content" id="announcement-content">
+        {{ announcement_html }}
+      </div>
+      <button type="button" class="announcement-toggle-btn" id="announcement-toggle-btn" data-toggle-announcement aria-expanded="false">
+        <span data-ann-label>Read full details</span>
+        <i data-lucide="chevron-down" width="14" height="14"></i>
+      </button>
     </div>
   </div>
 
@@ -340,5 +368,5 @@
 
 {% block extra_scripts %}
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script defer src="{% static 'js/event.js' %}?v=9"></script>
+<script defer src="{% static 'js/event.js' %}?v=20"></script>
 {% endblock %}
