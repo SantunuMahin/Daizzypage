@@ -10,7 +10,7 @@ from django.urls import reverse
 from PIL import Image
 
 from . import views
-from .models import ComboProduct, EventConfig, Order, normalize_image_url
+from .models import ComboProduct, EventConfig, Order, normalize_image_url, parse_video_info
 from .services import (
     get_event_config,
     get_leaderboard,
@@ -588,4 +588,52 @@ class HttpErrorHandlersTests(TestCase):
         admin_res = views.admin_page(auth_req)
         self.assertEqual(admin_res.status_code, 200)
         self.assertIn(b'Selected: Lavender Shade | Note: Happy Birthday card', admin_res.content)
+
+    def test_combo_video_url_parsing_admin_save_and_rendering(self):
+        yt = parse_video_info('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+        self.assertEqual(yt['kind'], 'iframe')
+        self.assertEqual(yt['embed_url'], 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0')
+        self.assertEqual(yt['thumb_url'], 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+
+        shorts = parse_video_info('https://youtube.com/shorts/AbCdEf12345')
+        self.assertEqual(shorts['kind'], 'iframe')
+        self.assertEqual(shorts['embed_url'], 'https://www.youtube.com/embed/AbCdEf12345?autoplay=1&rel=0')
+
+        vimeo = parse_video_info('https://vimeo.com/123456789')
+        self.assertEqual(vimeo['kind'], 'iframe')
+        self.assertEqual(vimeo['embed_url'], 'https://player.vimeo.com/video/123456789?autoplay=1')
+
+        drive = parse_video_info('https://drive.google.com/file/d/1DriveFileId123/view?usp=sharing')
+        self.assertEqual(drive['kind'], 'iframe')
+        self.assertEqual(drive['embed_url'], 'https://drive.google.com/file/d/1DriveFileId123/preview')
+
+        mp4 = parse_video_info('https://cdn.example.com/demo.mp4')
+        self.assertEqual(mp4['kind'], 'video')
+
+        ext = parse_video_info('https://www.tiktok.com/@daizzy/video/987654')
+        self.assertEqual(ext['kind'], 'external')
+
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        save_res = self.client.post(
+            reverse('giveaway:admin_save_combo'),
+            data={
+                'name': 'Video Demo Combo',
+                'items_text': '1. Pipe Cleaner – 70 pcs',
+                'price': '599',
+                'is_active': '1',
+                'video_url': 'https://youtu.be/dQw4w9WgXcQ',
+            },
+        )
+        self.assertEqual(save_res.status_code, 200)
+        self.assertEqual(save_res.json()['combo']['video_url'], 'https://youtu.be/dQw4w9WgXcQ')
+
+        order_res = views.order_page(RequestFactory().get('/order/'))
+        self.assertContains(order_res, 'data-watch-video')
+        self.assertContains(order_res, 'Watch Video')
+        self.assertContains(order_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0')
+        self.assertContains(order_res, 'combo-video-modal')
 

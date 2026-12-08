@@ -2,6 +2,7 @@
 
 import re
 from datetime import datetime
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -66,6 +67,76 @@ def normalize_image_url(raw_url: str) -> str:
             url = f'{url}{sep}raw=1'
 
     return url
+
+
+def parse_video_info(raw_url: str) -> dict[str, str] | None:
+    """Parse YouTube, Shorts, Vimeo, Drive, Facebook, MP4, or external video URLs."""
+    url = (raw_url or '').strip()
+    if not url:
+        return None
+    if not re.match(r'^https?://', url, flags=re.IGNORECASE) and not url.startswith('/'):
+        if url.startswith('//'):
+            url = f'https:{url}'
+        elif '.' in url.split('/')[0]:
+            url = f'https://{url}'
+
+    yt_match = (
+        re.search(r'(?:youtube\.com/watch\?(?:[^#]*&)?v=|youtu\.be/|youtube\.com/(?:shorts|embed|live)/)([A-Za-z0-9_-]{11})', url)
+    )
+    if yt_match:
+        vid = yt_match.group(1)
+        return {
+            'kind': 'iframe',
+            'embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=1&rel=0',
+            'watch_url': url,
+            'thumb_url': f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg',
+        }
+
+    vimeo_match = re.search(r'vimeo\.com/(?:video/)?(\d+)', url)
+    if vimeo_match:
+        vid = vimeo_match.group(1)
+        return {
+            'kind': 'iframe',
+            'embed_url': f'https://player.vimeo.com/video/{vid}?autoplay=1',
+            'watch_url': url,
+            'thumb_url': '',
+        }
+
+    drive_match = (
+        re.search(r'drive\.google\.com/file/d/([A-Za-z0-9_-]+)', url)
+        or re.search(r'drive\.google\.com/(?:open|uc)\?[^#]*\bid=([A-Za-z0-9_-]+)', url)
+    )
+    if drive_match:
+        file_id = drive_match.group(1)
+        return {
+            'kind': 'iframe',
+            'embed_url': f'https://drive.google.com/file/d/{file_id}/preview',
+            'watch_url': url,
+            'thumb_url': '',
+        }
+
+    if re.search(r'(?:facebook\.com|fb\.watch)/', url, flags=re.IGNORECASE):
+        return {
+            'kind': 'iframe',
+            'embed_url': f'https://www.facebook.com/plugins/video.php?href={quote(url, safe="")}&show_text=false&autoplay=1',
+            'watch_url': url,
+            'thumb_url': '',
+        }
+
+    if re.search(r'\.(mp4|webm|mov|m4v)(?:[?#].*)?$', url, flags=re.IGNORECASE):
+        return {
+            'kind': 'video',
+            'embed_url': url,
+            'watch_url': url,
+            'thumb_url': '',
+        }
+
+    return {
+        'kind': 'external',
+        'embed_url': url,
+        'watch_url': url,
+        'thumb_url': '',
+    }
 
 
 class EventConfig(models.Model):
@@ -171,6 +242,11 @@ class ComboProduct(models.Model):
     stock = models.PositiveIntegerField(blank=True, null=True)
     image = models.ImageField(upload_to='combos/', blank=True, null=True)
     image_url = models.URLField(max_length=1000, blank=True)
+    video_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        help_text='Optional YouTube, Shorts, Vimeo, Google Drive, Facebook, or MP4 video URL.',
+    )
     is_active = models.BooleanField(default=True, db_index=True)
     sort_order = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -240,7 +316,13 @@ class ComboProduct(models.Model):
                 return self.image.url
         if self.image_url:
             return normalize_image_url(self.image_url)
+        if self.video_info and self.video_info.get('thumb_url'):
+            return self.video_info['thumb_url']
         return '/static/images/giveaway-poster.jpg'
+
+    @property
+    def video_info(self) -> dict[str, str] | None:
+        return parse_video_info(self.video_url)
 
 
 class Order(models.Model):

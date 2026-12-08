@@ -321,6 +321,12 @@
             </div>
           </div>
 
+          <div class="field">
+            <label class="field-label" for="combo-video-url">Combo Video URL (Optional)</label>
+            <input class="input" type="text" inputmode="url" id="combo-video-url" name="video_url" placeholder="https://youtube.com/watch?v=... or Shorts / Vimeo / Drive / MP4">
+            <span class="muted" style="font-size:0.75rem;">Paste a YouTube, Shorts, Vimeo, Google Drive, Facebook, or direct MP4 video link to show a Watch Video button on the combo card.</span>
+          </div>
+
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
             <input type="checkbox" id="combo-active" name="is_active" checked>
             <span style="font-weight:600; font-size:0.875rem;">Show combo on public /order/ page</span>
@@ -354,6 +360,7 @@
                       <span class="pill-tag pill-warning">Hidden</span>
                     {% endif %}
                     {% if combo.badge %}<span class="pill-tag">{{ combo.badge }}</span>{% endif %}
+                    {% if combo.video_url %}<span class="pill-tag pill-lavender">Video</span>{% endif %}
                   </div>
                 </div>
               </div>
@@ -373,6 +380,7 @@
                   data-stock="{{ combo.stock|default_if_none:'' }}"
                   data-sort="{{ combo.sort_order }}"
                   data-image-url="{{ combo.image_url }}"
+                  data-video-url="{{ combo.video_url }}"
                   data-active="{{ combo.is_active|yesno:'1,0' }}"
                 >Edit</button>
                 <button type="button" class="btn btn-sm btn-glass" data-toggle-combo="{{ combo.id }}">
@@ -543,6 +551,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=23"></script>
+<script defer src="{% static 'js/admin.js' %}?v=24"></script>
 {% endif %}
 {% endblock %}

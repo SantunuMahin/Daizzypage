@@ -638,6 +638,59 @@
       });
     }
 
+    // Combo video modal player (lazy-loaded on click so scrolling stays fast)
+    const videoModal = document.getElementById('combo-video-modal');
+    const videoStage = document.getElementById('combo-video-stage');
+    const videoTitle = document.getElementById('video-modal-title');
+    const videoExtLink = document.getElementById('video-modal-external');
+
+    function closeVideoModal() {
+      if (videoModal) videoModal.classList.remove('is-open');
+      if (videoStage) videoStage.innerHTML = '';
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-watch-video]');
+      if (!btn || !videoModal || !videoStage) return;
+      const kind = btn.dataset.videoKind || 'iframe';
+      const src = btn.dataset.videoSrc || '';
+      const watch = btn.dataset.videoWatch || src;
+      const title = btn.dataset.videoTitle || 'Combo Video';
+      if (!src) return;
+
+      if (videoTitle) videoTitle.textContent = title;
+      if (videoExtLink) videoExtLink.href = watch;
+
+      videoStage.innerHTML = '';
+      if (kind === 'video') {
+        const video = document.createElement('video');
+        video.src = src;
+        video.controls = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        videoStage.appendChild(video);
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = src;
+        iframe.title = title;
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        iframe.loading = 'lazy';
+        videoStage.appendChild(iframe);
+      }
+      videoModal.classList.add('is-open');
+    });
+
+    document.getElementById('close-video-modal')?.addEventListener('click', closeVideoModal);
+    videoModal?.addEventListener('click', (e) => {
+      if (e.target === videoModal) closeVideoModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && videoModal?.classList.contains('is-open')) {
+        closeVideoModal();
+      }
+    });
+
     updateSummary();
   });
 })();

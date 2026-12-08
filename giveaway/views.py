@@ -73,6 +73,7 @@ def _serialize_combo(combo: ComboProduct) -> dict:
         'stock': combo.stock,
         'image_url': combo.display_image_url,
         'raw_image_url': combo.image_url,
+        'video_url': combo.video_url,
         'is_active': combo.is_active,
         'sort_order': combo.sort_order,
     }
@@ -410,6 +411,7 @@ def admin_save_combo(request):
     items_text = (request.POST.get('items_text') or '').strip()
     custom_options_text = (request.POST.get('custom_options_text') or '').strip()
     image_url = normalize_image_url(request.POST.get('image_url') or '')
+    video_url = (request.POST.get('video_url') or '').strip()
     uploaded_image = request.FILES.get('image')
 
     if not name:
@@ -460,6 +462,7 @@ def admin_save_combo(request):
     combo.badge = badge
     combo.items_text = items_text
     combo.custom_options_text = custom_options_text
+    combo.video_url = video_url
     combo.price = price
     combo.original_price = original_price
     combo.stock = stock

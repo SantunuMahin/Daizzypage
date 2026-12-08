@@ -247,6 +247,8 @@
         const fileEl = document.getElementById('combo-image-file');
         if (fileEl) fileEl.value = '';
         document.getElementById('combo-image-url').value = btn.dataset.imageUrl || '';
+        const videoEl = document.getElementById('combo-video-url');
+        if (videoEl) videoEl.value = btn.dataset.videoUrl || '';
         document.getElementById('combo-active').checked = btn.dataset.active === '1';
         showComboPreview(btn.dataset.imageUrl || '', 'Current combo URL');
 
