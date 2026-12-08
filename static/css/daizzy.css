@@ -2265,6 +2265,49 @@ button,
 .checkout-advance-box {
   padding: 12px 14px;
   border-color: rgba(184, 190, 221, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adv-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adv-head-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.adv-num-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adv-receiver-num {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.adv-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adv-hint {
+  font-size: 0.73rem;
+  color: var(--muted);
+  line-height: 1.35;
 }
 
 .checkout-alert {

@@ -89,7 +89,8 @@
     const savingsEl = document.getElementById('order-savings-display');
     const deliveryDisplay = document.getElementById('order-delivery-display');
     const deliveryZoneNote = document.getElementById('order-delivery-zone-note');
-    const advChargeHeading = document.getElementById('advance-charge-heading');
+    const advChargePill = document.getElementById('advance-charge-pill');
+    const checkoutWaLink = document.getElementById('checkout-whatsapp-link');
     const submitLabel = document.getElementById('place-order-label');
     const mobileBar = document.getElementById('mobile-checkout-bar');
     const mobileCount = document.getElementById('mobile-bar-count');
@@ -176,10 +177,15 @@
             ? '(Outside Feni)'
             : '';
     }
-    if (advChargeHeading) {
-      advChargeHeading.textContent = selectedDeliveryZone
-        ? `ডেলিভারি অ্যাডভান্স: ৳${deliveryCharge} (${selectedDeliveryZone === 'inside_feni' ? 'ফেনীর ভেতরে' : 'ফেনীর বাইরে'} • bKash / Nagad)`
-        : 'ডেলিভারি অ্যাডভান্স (৳60 / ৳120 • bKash / Nagad)';
+    if (advChargePill) {
+      advChargePill.textContent = selectedDeliveryZone ? `৳${deliveryCharge}` : '৳60 / ৳120';
+    }
+    if (checkoutWaLink) {
+      const waDigits = document.getElementById('wa-chat-root')?.dataset.waDigits || '8801611193115';
+      const msg = selectedDeliveryZone
+        ? `Assalamu Alaikum Daizzy.online! I am sending ৳${deliveryCharge} (${selectedDeliveryZone === 'inside_feni' ? 'Inside Feni' : 'Outside Feni'}) delivery charge for my order.`
+        : 'Assalamu Alaikum Daizzy.online! I would like to send my delivery charge or ask a question.';
+      checkoutWaLink.href = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodeURIComponent(msg)}`;
     }
     if (totalEl) {
       totalEl.textContent = `৳${grandTotal.toLocaleString()}`;
