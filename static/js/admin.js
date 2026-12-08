@@ -238,6 +238,8 @@
         document.getElementById('combo-name').value = btn.dataset.name || '';
         document.getElementById('combo-badge').value = btn.dataset.badge || '';
         document.getElementById('combo-items').value = btn.dataset.items || '';
+        const optEl = document.getElementById('combo-custom-options');
+        if (optEl) optEl.value = btn.dataset.customOptions || '';
         document.getElementById('combo-price').value = btn.dataset.price || '';
         document.getElementById('combo-original').value = btn.dataset.original || '';
         document.getElementById('combo-stock').value = btn.dataset.stock || '';

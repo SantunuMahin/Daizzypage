@@ -66,6 +66,7 @@ def _serialize_combo(combo: ComboProduct) -> dict:
         'badge': combo.badge,
         'items_text': combo.items_text,
         'items_list': combo.items_list,
+        'custom_options_text': combo.custom_options_text,
         'price': combo.price,
         'original_price': combo.original_price,
         'savings': combo.savings,
@@ -98,6 +99,7 @@ def _serialize_order(order: Order) -> dict:
                 'combo_name': item.combo_name,
                 'unit_price': item.unit_price,
                 'quantity': item.quantity,
+                'custom_note': item.custom_note,
                 'line_total': item.line_total,
             }
             for item in order.items.all()
@@ -259,7 +261,7 @@ def api_create_order(request):
         return JsonResponse({'ok': False, 'error': 'Please select at least one combo to order.'}, status=400)
 
     normalized = normalize_phone(phone_raw)
-    requested_items: list[tuple[int, int]] = []
+    requested_items: list[tuple[int, int, str]] = []
     for entry in items_payload:
         if not isinstance(entry, dict):
             continue
@@ -269,13 +271,14 @@ def api_create_order(request):
         except (TypeError, ValueError):
             continue
         if qty > 0:
-            requested_items.append((combo_id, min(qty, 50)))
+            note = str(entry.get('custom_note') or '').strip()[:500]
+            requested_items.append((combo_id, min(qty, 50), note))
 
     if not requested_items:
         return JsonResponse({'ok': False, 'error': 'Select a quantity of 1 or more for at least one combo.'}, status=400)
 
     with transaction.atomic():
-        combo_ids = [cid for cid, _ in requested_items]
+        combo_ids = [cid for cid, _, _ in requested_items]
         combos_by_id = {
             c.id: c
             for c in ComboProduct.objects.select_for_update().filter(id__in=combo_ids, is_active=True)
@@ -283,7 +286,7 @@ def api_create_order(request):
 
         total_amount = 0
         order_items_to_create = []
-        for cid, qty in requested_items:
+        for cid, qty, custom_note in requested_items:
             combo = combos_by_id.get(cid)
             if not combo:
                 return JsonResponse({'ok': False, 'error': 'One of the selected combos is no longer available.'}, status=400)
@@ -303,6 +306,7 @@ def api_create_order(request):
                     combo_name=combo.name,
                     unit_price=combo.price,
                     quantity=qty,
+                    custom_note=custom_note,
                 )
             )
 
@@ -381,6 +385,7 @@ def admin_save_combo(request):
     name = (request.POST.get('name') or '').strip()
     badge = (request.POST.get('badge') or '').strip()
     items_text = (request.POST.get('items_text') or '').strip()
+    custom_options_text = (request.POST.get('custom_options_text') or '').strip()
     image_url = normalize_image_url(request.POST.get('image_url') or '')
     uploaded_image = request.FILES.get('image')
 
@@ -431,6 +436,7 @@ def admin_save_combo(request):
     combo.name = name
     combo.badge = badge
     combo.items_text = items_text
+    combo.custom_options_text = custom_options_text
     combo.price = price
     combo.original_price = original_price
     combo.stock = stock

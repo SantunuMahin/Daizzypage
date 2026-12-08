@@ -184,12 +184,67 @@
       document.querySelectorAll('[data-countup]').forEach(animateCountUp);
     }
 
-    // Esc closes open modals
+    // Esc closes open modals & WhatsApp chat popover
+    const waRoot = document.getElementById('wa-chat-root');
+    const waToggle = document.getElementById('wa-chat-toggle');
+    const waBox = document.getElementById('wa-chat-box');
+    const waClose = document.getElementById('wa-chat-close');
+    const waMsgInput = document.getElementById('wa-chat-message');
+    const waSendLink = document.getElementById('wa-send-link');
+
+    function setWaOpen(open) {
+      if (!waRoot || !waToggle || !waBox) return;
+      waRoot.classList.toggle('is-open', open);
+      waToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      waBox.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if (open) {
+        setTimeout(() => waMsgInput?.focus(), 120);
+      }
+    }
+
+    function updateWaLink() {
+      if (!waRoot || !waSendLink) return;
+      const digits = waRoot.dataset.waDigits || '8801611193115';
+      const typed = (waMsgInput?.value || '').trim();
+      const text = typed || 'Assalamu Alaikum Daizzy.online! I have a question about combos / delivery.';
+      waSendLink.href = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    }
+
+    if (waRoot && waToggle && waBox) {
+      waToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setWaOpen(!waRoot.classList.contains('is-open'));
+      });
+      waClose?.addEventListener('click', () => setWaOpen(false));
+      waMsgInput?.addEventListener('input', updateWaLink);
+      waRoot.querySelectorAll('[data-wa-prompt]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          waRoot.querySelectorAll('[data-wa-prompt]').forEach((c) => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+          if (waMsgInput) {
+            waMsgInput.value = chip.dataset.waPrompt || '';
+            waMsgInput.focus();
+          }
+          updateWaLink();
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (waRoot.classList.contains('is-open') && !waRoot.contains(e.target)) {
+          setWaOpen(false);
+        }
+      });
+      updateWaLink();
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop.is-open').forEach((modal) => {
           modal.classList.remove('is-open');
         });
+        if (waRoot?.classList.contains('is-open')) {
+          setWaOpen(false);
+          waToggle?.focus();
+        }
       }
     });
 

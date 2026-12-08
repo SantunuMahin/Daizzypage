@@ -20,7 +20,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'images/icon-192.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=16">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=17">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -130,8 +130,87 @@
     </a>
   </nav>
 
+  <div id="wa-chat-root" class="wa-chat-root" data-wa-digits="{{ daizzy_whatsapp_digits }}" data-wa-phone="{{ daizzy_contact_phone }}">
+    <section
+      id="wa-chat-box"
+      class="glass-3 wa-chat-box"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="wa-chat-title"
+      aria-hidden="true"
+    >
+      <header class="wa-chat-header">
+        <div class="wa-chat-brand">
+          <span class="wa-chat-avatar" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor">
+              <path d="M16.01 3.2C8.94 3.2 3.2 8.94 3.2 16c0 2.26.59 4.46 1.71 6.4L3 29l6.78-1.78A12.75 12.75 0 0 0 16 28.8c7.06 0 12.8-5.74 12.8-12.8S23.07 3.2 16.01 3.2Zm0 23.36c-1.94 0-3.83-.52-5.48-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.52 10.52 0 0 1-1.62-5.56c0-5.82 4.74-10.56 10.56-10.56 5.83 0 10.56 4.74 10.56 10.56 0 5.82-4.73 10.56-10.43 10.56Zm5.8-7.91c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.55-1.58-.94-.84-1.58-1.88-1.76-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.72-.98-2.36-.25-.61-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.83.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="wa-chat-title" class="wa-chat-title">Daizzy WhatsApp Chat</h3>
+            <div class="wa-chat-status num">
+              <span class="wa-status-dot" aria-hidden="true"></span>
+              <span>{{ daizzy_contact_phone }} • bKash/Nagad &amp; Support</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="wa-chat-close" class="wa-close-btn" aria-label="Close WhatsApp chat">
+          <i data-lucide="x" width="16" height="16"></i>
+        </button>
+      </header>
+
+      <div class="wa-chat-body">
+        <div class="wa-bubble" lang="bn">
+          আসসালামু আলাইকুম! কম্বো কাস্টমাইজেশন, প্রোডাক্ট পছন্দ বা ডেলিভারি চার্জ ({{ daizzy_contact_phone }}) নিয়ে সরাসরি কথা বলুন।
+        </div>
+
+        <div class="wa-quick-prompts" role="group" aria-label="Quick message templates">
+          <button type="button" class="wa-quick-chip" data-wa-prompt="Assalamu Alaikum! I want to customize my combo products.">Customize combo</button>
+          <button type="button" class="wa-quick-chip" data-wa-prompt="Assalamu Alaikum! I have a question about delivery charge / bKash-Nagad advance.">Delivery / payment help</button>
+          <button type="button" class="wa-quick-chip" data-wa-prompt="Assalamu Alaikum! Sending my delivery advance screenshot for order confirmation.">Payment screenshot</button>
+        </div>
+
+        <label class="sr-only" for="wa-chat-message">Your WhatsApp message</label>
+        <textarea
+          id="wa-chat-message"
+          class="wa-chat-textarea"
+          rows="2"
+          placeholder="Type your message to Daizzy..."
+        ></textarea>
+
+        <a
+          id="wa-send-link"
+          href="https://wa.me/{{ daizzy_whatsapp_digits }}?text=Assalamu%20Alaikum%20Daizzy.online%21%20I%20would%20like%20help%20with%20my%20order."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="wa-send-btn"
+        >
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M16.01 3.2C8.94 3.2 3.2 8.94 3.2 16c0 2.26.59 4.46 1.71 6.4L3 29l6.78-1.78A12.75 12.75 0 0 0 16 28.8c7.06 0 12.8-5.74 12.8-12.8S23.07 3.2 16.01 3.2Zm0 23.36c-1.94 0-3.83-.52-5.48-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.52 10.52 0 0 1-1.62-5.56c0-5.82 4.74-10.56 10.56-10.56 5.83 0 10.56 4.74 10.56 10.56 0 5.82-4.73 10.56-10.43 10.56Zm5.8-7.91c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.55-1.58-.94-.84-1.58-1.88-1.76-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.72-.98-2.36-.25-.61-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.83.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
+          </svg>
+          <span>Chat on WhatsApp</span>
+        </a>
+      </div>
+    </section>
+
+    <button
+      type="button"
+      id="wa-chat-toggle"
+      class="wa-fab"
+      aria-label="Open WhatsApp chat ({{ daizzy_contact_phone }})"
+      aria-expanded="false"
+      aria-controls="wa-chat-box"
+    >
+      <span class="wa-fab-pulse" aria-hidden="true"></span>
+      <svg class="wa-fab-icon" width="26" height="26" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M16.01 3.2C8.94 3.2 3.2 8.94 3.2 16c0 2.26.59 4.46 1.71 6.4L3 29l6.78-1.78A12.75 12.75 0 0 0 16 28.8c7.06 0 12.8-5.74 12.8-12.8S23.07 3.2 16.01 3.2Zm0 23.36c-1.94 0-3.83-.52-5.48-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.52 10.52 0 0 1-1.62-5.56c0-5.82 4.74-10.56 10.56-10.56 5.83 0 10.56 4.74 10.56 10.56 0 5.82-4.73 10.56-10.43 10.56Zm5.8-7.91c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.55-1.58-.94-.84-1.58-1.88-1.76-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.72-.98-2.36-.25-.61-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.83.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
+      </svg>
+      <span class="wa-fab-label">WhatsApp</span>
+    </button>
+  </div>
+
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script defer src="{% static 'js/core.js' %}?v=16"></script></script>
+  <script defer src="{% static 'js/core.js' %}?v=17"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 

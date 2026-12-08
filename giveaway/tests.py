@@ -481,3 +481,73 @@ class HttpErrorHandlersTests(TestCase):
             'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456&sz=w1200',
         )
 
+    def test_combo_customization_note_and_whatsapp_widget(self):
+        cfg = get_event_config()
+        self.assertEqual(cfg.whatsapp_digits, '8801611193115')
+        cfg.advance_receiver_phone = '01712-345678'
+        self.assertEqual(cfg.whatsapp_digits, '8801712345678')
+        cfg.advance_receiver_phone = '+880 1611-193115'
+        cfg.save()
+
+        custom_combo = ComboProduct.objects.create(
+            name='Custom Gift Box',
+            items_text='1. Pipe Cleaner – 50 pcs\n2. Satin Ribbon – 2 yds',
+            custom_options_text='Lavender Shade, Pastel Pink, Gift Card',
+            price=650,
+            is_active=True,
+        )
+        self.assertEqual(
+            custom_combo.customization_chips,
+            ['Lavender Shade', 'Pastel Pink', 'Gift Card'],
+        )
+
+        fallback_combo = ComboProduct.objects.create(
+            name='Starter Box',
+            items_text='1. Renu – 40 pcs\n2. Costep – 1 pc',
+            price=400,
+            is_active=True,
+        )
+        self.assertIn('Renu', fallback_combo.customization_chips)
+        self.assertIn('Pastel Shades', fallback_combo.customization_chips)
+
+        order_page_res = views.order_page(RequestFactory().get('/order/'))
+        self.assertContains(order_page_res, 'combo-custom-wrap')
+        self.assertContains(order_page_res, 'Lavender Shade')
+        self.assertContains(order_page_res, 'https://wa.me/8801611193115')
+        self.assertContains(order_page_res, 'wa-chat-root')
+        self.assertContains(order_page_res, 'wa-chat-box')
+
+        event_page_res = views.event_page(RequestFactory().get('/'))
+        self.assertContains(event_page_res, 'wa-chat-root')
+
+        order_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                'customer_name': 'Farhana Rahman',
+                'phone': '01755667788',
+                'advance_payment_phone': 'Yes',
+                'full_address': 'Mirpur 10, Dhaka',
+                'items': [
+                    {
+                        'combo_id': custom_combo.id,
+                        'quantity': 1,
+                        'custom_note': 'Selected: Lavender Shade | Note: Happy Birthday card',
+                    }
+                ],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(order_res.status_code, 201)
+        data = order_res.json()
+        self.assertEqual(
+            data['order']['items'][0]['custom_note'],
+            'Selected: Lavender Shade | Note: Happy Birthday card',
+        )
+
+        # Admin portal renders customer's custom note on the order row
+        auth_req = RequestFactory().get(reverse('giveaway:admin_page'))
+        auth_req.session = {'is_daizzy_admin': True}
+        admin_res = views.admin_page(auth_req)
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertIn(b'Selected: Lavender Shade | Note: Happy Birthday card', admin_res.content)
+

@@ -24,6 +24,52 @@
     }
   }
 
+  function getComboCustomNote(card) {
+    if (!card) return '';
+    const selected = Array.from(card.querySelectorAll('[data-custom-chip].is-active'))
+      .map((btn) => (btn.dataset.customChip || '').trim())
+      .filter(Boolean);
+    const typed = (card.querySelector('[data-custom-note]')?.value || '').trim();
+    if (selected.length && typed) {
+      return `Selected: ${selected.join(', ')} | Note: ${typed}`.slice(0, 500);
+    }
+    if (selected.length) {
+      return `Selected: ${selected.join(', ')}`.slice(0, 500);
+    }
+    return typed.slice(0, 500);
+  }
+
+  function syncCardCustomBadge(card) {
+    if (!card) return;
+    const note = getComboCustomNote(card);
+    const badge = card.querySelector('[data-custom-badge]');
+    const trigger = card.querySelector('[data-toggle-custom]');
+    if (badge) badge.style.display = note ? 'inline-flex' : 'none';
+    if (trigger) trigger.classList.toggle('has-note', Boolean(note));
+  }
+
+  function resetAllCustomNotes() {
+    document.querySelectorAll('.combo-card').forEach((card) => {
+      card.querySelectorAll('[data-custom-chip].is-active').forEach((chip) => {
+        chip.classList.remove('is-active');
+        chip.setAttribute('aria-pressed', 'false');
+      });
+      const textarea = card.querySelector('[data-custom-note]');
+      if (textarea) textarea.value = '';
+      syncCardCustomBadge(card);
+    });
+  }
+
+  function syncFloatingMobileState() {
+    const mobileBar = document.getElementById('mobile-checkout-bar');
+    const barVisible = Boolean(
+      mobileBar &&
+        mobileBar.classList.contains('is-visible') &&
+        !mobileBar.classList.contains('is-at-checkout')
+    );
+    document.body.classList.toggle('has-mobile-checkout', barVisible);
+  }
+
   function updateSummary() {
     const listEl = document.getElementById('selected-items-list');
     const totalEl = document.getElementById('order-total-display');
@@ -62,11 +108,16 @@
         if (origRaw > price) {
           totalSavings += (origRaw - price) * qty;
         }
+        const customNote = getComboCustomNote(card);
+        const noteHtml = customNote
+          ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
+          : '';
         rows.push(
           `<div class="summary-item-row" data-summary-id="${id}">
             <div class="summary-item-info">
               <div class="summary-item-name">${escapeHtml(name)}</div>
               <div class="summary-item-unit num">৳${price.toLocaleString()} each</div>
+              ${noteHtml}
             </div>
             <div class="summary-item-controls">
               <div class="summary-mini-stepper">
@@ -115,6 +166,7 @@
         mobileTotal.textContent = `৳${total.toLocaleString()}`;
       }
     }
+    syncFloatingMobileState();
   }
 
   function adjustCombo(card, delta) {
@@ -155,6 +207,38 @@
         });
       }
 
+      const customToggle = card.querySelector('[data-toggle-custom]');
+      const customPanel = card.querySelector('[data-custom-panel]');
+      const customNoteInput = card.querySelector('[data-custom-note]');
+      if (customToggle && customPanel) {
+        customToggle.addEventListener('click', () => {
+          const isHidden = customPanel.hasAttribute('hidden');
+          if (isHidden) {
+            customPanel.removeAttribute('hidden');
+            customToggle.setAttribute('aria-expanded', 'true');
+            customToggle.classList.add('is-open');
+          } else {
+            customPanel.setAttribute('hidden', '');
+            customToggle.setAttribute('aria-expanded', 'false');
+            customToggle.classList.remove('is-open');
+          }
+        });
+      }
+
+      card.querySelectorAll('[data-custom-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const active = chip.classList.toggle('is-active');
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+          syncCardCustomBadge(card);
+          updateSummary();
+        });
+      });
+
+      customNoteInput?.addEventListener('input', () => {
+        syncCardCustomBadge(card);
+        updateSummary();
+      });
+
       if (decBtn) decBtn.addEventListener('click', () => adjustCombo(card, -1));
       if (incBtn) incBtn.addEventListener('click', () => adjustCombo(card, 1));
       if (selectBtn) {
@@ -189,6 +273,7 @@
 
     document.getElementById('clear-cart-btn')?.addEventListener('click', () => {
       selections.clear();
+      resetAllCustomNotes();
       updateSummary();
     });
 
@@ -204,6 +289,7 @@
         (entries) => {
           entries.forEach((entry) => {
             mobileBarEl.classList.toggle('is-at-checkout', entry.isIntersecting);
+            syncFloatingMobileState();
           });
         },
         { threshold: 0.15 }
@@ -378,6 +464,7 @@
         const items = Array.from(selections.entries()).map(([combo_id, quantity]) => ({
           combo_id,
           quantity,
+          custom_note: getComboCustomNote(getCardById(combo_id)),
         }));
 
         if (!items.length) {
@@ -445,6 +532,7 @@
           document.getElementById('modal-status-note').textContent = statusNote;
 
           selections.clear();
+          resetAllCustomNotes();
           updateSummary();
           form.reset();
           resetAdvanceChoice();

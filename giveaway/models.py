@@ -139,6 +139,14 @@ class EventConfig(models.Model):
             return normalize_image_url(self.poster_url)
         return '/static/images/giveaway-poster.jpg'
 
+    @property
+    def whatsapp_digits(self) -> str:
+        """Return international WhatsApp digits derived from advance_receiver_phone."""
+        digits = re.sub(r'\D', '', self.advance_receiver_phone or '')
+        if digits.startswith('0') and len(digits) == 11:
+            digits = f'88{digits}'
+        return digits or '8801611193115'
+
     def set_passcode(self, raw_passcode: str) -> None:
         self.admin_passcode_hash = make_password(raw_passcode)
 
@@ -154,6 +162,10 @@ class ComboProduct(models.Model):
     name = models.CharField(max_length=160)
     badge = models.CharField(max_length=40, blank=True)
     items_text = models.TextField(help_text='Enter one included combo item per line.')
+    custom_options_text = models.TextField(
+        blank=True,
+        help_text='Optional customization choices shown to customers (comma or newline separated).',
+    )
     price = models.PositiveIntegerField()
     original_price = models.PositiveIntegerField(blank=True, null=True)
     stock = models.PositiveIntegerField(blank=True, null=True)
@@ -172,6 +184,24 @@ class ComboProduct(models.Model):
     @property
     def items_list(self) -> list[str]:
         return [line.strip() for line in self.items_text.splitlines() if line.strip()]
+
+    @property
+    def customization_chips(self) -> list[str]:
+        """Return tappable customization options configured by admin, or sensible combo presets."""
+        raw = (self.custom_options_text or '').strip()
+        if raw:
+            parts = [p.strip() for p in re.split(r'[\n,]+', raw) if p.strip()]
+            if parts:
+                return parts[:12]
+        item_names = [item['name'] for item in self.parsed_items[:4] if item.get('name')]
+        presets = ['Pastel Shades', 'Assorted Mix', 'Gift Wrap + Note']
+        chips: list[str] = []
+        for name in item_names:
+            chips.append(name)
+        for preset in presets:
+            if preset not in chips:
+                chips.append(preset)
+        return chips[:7]
 
     @property
     def title_parts(self) -> dict[str, str]:
@@ -268,6 +298,7 @@ class OrderItem(models.Model):
     combo_name = models.CharField(max_length=160)
     unit_price = models.PositiveIntegerField()
     quantity = models.PositiveIntegerField(default=1)
+    custom_note = models.TextField(blank=True)
 
     def __str__(self) -> str:
         return f'{self.combo_name} x{self.quantity}'

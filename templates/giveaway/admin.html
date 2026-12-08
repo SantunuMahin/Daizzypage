@@ -197,7 +197,14 @@
                   </td>
                   <td>
                     {% for item in order.items.all %}
-                      <div style="font-size:0.8rem;">{{ item.combo_name }} ×{{ item.quantity }}</div>
+                      <div style="font-size:0.8rem;">
+                        {{ item.combo_name }} ×{{ item.quantity }}
+                        {% if item.custom_note %}
+                          <div style="margin-top:3px; padding:3px 8px; border-radius:8px; background:rgba(184,190,221,0.2); font-size:0.74rem; color:var(--accent);">
+                            Note: {{ item.custom_note }}
+                          </div>
+                        {% endif %}
+                      </div>
                     {% empty %}
                       <div class="muted" style="font-size:0.8rem;">Manual entry</div>
                     {% endfor %}
@@ -273,6 +280,12 @@
           <div class="field">
             <label class="field-label" for="combo-items">Combo Items (one item per line)</label>
             <textarea class="textarea" id="combo-items" name="items_text" placeholder="1x Coffee Thermos&#10;2x Handmade Candles&#10;1x Gift Box" required></textarea>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="combo-custom-options">Customer Customization Choices (Optional)</label>
+            <input class="input" type="text" id="combo-custom-options" name="custom_options_text" placeholder="e.g., Lavender Ribbon, Pink Shades, Gift Wrap (comma-separated)">
+            <span class="muted" style="font-size:0.75rem;">Leave blank to auto-suggest choices from the combo's included products.</span>
           </div>
 
           <div class="form-row-3">
@@ -351,6 +364,7 @@
                   data-name="{{ combo.name }}"
                   data-badge="{{ combo.badge }}"
                   data-items="{{ combo.items_text }}"
+                  data-custom-options="{{ combo.custom_options_text }}"
                   data-price="{{ combo.price }}"
                   data-original="{{ combo.original_price|default_if_none:'' }}"
                   data-stock="{{ combo.stock|default_if_none:'' }}"
@@ -526,6 +540,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=16"></script>
+<script defer src="{% static 'js/admin.js' %}?v=17"></script>
 {% endif %}
 {% endblock %}
