@@ -87,7 +87,7 @@ def parse_video_info(raw_url: str) -> dict[str, str] | None:
         vid = yt_match.group(1)
         return {
             'kind': 'iframe',
-            'embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=1&rel=0',
+            'embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=1&rel=0&playsinline=1',
             'watch_url': url,
             'thumb_url': f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg',
         }

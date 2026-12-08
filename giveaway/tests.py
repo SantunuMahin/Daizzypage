@@ -592,12 +592,12 @@ class HttpErrorHandlersTests(TestCase):
     def test_combo_video_url_parsing_admin_save_and_rendering(self):
         yt = parse_video_info('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
         self.assertEqual(yt['kind'], 'iframe')
-        self.assertEqual(yt['embed_url'], 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0')
+        self.assertEqual(yt['embed_url'], 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1')
         self.assertEqual(yt['thumb_url'], 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
 
         shorts = parse_video_info('https://youtube.com/shorts/AbCdEf12345')
         self.assertEqual(shorts['kind'], 'iframe')
-        self.assertEqual(shorts['embed_url'], 'https://www.youtube.com/embed/AbCdEf12345?autoplay=1&rel=0')
+        self.assertEqual(shorts['embed_url'], 'https://www.youtube.com/embed/AbCdEf12345?autoplay=1&rel=0&playsinline=1')
 
         vimeo = parse_video_info('https://vimeo.com/123456789')
         self.assertEqual(vimeo['kind'], 'iframe')
@@ -634,6 +634,6 @@ class HttpErrorHandlersTests(TestCase):
         order_res = views.order_page(RequestFactory().get('/order/'))
         self.assertContains(order_res, 'data-watch-video')
         self.assertContains(order_res, 'Watch Video')
-        self.assertContains(order_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0')
+        self.assertContains(order_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
         self.assertContains(order_res, 'combo-video-modal')
 

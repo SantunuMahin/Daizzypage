@@ -673,6 +673,7 @@
         const iframe = document.createElement('iframe');
         iframe.src = src;
         iframe.title = title;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
         iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
         iframe.allowFullscreen = true;
         iframe.loading = 'lazy';
