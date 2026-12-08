@@ -398,5 +398,8 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(res, 'Pipe Cleaner')
         self.assertContains(res, '70 pcs')
         self.assertContains(res, 'B-7000 Glue')
+        self.assertContains(res, 'combo-item-extra')
+        self.assertContains(res, 'data-toggle-items')
+        self.assertContains(res, 'More (+1)')
         self.assertContains(res, 'combo-footer')
 

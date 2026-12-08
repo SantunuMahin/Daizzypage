@@ -72,12 +72,12 @@
           {% if combo.parsed_items %}
             <div class="combo-inside-box">
               <div class="combo-inside-header">
-                <span class="combo-inside-label">What’s Inside</span>
+                <span class="combo-inside-label">Includes</span>
                 <span class="combo-inside-count num">{{ combo.parsed_items|length }} items</span>
               </div>
               <ul class="combo-items-list">
                 {% for item in combo.parsed_items %}
-                  <li>
+                  <li class="{% if forloop.counter > 3 %}combo-item-extra{% endif %}">
                     <span class="combo-item-name">
                       <i data-lucide="check" width="14" height="14"></i>
                       <span>{{ item.name }}</span>
@@ -88,6 +88,20 @@
                   </li>
                 {% endfor %}
               </ul>
+              {% if combo.parsed_items|length > 3 %}
+                <button
+                  type="button"
+                  class="combo-more-btn"
+                  data-toggle-items
+                  data-extra-count="{{ combo.parsed_items|length|add:'-3' }}"
+                  aria-expanded="false"
+                >
+                  <span data-toggle-label>More (+{{ combo.parsed_items|length|add:'-3' }})</span>
+                  <svg class="combo-more-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </button>
+              {% endif %}
             </div>
           {% endif %}
 
@@ -286,5 +300,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=10"></script>
+<script defer src="{% static 'js/order.js' %}?v=11"></script>
 {% endblock %}

@@ -83,6 +83,20 @@
       const decBtn = card.querySelector('[data-qty-action="dec"]');
       const incBtn = card.querySelector('[data-qty-action="inc"]');
       const selectBtn = card.querySelector('[data-select-combo]');
+      const toggleItemsBtn = card.querySelector('[data-toggle-items]');
+      const insideBox = card.querySelector('.combo-inside-box');
+
+      if (toggleItemsBtn && insideBox) {
+        toggleItemsBtn.addEventListener('click', () => {
+          const expanded = insideBox.classList.toggle('is-expanded');
+          toggleItemsBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          const labelEl = toggleItemsBtn.querySelector('[data-toggle-label]');
+          const extraCount = toggleItemsBtn.dataset.extraCount || '';
+          if (labelEl) {
+            labelEl.textContent = expanded ? 'Show less' : `More (+${extraCount})`;
+          }
+        });
+      }
 
       if (decBtn) decBtn.addEventListener('click', () => adjustCombo(card, -1));
       if (incBtn) incBtn.addEventListener('click', () => adjustCombo(card, 1));
