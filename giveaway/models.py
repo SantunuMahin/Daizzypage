@@ -1,5 +1,6 @@
 """Database models for Daizzy.online giveaway event, combos, and orders."""
 
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -132,6 +133,19 @@ class ComboProduct(models.Model):
     @property
     def items_list(self) -> list[str]:
         return [line.strip() for line in self.items_text.splitlines() if line.strip()]
+
+    @property
+    def parsed_items(self) -> list[dict[str, str]]:
+        """Return combo items stripped of leading numbers and split into name and qty."""
+        parsed: list[dict[str, str]] = []
+        for raw in self.items_list:
+            clean = re.sub(r'^\d+[.)]\s*', '', raw).strip()
+            parts = re.split(r'\s*[–—]\s*|\s+-\s+', clean, maxsplit=1)
+            if len(parts) == 2 and parts[1].strip():
+                parsed.append({'name': parts[0].strip(), 'qty': parts[1].strip()})
+            else:
+                parsed.append({'name': clean, 'qty': ''})
+        return parsed
 
     @property
     def savings(self) -> int:

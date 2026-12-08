@@ -1470,26 +1470,117 @@ button,
   left: 10px;
 }
 
+.combo-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.combo-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.08rem, 1.5vw, 1.24rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.combo-inside-box {
+  background: var(--glass-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-inner);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.combo-inside-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--hairline);
+}
+
+.combo-inside-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.combo-inside-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(184, 190, 221, 0.22);
+  border: 1px solid var(--hairline);
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+}
+
 .combo-items-list {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.875rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
 }
 
 .combo-items-list li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.combo-items-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.combo-item-name {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .combo-items-list svg {
   color: var(--success);
   flex-shrink: 0;
-  margin-top: 3px;
+}
+
+.combo-item-qty {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--glass-2);
+  border: 1px solid var(--hairline);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+
+.combo-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .combo-price-row {
@@ -1831,8 +1922,6 @@ button,
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 6px;
 }
 
 .modal-actions-row,
@@ -2050,6 +2139,19 @@ button,
 
   .combo-media {
     aspect-ratio: 16 / 10;
+  }
+
+  .combo-inside-box {
+    padding: 10px 12px;
+  }
+
+  .combo-items-list {
+    font-size: 0.82rem;
+  }
+
+  .combo-item-qty {
+    font-size: 0.72rem;
+    padding: 2px 7px;
   }
 
   .combo-actions-row [data-select-combo] {

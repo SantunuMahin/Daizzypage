@@ -366,3 +366,37 @@ class HttpErrorHandlersTests(TestCase):
         self.assertIn('javascript', sw_res['Content-Type'])
         self.assertIn(b'fetch', sw_res.content)
 
+    def test_combo_parsed_items_and_order_card_rendering(self):
+        combo = ComboProduct.objects.create(
+            name='স্টুডেন্টস কম্বো | Students Combo',
+            price=499,
+            original_price=700,
+            items_text='\n'.join([
+                '1. Pipe Cleaner – 70 pcs',
+                '5) B-7000 Glue – 1 pc',
+                '11. Pearl Net - ½ yard',
+                '12. Gift Card',
+            ]),
+            badge='Best for students',
+            is_active=True,
+        )
+        self.assertEqual(
+            combo.parsed_items,
+            [
+                {'name': 'Pipe Cleaner', 'qty': '70 pcs'},
+                {'name': 'B-7000 Glue', 'qty': '1 pc'},
+                {'name': 'Pearl Net', 'qty': '½ yard'},
+                {'name': 'Gift Card', 'qty': ''},
+            ],
+        )
+
+        req = RequestFactory().get('/order/')
+        res = views.order_page(req)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'combo-inside-box')
+        self.assertContains(res, '4 items')
+        self.assertContains(res, 'Pipe Cleaner')
+        self.assertContains(res, '70 pcs')
+        self.assertContains(res, 'B-7000 Glue')
+        self.assertContains(res, 'combo-footer')
+

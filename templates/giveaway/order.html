@@ -46,14 +46,20 @@
           data-combo-stock="{{ combo.stock|default_if_none:'' }}"
         >
           <div class="combo-media">
-            <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async">
+            <img
+              src="{{ combo.display_image_url }}"
+              alt="{{ combo.name }}"
+              loading="lazy"
+              decoding="async"
+              onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+            >
             {% if combo.badge %}
               <span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>
             {% endif %}
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
-            <h2 class="card-title">{{ combo.name }}</h2>
+          <div class="combo-header-row">
+            <h2 class="combo-title">{{ combo.name }}</h2>
             {% if combo.stock != None %}
               {% if combo.stock == 0 %}
                 <span class="pill-tag pill-danger">Out of stock</span>
@@ -63,40 +69,55 @@
             {% endif %}
           </div>
 
-          <ul class="combo-items-list">
-            {% for item in combo.items_list %}
-              <li>
-                <i data-lucide="check" width="15" height="15"></i>
-                <span>{{ item }}</span>
-              </li>
-            {% endfor %}
-          </ul>
+          {% if combo.parsed_items %}
+            <div class="combo-inside-box">
+              <div class="combo-inside-header">
+                <span class="combo-inside-label">What’s Inside</span>
+                <span class="combo-inside-count num">{{ combo.parsed_items|length }} items</span>
+              </div>
+              <ul class="combo-items-list">
+                {% for item in combo.parsed_items %}
+                  <li>
+                    <span class="combo-item-name">
+                      <i data-lucide="check" width="14" height="14"></i>
+                      <span>{{ item.name }}</span>
+                    </span>
+                    {% if item.qty %}
+                      <span class="combo-item-qty num">{{ item.qty }}</span>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
 
-          <div class="combo-price-row">
-            <span class="combo-price num">৳{{ combo.price }}</span>
-            {% if combo.original_price and combo.original_price > combo.price %}
-              <span class="combo-original num">৳{{ combo.original_price }}</span>
-            {% endif %}
-            {% if combo.savings > 0 %}
-              <span class="pill-tag pill-success num">Save ৳{{ combo.savings }}</span>
-            {% endif %}
-          </div>
-
-          <div class="combo-actions-row">
-            <div class="qty-stepper">
-              <button type="button" class="qty-btn" data-qty-action="dec" aria-label="Decrease quantity of {{ combo.name }}">-</button>
-              <span class="qty-value num" data-qty-display>0</span>
-              <button type="button" class="qty-btn" data-qty-action="inc" aria-label="Increase quantity of {{ combo.name }}" {% if combo.stock == 0 %}disabled{% endif %}>+</button>
+          <div class="combo-footer">
+            <div class="combo-price-row">
+              <span class="combo-price num">৳{{ combo.price }}</span>
+              {% if combo.original_price and combo.original_price > combo.price %}
+                <span class="combo-original num">৳{{ combo.original_price }}</span>
+              {% endif %}
+              {% if combo.savings > 0 %}
+                <span class="pill-tag pill-success num">Save ৳{{ combo.savings }}</span>
+              {% endif %}
             </div>
 
-            <button
-              type="button"
-              class="btn btn-primary btn-sm"
-              data-select-combo
-              {% if combo.stock == 0 %}disabled{% endif %}
-            >
-              {% if combo.stock == 0 %}Sold Out{% else %}Select Combo{% endif %}
-            </button>
+            <div class="combo-actions-row">
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" data-qty-action="dec" aria-label="Decrease quantity of {{ combo.name }}">-</button>
+                <span class="qty-value num" data-qty-display>0</span>
+                <button type="button" class="qty-btn" data-qty-action="inc" aria-label="Increase quantity of {{ combo.name }}" {% if combo.stock == 0 %}disabled{% endif %}>+</button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-select-combo
+                {% if combo.stock == 0 %}disabled{% endif %}
+              >
+                {% if combo.stock == 0 %}Sold Out{% else %}Select Combo{% endif %}
+              </button>
+            </div>
           </div>
         </article>
       {% empty %}
@@ -265,5 +286,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=9"></script>
+<script defer src="{% static 'js/order.js' %}?v=10"></script>
 {% endblock %}
