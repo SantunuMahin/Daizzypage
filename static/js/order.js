@@ -694,27 +694,6 @@
       }
     });
 
-    const comboSearch = document.getElementById('combo-search-input');
-    const comboFilterCount = document.getElementById('combo-filter-count');
-    const comboSearchEmpty = document.getElementById('combo-search-empty');
-    if (comboSearch) {
-      comboSearch.addEventListener('input', () => {
-        const q = comboSearch.value.trim().toLowerCase();
-        let visibleCount = 0;
-        document.querySelectorAll('.combo-card').forEach((card) => {
-          const matches = !q || card.textContent.toLowerCase().includes(q);
-          card.style.display = matches ? '' : 'none';
-          if (matches) visibleCount += 1;
-        });
-        if (comboFilterCount) {
-          comboFilterCount.textContent = `${visibleCount} combo${visibleCount === 1 ? '' : 's'}`;
-        }
-        if (comboSearchEmpty) {
-          comboSearchEmpty.style.display = visibleCount === 0 ? 'block' : 'none';
-        }
-      });
-    }
-
     updateSummary();
   });
 })();

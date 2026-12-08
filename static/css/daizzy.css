@@ -1642,8 +1642,8 @@ button,
 
 /* --- Combo Order Page --- */
 .order-hero-bar {
-  padding: 20px 22px;
-  margin-bottom: 22px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
   border-radius: var(--r-card);
 }
 
@@ -1651,27 +1651,8 @@ button,
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.order-trust-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.order-trust-pills .pill-tag {
-  font-size: 0.72rem;
-  padding: 3px 9px;
-}
-
-.combo-search-wrap {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 12px;
 }
 
 .order-layout {

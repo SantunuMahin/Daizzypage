@@ -7,35 +7,14 @@
 <section class="glass-2 order-hero-bar">
   <div class="order-hero-main">
     <div>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
-        <span class="pill-tag pill-lavender">
-          {% if config.status == 'active' %}
-            <i data-lucide="gift" width="14" height="14"></i>
-            <span>{{ config.title }}</span>
-          {% else %}
-            <i data-lucide="shopping-bag" width="14" height="14"></i>
-            <span>Daizzy.online • Combos</span>
-          {% endif %}
-        </span>
-        {% if config.status == 'coming_soon' %}
-          <span class="pill-tag pill-success">Direct Orders Open</span>
-        {% elif config.status != 'active' %}
-          <span class="pill-tag pill-success">Orders Open Anytime</span>
-        {% endif %}
-      </div>
       <h1 class="section-title" style="margin:0;">Curated Combos &amp; Checkout</h1>
-      <p class="muted" style="margin:5px 0 0; max-width:60ch; font-size:0.92rem;">
+      <p class="muted" style="margin:4px 0 0; font-size:0.9rem;">
         {% if config.status == 'active' %}
-          Pick your combos, customize items or notes, and enter the giveaway in one quick step.
+          Pick your combos, customize any note, and enter the giveaway.
         {% else %}
-          Pick your combos, customize any color or product note, and order anytime.
+          Pick your combos, customize any note, and order anytime.
         {% endif %}
       </p>
-      <div class="order-trust-pills">
-        <span class="pill-tag num">Inside Feni ৳60</span>
-        <span class="pill-tag num">Outside Feni ৳120</span>
-        <span class="pill-tag">Custom Notes Supported</span>
-      </div>
     </div>
     <div class="order-hero-actions">
       <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
@@ -48,23 +27,6 @@
 
 <div class="order-layout">
   <section aria-label="Combo products">
-    {% if combos %}
-      <div class="combo-search-wrap">
-        <div class="search-box" style="max-width:100%; flex:1;">
-          <i data-lucide="search" width="16" height="16"></i>
-          <input
-            type="search"
-            id="combo-search-input"
-            class="input"
-            placeholder="Search combos or items (e.g., Pipe Cleaner, Thermos)..."
-            aria-label="Search combos by name or item"
-          >
-        </div>
-        <span id="combo-filter-count" class="muted num" style="font-size:0.8rem; white-space:nowrap;">
-          {{ combos|length }} combo{% if combos|length != 1 %}s{% endif %}
-        </span>
-      </div>
-    {% endif %}
     <div class="combos-grid" id="combos-grid">
       {% for combo in combos %}
         <article
@@ -249,9 +211,6 @@
           <a href="{% url 'giveaway:admin_page' %}" class="btn btn-outline">Add Combos in Admin</a>
         </div>
       {% endfor %}
-      <div id="combo-search-empty" class="glass-1" style="display:none; padding:28px; text-align:center; grid-column:1 / -1;">
-        <p class="muted" style="margin:0;">No combos matched your search. Try another keyword.</p>
-      </div>
     </div>
   </section>
 
