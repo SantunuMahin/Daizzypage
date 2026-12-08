@@ -422,3 +422,24 @@ class DeliveryNoticeSeen(models.Model):
 
     def __str__(self) -> str:
         return f'{self.ip_address} ({self.seen_at})'
+
+
+class SiteVisitor(models.Model):
+    """Tracks unique website visitors by IP address with page hit counts and device metadata."""
+
+    ip_address = models.CharField(max_length=64, unique=True, db_index=True)
+    visit_count = models.PositiveIntegerField(default=1)
+    home_hits = models.PositiveIntegerField(default=0)
+    order_hits = models.PositiveIntegerField(default=0)
+    last_path = models.CharField(max_length=200, default='/')
+    device_type = models.CharField(max_length=20, default='Desktop')
+    user_agent = models.CharField(max_length=255, blank=True)
+    referrer = models.CharField(max_length=255, blank=True)
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering = ['-last_seen']
+
+    def __str__(self) -> str:
+        return f'{self.ip_address} ({self.visit_count} visits)'

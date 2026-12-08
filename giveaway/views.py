@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ComboProduct, EventConfig, Order, OrderItem, normalize_image_url
+from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, normalize_image_url
 from .services import (
     generate_order_code,
     get_active_combos,
@@ -189,13 +189,35 @@ def admin_page(request):
 
     confirmed_qs = Order.objects.filter(status=Order.STATUS_CONFIRMED)
     total_revenue = confirmed_qs.aggregate(total=Sum('total_amount'))['total'] or 0
+
+    visitors_qs = SiteVisitor.objects.all()
+    unique_visitors = visitors_qs.count()
+    total_page_views = visitors_qs.aggregate(total=Sum('visit_count'))['total'] or 0
+    order_page_views = visitors_qs.aggregate(total=Sum('order_hits'))['total'] or 0
+    today_start = timezone.localtime(timezone.now()).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_visitors = visitors_qs.filter(last_seen__gte=today_start).count()
+    mobile_visitors = visitors_qs.filter(device_type='Mobile').count()
+    mobile_pct = round((mobile_visitors / unique_visitors) * 100) if unique_visitors else 0
+    conversion_rate = round((orders.count() / unique_visitors) * 100, 1) if unique_visitors else 0
+
     metrics = {
         'total_revenue': total_revenue,
         'confirmed_orders': confirmed_qs.count(),
         'pending_orders': Order.objects.filter(status=Order.STATUS_PENDING).count(),
         'ranked_customers': leaderboard['total_customers'],
         'active_combos': combos.filter(is_active=True).count(),
+        'unique_visitors': unique_visitors,
+        'total_page_views': total_page_views,
+        'conversion_rate': conversion_rate,
     }
+    visitor_stats = {
+        'unique_visitors': unique_visitors,
+        'total_page_views': total_page_views,
+        'today_visitors': today_visitors,
+        'order_page_views': order_page_views,
+        'mobile_pct': mobile_pct,
+    }
+    visitors = list(visitors_qs[:200])
 
     deadline_local = timezone.localtime(config.deadline).strftime('%Y-%m-%dT%H:%M')
 
@@ -209,6 +231,8 @@ def admin_page(request):
             'orders': orders,
             'leaderboard': leaderboard,
             'metrics': metrics,
+            'visitors': visitors,
+            'visitor_stats': visitor_stats,
             'deadline_local': deadline_local,
             'active_nav': 'admin',
         },
@@ -709,6 +733,100 @@ def admin_export_leaderboard_csv(request):
     for row in leaderboard['rows']:
         writer.writerow([row['rank'], row['name'], row['phone'], row['order_count'], row['total_spent']])
     return response
+
+
+@require_GET
+def admin_export_orders_csv(request):
+    """Export full customer orders with delivery zone, advance phone, and notes as UTF-8 CSV."""
+    if not request.session.get('is_daizzy_admin'):
+        return error_403(request)
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="daizzy-orders.csv"'
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'Order Code',
+        'Date',
+        'Customer Name',
+        'Phone',
+        'Advance Phone',
+        'Delivery Zone',
+        'Delivery Charge (BDT)',
+        'Subtotal (BDT)',
+        'Total Payable (BDT)',
+        'Status',
+        'Source',
+        'Address',
+        'Items & Custom Notes',
+    ])
+    for order in Order.objects.prefetch_related('items').all():
+        items_summary = ' | '.join(
+            f"{it.combo_name} x{it.quantity}" + (f" [{it.custom_note}]" if it.custom_note else '')
+            for it in order.items.all()
+        )
+        writer.writerow([
+            order.order_code,
+            timezone.localtime(order.created_at).strftime('%Y-%m-%d %H:%M'),
+            order.customer_name,
+            order.phone_raw,
+            order.advance_payment_phone,
+            order.get_delivery_zone_display(),
+            order.delivery_charge,
+            order.subtotal_amount,
+            order.total_amount,
+            order.status,
+            order.source,
+            order.full_address,
+            items_summary or order.notes,
+        ])
+    return response
+
+
+@require_GET
+def admin_export_visitors_csv(request):
+    """Export tracked unique visitor IPs and hit counts as UTF-8 CSV."""
+    if not request.session.get('is_daizzy_admin'):
+        return error_403(request)
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="daizzy-visitors.csv"'
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'IP Address',
+        'Total Visits',
+        'Home Views',
+        'Order Views',
+        'Device',
+        'Referrer',
+        'Last Page',
+        'First Seen',
+        'Last Seen',
+    ])
+    for v in SiteVisitor.objects.all():
+        writer.writerow([
+            v.ip_address,
+            v.visit_count,
+            v.home_hits,
+            v.order_hits,
+            v.device_type,
+            v.referrer or 'Direct',
+            v.last_path,
+            timezone.localtime(v.first_seen).strftime('%Y-%m-%d %H:%M'),
+            timezone.localtime(v.last_seen).strftime('%Y-%m-%d %H:%M'),
+        ])
+    return response
+
+
+@require_POST
+@admin_api_required
+def admin_clear_visitors(request):
+    """Clear stored visitor tracking logs from the Admin Portal."""
+    deleted_count, _ = SiteVisitor.objects.all().delete()
+    return JsonResponse({'ok': True, 'deleted': deleted_count})
 
 
 @require_GET

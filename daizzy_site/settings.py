@@ -76,6 +76,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'giveaway.middleware.FriendlyErrorMiddleware',
+    'giveaway.middleware.VisitorTrackingMiddleware',
 ]
 
 CSRF_FAILURE_VIEW = 'giveaway.views.csrf_failure_view'

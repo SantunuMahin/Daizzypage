@@ -5,12 +5,14 @@ from io import BytesIO
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import HttpResponse
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from PIL import Image
 
 from . import views
-from .models import ComboProduct, EventConfig, Order, normalize_image_url, parse_video_info
+from .middleware import VisitorTrackingMiddleware
+from .models import ComboProduct, EventConfig, Order, SiteVisitor, normalize_image_url, parse_video_info
 from .services import (
     get_event_config,
     get_leaderboard,
@@ -636,4 +638,72 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(order_res, 'Watch Video')
         self.assertContains(order_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
         self.assertContains(order_res, 'combo-video-modal')
+
+    def test_visitor_ip_tracking_and_admin_exports(self):
+        rf = RequestFactory()
+        mw = VisitorTrackingMiddleware(lambda req: HttpResponse('ok', status=200))
+
+        # Bot/healthcheck UAs are ignored
+        mw(rf.get('/', HTTP_X_FORWARDED_FOR='198.51.100.1', HTTP_USER_AGENT='Go-http-client/1.1'))
+        self.assertEqual(SiteVisitor.objects.count(), 0)
+
+        # Real mobile visitor hits / and /order/
+        mw(rf.get(
+            '/',
+            HTTP_X_FORWARDED_FOR='203.0.113.55',
+            HTTP_USER_AGENT='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile',
+            HTTP_REFERER='https://l.facebook.com/',
+        ))
+        mw(rf.get(
+            '/order/',
+            HTTP_X_FORWARDED_FOR='203.0.113.55',
+            HTTP_USER_AGENT='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile',
+        ))
+        # Second unique visitor on desktop
+        mw(rf.get(
+            '/',
+            HTTP_X_FORWARDED_FOR='203.0.113.77',
+            HTTP_USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        ))
+
+        self.assertEqual(SiteVisitor.objects.count(), 2)
+        v1 = SiteVisitor.objects.get(ip_address='203.0.113.55')
+        self.assertEqual(v1.visit_count, 2)
+        self.assertEqual(v1.home_hits, 1)
+        self.assertEqual(v1.order_hits, 1)
+        self.assertEqual(v1.device_type, 'Mobile')
+        self.assertEqual(v1.last_path, '/order/')
+        self.assertEqual(v1.referrer, 'l.facebook.com')
+
+        # Unauthenticated CSV exports are blocked
+        client = Client()
+        self.assertEqual(client.get(reverse('giveaway:admin_export_visitors_csv')).status_code, 403)
+        self.assertEqual(client.get(reverse('giveaway:admin_export_orders_csv')).status_code, 403)
+
+        # Authenticated admin sees Visitors tab & can export/clear
+        auth_req = rf.get(reverse('giveaway:admin_page'))
+        auth_req.session = {'is_daizzy_admin': True}
+        admin_res = views.admin_page(auth_req)
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertIn(b'tab-visitors', admin_res.content)
+        self.assertIn(b'203.0.113.55', admin_res.content)
+        self.assertIn(b'203.0.113.77', admin_res.content)
+
+        client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        vis_csv = client.get(reverse('giveaway:admin_export_visitors_csv'))
+        self.assertEqual(vis_csv.status_code, 200)
+        self.assertIn(b'203.0.113.55', vis_csv.content)
+
+        ord_csv = client.get(reverse('giveaway:admin_export_orders_csv'))
+        self.assertEqual(ord_csv.status_code, 200)
+        self.assertIn(b'Delivery Zone', ord_csv.content)
+
+        clear_res = client.post(reverse('giveaway:admin_clear_visitors'))
+        self.assertEqual(clear_res.status_code, 200)
+        self.assertEqual(clear_res.json()['deleted'], 2)
+        self.assertEqual(SiteVisitor.objects.count(), 0)
 

@@ -30,4 +30,7 @@ urlpatterns = [
     path('admin/api/orders/<int:order_id>/status/', views.admin_order_status, name='admin_order_status'),
     path('admin/api/event/', views.admin_update_event, name='admin_update_event'),
     path('admin/api/export-leaderboard.csv', views.admin_export_leaderboard_csv, name='admin_export_csv'),
+    path('admin/api/export-orders.csv', views.admin_export_orders_csv, name='admin_export_orders_csv'),
+    path('admin/api/export-visitors.csv', views.admin_export_visitors_csv, name='admin_export_visitors_csv'),
+    path('admin/api/visitors/clear/', views.admin_clear_visitors, name='admin_clear_visitors'),
 ]

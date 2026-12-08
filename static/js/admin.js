@@ -350,12 +350,60 @@
     });
   }
 
+  function initVisitorFilters() {
+    const searchInput = document.getElementById('admin-visitor-search');
+    const deviceButtons = document.querySelectorAll('[data-visitor-device]');
+    const clearBtn = document.getElementById('clear-visitors-btn');
+    let activeDevice = 'all';
+
+    function applyVisitorFilter() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      document.querySelectorAll('[data-visitor-row]').forEach((row) => {
+        const device = row.dataset.device || '';
+        const text = row.textContent.toLowerCase();
+        const matchesDevice = activeDevice === 'all' || device === activeDevice;
+        const matchesText = !q || text.includes(q);
+        row.style.display = matchesDevice && matchesText ? '' : 'none';
+      });
+    }
+
+    deviceButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDevice = btn.dataset.visitorDevice || 'all';
+        deviceButtons.forEach((b) => {
+          b.classList.toggle('btn-primary', b === btn);
+          b.classList.toggle('btn-glass', b !== btn);
+        });
+        applyVisitorFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyVisitorFilter);
+
+    clearBtn?.addEventListener('click', async () => {
+      if (!window.confirm('Clear all tracked visitor IP logs?')) return;
+      try {
+        const res = await fetch('/admin/api/visitors/clear/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not clear visitor logs.');
+        window.Daizzy.showToast('Visitor logs cleared', 'success');
+        setTimeout(() => window.location.reload(), 350);
+      } catch (err) {
+        window.Daizzy.showToast(err.message, 'error');
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initOrderFilters();
     initManualOrderForm();
     initOrderActions();
     initComboManagement();
+    initVisitorFilters();
     initEventForm();
   });
 })();

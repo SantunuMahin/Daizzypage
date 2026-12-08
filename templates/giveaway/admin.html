@@ -67,14 +67,21 @@
       <div class="big-number" style="color:var(--warning);" data-countup="{{ metrics.pending_orders }}">{{ metrics.pending_orders }}</div>
     </div>
     <div class="glass-2 metric-card">
-      <div class="muted" style="font-size:0.8rem; font-weight:600;">Ranked Customers</div>
-      <div class="big-number" data-countup="{{ metrics.ranked_customers }}">{{ metrics.ranked_customers }}</div>
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Unique Visitors</div>
+      <div class="big-number" style="color:var(--accent);" data-countup="{{ metrics.unique_visitors }}">{{ metrics.unique_visitors }}</div>
+      <div class="muted num" style="font-size:0.74rem; margin-top:2px;">{{ metrics.total_page_views }} total views</div>
+    </div>
+    <div class="glass-2 metric-card">
+      <div class="muted" style="font-size:0.8rem; font-weight:600;">Order Conversion</div>
+      <div class="big-number num">{{ metrics.conversion_rate }}%</div>
+      <div class="muted num" style="font-size:0.74rem; margin-top:2px;">{{ metrics.ranked_customers }} ranked</div>
     </div>
   </section>
 
   <div class="segmented-track glass-1" role="tablist" aria-label="Admin sections">
     <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combos ({{ combos|length }})</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-visitors" role="tab" aria-selected="false">Visitors ({{ visitor_stats.unique_visitors }})</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-rank" role="tab" aria-selected="false">Rankings</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-event" role="tab" aria-selected="false">Event Settings</button>
   </div>
@@ -156,11 +163,15 @@
       <div class="glass-2" style="padding:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
           <h2 class="card-title">Customer Orders ({{ orders|length }})</h2>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
             <button type="button" class="btn btn-sm btn-primary" data-order-filter="all">All</button>
             <button type="button" class="btn btn-sm btn-glass" data-order-filter="pending">Pending{% if metrics.pending_orders %} ({{ metrics.pending_orders }}){% endif %}</button>
             <button type="button" class="btn btn-sm btn-glass" data-order-filter="confirmed">Confirmed</button>
             <button type="button" class="btn btn-sm btn-glass" data-order-filter="cancelled">Cancelled</button>
+            <a href="{% url 'giveaway:admin_export_orders_csv' %}" class="btn btn-sm btn-glass" title="Export orders CSV for courier">
+              <i data-lucide="download" width="14" height="14"></i>
+              <span>CSV</span>
+            </a>
           </div>
         </div>
 
@@ -189,7 +200,11 @@
                   </td>
                   <td>
                     <div style="font-weight:600;">{{ order.customer_name }}</div>
-                    <div class="muted num" style="font-size:0.8rem;">{{ order.phone_raw }}</div>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <span class="muted num" style="font-size:0.8rem;">{{ order.phone_raw }}</span>
+                      <a href="tel:{{ order.phone_raw }}" class="pill-tag" style="font-size:0.68rem; padding:1px 7px; text-decoration:none;" title="Call customer">Call</a>
+                      <a href="https://api.whatsapp.com/send?phone={{ order.phone_normalized|cut:'+' }}" target="_blank" rel="noopener noreferrer" class="pill-tag pill-success" style="font-size:0.68rem; padding:1px 7px; text-decoration:none;" title="WhatsApp customer">WA</a>
+                    </div>
                     {% if order.advance_payment_phone %}
                       <div class="num" style="font-size:0.78rem; color:var(--accent); font-weight:600;">Advance: {{ order.advance_payment_phone }}</div>
                     {% endif %}
@@ -397,7 +412,99 @@
     </div>
   </section>
 
-  <!-- TAB 3: UNMASKED LEADERBOARD -->
+  <!-- TAB 3: VISITOR ANALYTICS -->
+  <section id="tab-visitors" class="admin-panel-section">
+    <div class="metrics-grid" style="margin-bottom:18px;">
+      <div class="glass-1 metric-card">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Unique Visitors (IPs)</div>
+        <div class="big-number num">{{ visitor_stats.unique_visitors }}</div>
+      </div>
+      <div class="glass-1 metric-card">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Total Page Views</div>
+        <div class="big-number num">{{ visitor_stats.total_page_views }}</div>
+      </div>
+      <div class="glass-1 metric-card">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Visited Today</div>
+        <div class="big-number num" style="color:var(--success);">{{ visitor_stats.today_visitors }}</div>
+      </div>
+      <div class="glass-1 metric-card">
+        <div class="muted" style="font-size:0.78rem; font-weight:600;">Order Page Views</div>
+        <div class="big-number num">{{ visitor_stats.order_page_views }}</div>
+        <div class="muted num" style="font-size:0.74rem; margin-top:2px;">{{ visitor_stats.mobile_pct }}% Mobile</div>
+      </div>
+    </div>
+
+    <div class="glass-2" style="padding:24px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <div>
+          <h2 class="card-title">Live Visitor IP Tracker</h2>
+          <p class="muted" style="margin:4px 0 0; font-size:0.85rem;">Tracks unique visitor IP addresses, total page views, device type, and traffic source.</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button type="button" class="btn btn-sm btn-primary" data-visitor-device="all">All</button>
+          <button type="button" class="btn btn-sm btn-glass" data-visitor-device="Mobile">Mobile</button>
+          <button type="button" class="btn btn-sm btn-glass" data-visitor-device="Desktop">Desktop</button>
+          <a href="{% url 'giveaway:admin_export_visitors_csv' %}" class="btn btn-sm btn-glass">
+            <i data-lucide="download" width="14" height="14"></i>
+            <span>Export CSV</span>
+          </a>
+          <button type="button" id="clear-visitors-btn" class="btn btn-sm btn-danger">Clear Logs</button>
+        </div>
+      </div>
+
+      <div class="search-box" style="max-width:100%; margin-bottom:14px;">
+        <i data-lucide="search" width="16" height="16"></i>
+        <input type="search" id="admin-visitor-search" class="input" placeholder="Search by IP address, source, device, or page...">
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>IP Address</th>
+              <th>Visits</th>
+              <th>Device &amp; Source</th>
+              <th>Last Page</th>
+              <th>Last Active</th>
+            </tr>
+          </thead>
+          <tbody id="admin-visitors-tbody">
+            {% for v in visitors %}
+              <tr data-visitor-row data-device="{{ v.device_type }}">
+                <td>
+                  <div class="num" style="font-weight:700;">{{ v.ip_address }}</div>
+                  {% if v.visit_count > 1 %}
+                    <span class="pill-tag pill-lavender" style="font-size:0.68rem; padding:1px 7px; margin-top:3px;">Returning</span>
+                  {% else %}
+                    <span class="pill-tag" style="font-size:0.68rem; padding:1px 7px; margin-top:3px;">New</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="num" style="font-weight:700;">{{ v.visit_count }} view{% if v.visit_count != 1 %}s{% endif %}</div>
+                  <div class="muted num" style="font-size:0.74rem;">Home: {{ v.home_hits }} • Order: {{ v.order_hits }}</div>
+                </td>
+                <td>
+                  <span class="pill-tag" style="font-size:0.72rem; padding:2px 8px;">{{ v.device_type }}</span>
+                  <div class="muted" style="font-size:0.75rem; margin-top:3px;">{{ v.referrer|default:"Direct" }}</div>
+                </td>
+                <td class="num" style="font-size:0.82rem;">{{ v.last_path }}</td>
+                <td>
+                  <div class="num" style="font-size:0.8rem; font-weight:600;">{{ v.last_seen|date:"d M Y, h:i A" }}</div>
+                  <div class="muted num" style="font-size:0.72rem;">First: {{ v.first_seen|date:"d M, h:i A" }}</div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="muted" style="text-align:center; padding:26px;">No visitors recorded yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: UNMASKED LEADERBOARD -->
   <section id="tab-rank" class="admin-panel-section">
     <div class="glass-2" style="padding:24px;">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
@@ -551,6 +658,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=25"></script>
+<script defer src="{% static 'js/admin.js' %}?v=26"></script>
 {% endif %}
 {% endblock %}
