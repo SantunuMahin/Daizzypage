@@ -513,7 +513,7 @@ class HttpErrorHandlersTests(TestCase):
         order_page_res = views.order_page(RequestFactory().get('/order/'))
         self.assertContains(order_page_res, 'combo-custom-wrap')
         self.assertContains(order_page_res, 'Lavender Shade')
-        self.assertContains(order_page_res, 'https://wa.me/8801611193115')
+        self.assertContains(order_page_res, 'https://api.whatsapp.com/send?phone=8801611193115')
         self.assertContains(order_page_res, 'wa-chat-root')
         self.assertContains(order_page_res, 'wa-chat-box')
 

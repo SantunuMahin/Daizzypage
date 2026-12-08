@@ -249,7 +249,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <a
-              href="https://wa.me/{{ daizzy_whatsapp_digits }}?text=Assalamu%20Alaikum%20Daizzy.online%2C%20I%20would%20like%20to%20confirm%20my%20order%20or%20delivery%20advance."
+              href="https://api.whatsapp.com/send?phone={{ daizzy_whatsapp_digits }}&text=Assalamu%20Alaikum%20Daizzy.online%2C%20I%20would%20like%20to%20confirm%20my%20order%20or%20delivery%20advance."
               target="_blank"
               rel="noopener noreferrer"
               id="checkout-whatsapp-link"
@@ -407,5 +407,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=17"></script>
+<script defer src="{% static 'js/order.js' %}?v=18"></script>
 {% endblock %}

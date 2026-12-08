@@ -2197,12 +2197,17 @@ button,
   position: fixed;
   right: 14px;
   bottom: calc(88px + env(safe-area-inset-bottom));
-  z-index: 48;
+  z-index: 95;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
+  pointer-events: none;
   transition: bottom var(--dur-fast) var(--ease-out);
+}
+
+.wa-chat-root > * {
+  pointer-events: auto;
 }
 
 body.has-mobile-checkout .wa-chat-root {
@@ -2241,19 +2246,21 @@ body.has-mobile-checkout .wa-chat-root {
 
 .wa-fab-pulse {
   position: absolute;
-  top: 7px;
-  left: 11px;
-  width: 9px;
-  height: 9px;
+  top: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #d9fdd3;
-  box-shadow: 0 0 0 3px rgba(217, 253, 211, 0.35);
+  background: #4ade80;
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 6px rgba(18, 140, 126, 0.35);
 }
 
 .wa-chat-box {
   width: min(336px, calc(100vw - 28px));
+  max-height: min(460px, calc(100dvh - 170px));
+  overflow-y: auto;
   border-radius: var(--r-card);
-  overflow: hidden;
   display: none;
   flex-direction: column;
   box-shadow: var(--shadow-3);
@@ -2416,6 +2423,17 @@ body.has-mobile-checkout .wa-chat-root {
   box-shadow: 0 6px 18px rgba(18, 140, 126, 0.28);
 }
 
+.wa-chat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding-top: 2px;
+}
+
 @media (min-width: 768px) {
   .wa-chat-root {
     right: 24px;
@@ -2429,7 +2447,10 @@ body.has-mobile-checkout .wa-chat-root {
 
 @media (max-width: 640px) {
   .wa-fab {
-    padding: 12px;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    justify-content: center;
   }
 
   .wa-fab-label {

@@ -67,12 +67,16 @@
     requestAnimationFrame(frame);
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function initApp() {
     const navProgress = document.getElementById('nav-progress');
-    if (window.lucide) {
-      window.lucide.createIcons();
-    } else {
-      window.addEventListener('load', () => window.lucide && window.lucide.createIcons(), { once: true });
+    try {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      } else {
+        window.addEventListener('load', () => window.lucide && window.lucide.createIcons(), { once: true });
+      }
+    } catch (_) {
+      // Ignore Lucide init errors so core interactions stay live
     }
     updateThemeIcons();
 
@@ -184,66 +188,74 @@
       document.querySelectorAll('[data-countup]').forEach(animateCountUp);
     }
 
-    // Esc closes open modals & WhatsApp chat popover
-    const waRoot = document.getElementById('wa-chat-root');
-    const waToggle = document.getElementById('wa-chat-toggle');
-    const waBox = document.getElementById('wa-chat-box');
-    const waClose = document.getElementById('wa-chat-close');
-    const waMsgInput = document.getElementById('wa-chat-message');
-    const waSendLink = document.getElementById('wa-send-link');
-
+    // WhatsApp chat popover (event-delegated so clicks always work cleanly)
     function setWaOpen(open) {
+      const waRoot = document.getElementById('wa-chat-root');
+      const waToggle = document.getElementById('wa-chat-toggle');
+      const waBox = document.getElementById('wa-chat-box');
+      const waMsgInput = document.getElementById('wa-chat-message');
       if (!waRoot || !waToggle || !waBox) return;
       waRoot.classList.toggle('is-open', open);
       waToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       waBox.setAttribute('aria-hidden', open ? 'false' : 'true');
       if (open) {
-        setTimeout(() => waMsgInput?.focus(), 120);
+        setTimeout(() => waMsgInput?.focus(), 80);
       }
     }
 
     function updateWaLink() {
+      const waRoot = document.getElementById('wa-chat-root');
+      const waMsgInput = document.getElementById('wa-chat-message');
+      const waSendLink = document.getElementById('wa-send-link');
       if (!waRoot || !waSendLink) return;
       const digits = waRoot.dataset.waDigits || '8801611193115';
       const typed = (waMsgInput?.value || '').trim();
       const text = typed || 'Assalamu Alaikum Daizzy.online! I have a question about combos / delivery.';
-      waSendLink.href = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+      waSendLink.href = `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`;
     }
 
-    if (waRoot && waToggle && waBox) {
-      waToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
+    document.addEventListener('click', (e) => {
+      const waRoot = document.getElementById('wa-chat-root');
+      if (!waRoot) return;
+      if (e.target.closest('#wa-chat-toggle')) {
+        e.preventDefault();
         setWaOpen(!waRoot.classList.contains('is-open'));
-      });
-      waClose?.addEventListener('click', () => setWaOpen(false));
-      waMsgInput?.addEventListener('input', updateWaLink);
-      waRoot.querySelectorAll('[data-wa-prompt]').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          waRoot.querySelectorAll('[data-wa-prompt]').forEach((c) => c.classList.remove('is-active'));
-          chip.classList.add('is-active');
-          if (waMsgInput) {
-            waMsgInput.value = chip.dataset.waPrompt || '';
-            waMsgInput.focus();
-          }
-          updateWaLink();
-        });
-      });
-      document.addEventListener('click', (e) => {
-        if (waRoot.classList.contains('is-open') && !waRoot.contains(e.target)) {
-          setWaOpen(false);
+        return;
+      }
+      if (e.target.closest('#wa-chat-close')) {
+        e.preventDefault();
+        setWaOpen(false);
+        return;
+      }
+      const promptChip = e.target.closest('[data-wa-prompt]');
+      if (promptChip && waRoot.contains(promptChip)) {
+        waRoot.querySelectorAll('[data-wa-prompt]').forEach((c) => c.classList.remove('is-active'));
+        promptChip.classList.add('is-active');
+        const waMsgInput = document.getElementById('wa-chat-message');
+        if (waMsgInput) {
+          waMsgInput.value = promptChip.dataset.waPrompt || '';
+          waMsgInput.focus();
         }
-      });
-      updateWaLink();
-    }
+        updateWaLink();
+        return;
+      }
+      if (waRoot.classList.contains('is-open') && !waRoot.contains(e.target)) {
+        setWaOpen(false);
+      }
+    });
+
+    document.getElementById('wa-chat-message')?.addEventListener('input', updateWaLink);
+    updateWaLink();
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop.is-open').forEach((modal) => {
           modal.classList.remove('is-open');
         });
+        const waRoot = document.getElementById('wa-chat-root');
         if (waRoot?.classList.contains('is-open')) {
           setWaOpen(false);
-          waToggle?.focus();
+          document.getElementById('wa-chat-toggle')?.focus();
         }
       }
     });
@@ -281,7 +293,13 @@
       if (installBtn) installBtn.style.display = 'none';
       showToast('Daizzy app installed!', 'success');
     });
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
 
   window.Daizzy = {
     getCookie,
