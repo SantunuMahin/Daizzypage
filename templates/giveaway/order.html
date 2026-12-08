@@ -60,6 +60,7 @@
               alt="{{ combo.name }}"
               loading="lazy"
               decoding="async"
+              referrerpolicy="no-referrer"
               onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
             >
             {% if combo.badge %}
@@ -317,5 +318,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=14"></script>
+<script defer src="{% static 'js/order.js' %}?v=15"></script>
 {% endblock %}

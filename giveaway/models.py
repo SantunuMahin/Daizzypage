@@ -33,6 +33,41 @@ def default_event_deadline():
     return datetime(2026, 12, 21, 23, 59, 59, tzinfo=ZoneInfo('Asia/Dhaka'))
 
 
+def normalize_image_url(raw_url: str) -> str:
+    """Normalize pasted image URLs (Google Drive share links, Dropbox, bare domains)."""
+    url = (raw_url or '').strip()
+    if not url:
+        return ''
+    if url.startswith('/'):
+        return url
+
+    if not re.match(r'^https?://', url, flags=re.IGNORECASE):
+        if url.startswith('//'):
+            url = f'https:{url}'
+        elif '.' in url.split('/')[0]:
+            url = f'https://{url}'
+
+    drive_match = (
+        re.search(r'drive\.google\.com/file/d/([A-Za-z0-9_-]+)', url)
+        or re.search(r'drive\.google\.com/(?:open|uc)\?[^#]*\bid=([A-Za-z0-9_-]+)', url)
+        or re.search(r'drive\.google\.com/thumbnail\?[^#]*\bid=([A-Za-z0-9_-]+)', url)
+    )
+    if drive_match:
+        file_id = drive_match.group(1)
+        return f'https://drive.google.com/thumbnail?id={file_id}&sz=w1200'
+
+    if 'dropbox.com/' in url:
+        if 'dl=0' in url:
+            url = url.replace('dl=0', 'raw=1')
+        elif 'dl=1' in url:
+            url = url.replace('dl=1', 'raw=1')
+        elif 'raw=1' not in url:
+            sep = '&' if '?' in url else '?'
+            url = f'{url}{sep}raw=1'
+
+    return url
+
+
 class EventConfig(models.Model):
     """Singleton configuration for the ongoing Daizzy giveaway event."""
 
@@ -73,7 +108,7 @@ class EventConfig(models.Model):
     )
 
     poster_image = models.ImageField(upload_to='event/', blank=True, null=True)
-    poster_url = models.URLField(blank=True)
+    poster_url = models.URLField(max_length=1000, blank=True)
     advance_receiver_phone = models.CharField(
         max_length=40,
         default='+880 1611-193115',
@@ -95,9 +130,13 @@ class EventConfig(models.Model):
     @property
     def display_poster_url(self) -> str:
         if self.poster_image:
-            return self.poster_image.url
+            try:
+                if self.poster_image.storage.exists(self.poster_image.name):
+                    return self.poster_image.url
+            except Exception:
+                return self.poster_image.url
         if self.poster_url:
-            return self.poster_url
+            return normalize_image_url(self.poster_url)
         return '/static/images/giveaway-poster.jpg'
 
     def set_passcode(self, raw_passcode: str) -> None:
@@ -119,7 +158,7 @@ class ComboProduct(models.Model):
     original_price = models.PositiveIntegerField(blank=True, null=True)
     stock = models.PositiveIntegerField(blank=True, null=True)
     image = models.ImageField(upload_to='combos/', blank=True, null=True)
-    image_url = models.URLField(blank=True)
+    image_url = models.URLField(max_length=1000, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
     sort_order = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -164,9 +203,13 @@ class ComboProduct(models.Model):
     @property
     def display_image_url(self) -> str:
         if self.image:
-            return self.image.url
+            try:
+                if self.image.storage.exists(self.image.name):
+                    return self.image.url
+            except Exception:
+                return self.image.url
         if self.image_url:
-            return self.image_url
+            return normalize_image_url(self.image_url)
         return '/static/images/giveaway-poster.jpg'
 
 

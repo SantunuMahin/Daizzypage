@@ -10,7 +10,7 @@ from django.urls import reverse
 from PIL import Image
 
 from . import views
-from .models import ComboProduct, EventConfig, Order
+from .models import ComboProduct, EventConfig, Order, normalize_image_url
 from .services import (
     get_event_config,
     get_leaderboard,
@@ -422,4 +422,58 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(res, 'data-toggle-items')
         self.assertContains(res, 'More (+1)')
         self.assertContains(res, 'combo-footer')
+
+    def test_image_url_normalization_and_switching_from_uploaded_file(self):
+        self.assertEqual(
+            normalize_image_url('https://drive.google.com/file/d/1AbCdEf_123/view?usp=sharing'),
+            'https://drive.google.com/thumbnail?id=1AbCdEf_123&sz=w1200',
+        )
+        self.assertEqual(
+            normalize_image_url('i.ibb.co/xyz/photo.jpg'),
+            'https://i.ibb.co/xyz/photo.jpg',
+        )
+        self.assertEqual(
+            normalize_image_url('https://www.dropbox.com/s/abc/photo.jpg?dl=0'),
+            'https://www.dropbox.com/s/abc/photo.jpg?raw=1',
+        )
+
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+
+        # Create combo with uploaded file from drive
+        create_res = self.client.post(
+            reverse('giveaway:admin_save_combo'),
+            data={
+                'name': 'URL Switch Test Combo',
+                'items_text': '1. Rose Candle – 1 pc',
+                'price': '599',
+                'is_active': '1',
+                'image': make_test_image_file('initial.png'),
+            },
+        )
+        self.assertEqual(create_res.status_code, 200)
+        combo_id = create_res.json()['combo']['id']
+        self.assertIn('/media/', create_res.json()['combo']['image_url'])
+
+        # Edit same combo by providing a Google Drive share link instead of a file upload
+        long_url = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz123456/view?usp=sharing'
+        edit_res = self.client.post(
+            reverse('giveaway:admin_save_combo'),
+            data={
+                'combo_id': str(combo_id),
+                'name': 'URL Switch Test Combo',
+                'items_text': '1. Rose Candle – 1 pc',
+                'price': '599',
+                'is_active': '1',
+                'image_url': long_url,
+            },
+        )
+        self.assertEqual(edit_res.status_code, 200)
+        self.assertEqual(
+            edit_res.json()['combo']['image_url'],
+            'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456&sz=w1200',
+        )
 

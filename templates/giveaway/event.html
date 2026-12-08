@@ -86,7 +86,13 @@
 
   <div>
     <div class="poster-frame glass-2">
-      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster" decoding="async">
+      <img
+        src="{{ config.display_poster_url }}"
+        alt="{{ config.title }} Poster"
+        decoding="async"
+        referrerpolicy="no-referrer"
+        onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+      >
     </div>
     <div class="stats-strip">
       <div class="stat-tile glass-1">

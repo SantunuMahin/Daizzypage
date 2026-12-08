@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ComboProduct, EventConfig, Order, OrderItem
+from .models import ComboProduct, EventConfig, Order, OrderItem, normalize_image_url
 from .services import (
     generate_order_code,
     get_active_combos,
@@ -381,7 +381,7 @@ def admin_save_combo(request):
     name = (request.POST.get('name') or '').strip()
     badge = (request.POST.get('badge') or '').strip()
     items_text = (request.POST.get('items_text') or '').strip()
-    image_url = (request.POST.get('image_url') or '').strip()
+    image_url = normalize_image_url(request.POST.get('image_url') or '')
     uploaded_image = request.FILES.get('image')
 
     if not name:
@@ -434,13 +434,19 @@ def admin_save_combo(request):
     combo.price = price
     combo.original_price = original_price
     combo.stock = stock
-    combo.image_url = image_url
     combo.is_active = is_active
     combo.sort_order = sort_order
     if uploaded_image:
         combo.image = uploaded_image
+        combo.image_url = ''
+    elif image_url:
+        combo.image = None
+        combo.image_url = image_url
     elif _parse_bool(request.POST.get('clear_image'), default=False):
         combo.image = None
+        combo.image_url = ''
+    elif 'image_url' in request.POST and not combo.image:
+        combo.image_url = ''
 
     combo.save()
     invalidate_giveaway_cache()
@@ -619,12 +625,18 @@ def admin_update_event(request):
     config.prize_3_title = (request.POST.get('prize_3_title') or config.prize_3_title).strip()
     config.prize_3_desc = (request.POST.get('prize_3_desc') or config.prize_3_desc).strip()
 
-    config.poster_url = (request.POST.get('poster_url') or '').strip()
+    poster_url = normalize_image_url(request.POST.get('poster_url') or '')
     advance_receiver = (request.POST.get('advance_receiver_phone') or '').strip()
     if advance_receiver:
         config.advance_receiver_phone = advance_receiver
     if poster_file:
         config.poster_image = poster_file
+        config.poster_url = ''
+    elif poster_url:
+        config.poster_image = None
+        config.poster_url = poster_url
+    elif 'poster_url' in request.POST and not config.poster_image:
+        config.poster_url = ''
 
     config.mask_phone_publicly = _parse_bool(request.POST.get('mask_phone_publicly'), default=True)
     config.count_pending_orders = _parse_bool(request.POST.get('count_pending_orders'), default=False)

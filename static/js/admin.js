@@ -124,17 +124,107 @@
     });
   }
 
+  function normalizeImageUrl(raw) {
+    let url = (raw || '').trim();
+    if (!url) return '';
+    if (url.startsWith('/')) return url;
+    if (!/^https?:\/\//i.test(url)) {
+      if (url.startsWith('//')) {
+        url = `https:${url}`;
+      } else if (url.split('/')[0].includes('.')) {
+        url = `https://${url}`;
+      }
+    }
+    const driveMatch =
+      url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/) ||
+      url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([A-Za-z0-9_-]+)/) ||
+      url.match(/drive\.google\.com\/thumbnail\?[^#]*\bid=([A-Za-z0-9_-]+)/);
+    if (driveMatch) {
+      return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1200`;
+    }
+    if (url.includes('dropbox.com/')) {
+      if (url.includes('dl=0')) url = url.replace('dl=0', 'raw=1');
+      else if (url.includes('dl=1')) url = url.replace('dl=1', 'raw=1');
+      else if (!url.includes('raw=1')) url += `${url.includes('?') ? '&' : '?'}raw=1`;
+    }
+    return url;
+  }
+
+  function bindImagePreview(fileInputId, urlInputId, wrapId, imgId, statusId) {
+    const fileEl = document.getElementById(fileInputId);
+    const urlEl = document.getElementById(urlInputId);
+    const wrapEl = document.getElementById(wrapId);
+    const imgEl = document.getElementById(imgId);
+    const statusEl = document.getElementById(statusId);
+    if (!imgEl || !wrapEl) return () => {};
+
+    let objectUrl = null;
+    function showUrl(src, label) {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      const normalized = normalizeImageUrl(src);
+      if (!normalized) {
+        wrapEl.style.display = 'none';
+        imgEl.removeAttribute('src');
+        if (statusEl) statusEl.textContent = '';
+        return;
+      }
+      wrapEl.style.display = 'flex';
+      if (statusEl) statusEl.textContent = 'Checking preview...';
+      imgEl.onload = () => {
+        if (statusEl) statusEl.textContent = label || 'Image loaded cleanly';
+      };
+      imgEl.onerror = () => {
+        if (statusEl) statusEl.textContent = 'Could not load URL preview — check public access or use a direct image link';
+      };
+      imgEl.src = normalized;
+    }
+
+    urlEl?.addEventListener('input', () => {
+      if (urlEl.value.trim() && fileEl) fileEl.value = '';
+      showUrl(urlEl.value, 'Image URL ready');
+    });
+
+    fileEl?.addEventListener('change', () => {
+      const file = fileEl.files?.[0];
+      if (!file) return;
+      if (urlEl) urlEl.value = '';
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      wrapEl.style.display = 'flex';
+      imgEl.onload = () => {
+        if (statusEl) statusEl.textContent = `Selected file: ${file.name}`;
+      };
+      imgEl.onerror = () => {
+        if (statusEl) statusEl.textContent = 'Could not preview selected file';
+      };
+      imgEl.src = objectUrl;
+    });
+
+    return showUrl;
+  }
+
   function initComboManagement() {
     const form = document.getElementById('combo-form');
     const resetBtn = document.getElementById('combo-reset-btn');
     const heading = document.getElementById('combo-form-heading');
     const submitLabel = document.getElementById('combo-submit-label');
+    const showComboPreview = bindImagePreview(
+      'combo-image-file',
+      'combo-image-url',
+      'combo-image-preview-wrap',
+      'combo-image-preview',
+      'combo-image-preview-status'
+    );
 
     function resetComboForm() {
       if (!form) return;
       form.reset();
       document.getElementById('combo-id').value = '';
       document.getElementById('combo-active').checked = true;
+      showComboPreview('');
       if (heading) heading.textContent = 'Add New Combo Product';
       if (submitLabel) submitLabel.textContent = 'Save Combo Product';
       if (resetBtn) resetBtn.style.display = 'none';
@@ -152,8 +242,11 @@
         document.getElementById('combo-original').value = btn.dataset.original || '';
         document.getElementById('combo-stock').value = btn.dataset.stock || '';
         document.getElementById('combo-sort').value = btn.dataset.sort || '0';
+        const fileEl = document.getElementById('combo-image-file');
+        if (fileEl) fileEl.value = '';
         document.getElementById('combo-image-url').value = btn.dataset.imageUrl || '';
         document.getElementById('combo-active').checked = btn.dataset.active === '1';
+        showComboPreview(btn.dataset.imageUrl || '', 'Current combo URL');
 
         if (heading) heading.textContent = `Editing: ${btn.dataset.name}`;
         if (submitLabel) submitLabel.textContent = 'Update Combo Product';
@@ -222,6 +315,13 @@
 
   function initEventForm() {
     const form = document.getElementById('event-form');
+    bindImagePreview(
+      'ev-poster-file',
+      'ev-poster-url',
+      'ev-poster-preview-wrap',
+      'ev-poster-preview',
+      'ev-poster-preview-status'
+    );
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const formData = new FormData(form);

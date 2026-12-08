@@ -297,8 +297,12 @@
 
           <div class="field">
             <label class="field-label" for="combo-image-url">Or Image URL</label>
-            <input class="input" type="url" id="combo-image-url" name="image_url" placeholder="https://...">
-            <span class="muted" style="font-size:0.75rem;">Tip: On free cloud hosting (Render/Koyeb), paste a hosted Image URL (e.g. ImgBB/Cloudinary) so images persist across restarts.</span>
+            <input class="input" type="text" inputmode="url" id="combo-image-url" name="image_url" placeholder="https://... (direct link or Google Drive share link)">
+            <span class="muted" style="font-size:0.75rem;">Tip: Paste a direct Image URL or public Google Drive link so images persist across cloud restarts.</span>
+            <div id="combo-image-preview-wrap" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+              <img id="combo-image-preview" alt="Combo image preview" referrerpolicy="no-referrer" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline);">
+              <span id="combo-image-preview-status" class="muted" style="font-size:0.76rem;"></span>
+            </div>
           </div>
 
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -319,7 +323,7 @@
           {% for combo in combos %}
             <div class="glass-1" style="padding:14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
               <div style="display:flex; gap:12px; align-items:center; min-width:220px; flex:1;">
-                <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async" style="width:68px; height:68px; object-fit:cover; border-radius:12px;">
+                <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';" style="width:68px; height:68px; object-fit:cover; border-radius:12px;">
                 <div>
                   <div style="font-weight:700;">{{ combo.name }}</div>
                   <div class="num" style="font-size:0.875rem;">
@@ -478,7 +482,11 @@
           </div>
           <div class="field">
             <label class="field-label" for="ev-poster-url">Or Poster URL</label>
-            <input class="input" type="url" id="ev-poster-url" name="poster_url" value="{{ config.poster_url }}" placeholder="https://...">
+            <input class="input" type="text" inputmode="url" id="ev-poster-url" name="poster_url" value="{{ config.poster_url }}" placeholder="https://... (direct link or Google Drive link)">
+            <div id="ev-poster-preview-wrap" style="display:flex; margin-top:8px; align-items:center; gap:10px;">
+              <img id="ev-poster-preview" src="{{ config.display_poster_url }}" alt="Event poster preview" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline);">
+              <span id="ev-poster-preview-status" class="muted" style="font-size:0.76rem;">Current poster preview</span>
+            </div>
           </div>
         </div>
 
@@ -518,6 +526,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=9"></script>
+<script defer src="{% static 'js/admin.js' %}?v=15"></script>
 {% endif %}
 {% endblock %}
