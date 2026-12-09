@@ -81,6 +81,7 @@
   <div class="segmented-track glass-1" role="tablist" aria-label="Admin sections">
     <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combos ({{ combos|length }})</button>
+    <button type="button" class="seg-btn" data-admin-tab="tab-offers" role="tab" aria-selected="false">Special Offers ({{ special_offers|length }})</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-visitors" role="tab" aria-selected="false">Visitors ({{ visitor_stats.unique_visitors }})</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-rank" role="tab" aria-selected="false">Rankings</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-event" role="tab" aria-selected="false">Event Settings</button>
@@ -412,6 +413,139 @@
     </div>
   </section>
 
+  <!-- TAB: SPECIAL OFFER PRODUCTS -->
+  <section id="tab-offers" class="admin-panel-section">
+    <div class="admin-grid-2">
+      <div class="glass-2" style="padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 class="card-title" id="offer-form-heading">Add Special Offer Product</h2>
+          <button type="button" id="offer-reset-btn" class="btn btn-glass btn-sm" style="display:none;">Cancel Edit</button>
+        </div>
+
+        <form id="offer-form" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:12px;">
+          {% csrf_token %}
+          <input type="hidden" id="offer-id" name="offer_id" value="">
+
+          <div class="field">
+            <label class="field-label" for="offer-title">Product Title</label>
+            <input class="input" type="text" id="offer-title" name="title" placeholder="e.g., Handmade Daisy Bouquet" required>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="offer-badge">Offer Badge (Optional)</label>
+              <input class="input" type="text" id="offer-badge" name="offer_badge" placeholder="e.g., 25% OFF">
+            </div>
+            <div class="field">
+              <label class="field-label" for="offer-sort">Display Order</label>
+              <input class="input num" type="number" id="offer-sort" name="sort_order" value="0">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <div class="field">
+              <label class="field-label" for="offer-price">Offer Price (৳)</label>
+              <input class="input num" type="number" id="offer-price" name="offer_price" min="1" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="offer-original">Original Price</label>
+              <input class="input num" type="number" id="offer-original" name="original_price" min="0" placeholder="Optional">
+            </div>
+            <div class="field">
+              <label class="field-label" for="offer-stock">Stock</label>
+              <input class="input num" type="number" id="offer-stock" name="stock" min="0" placeholder="Unlimited">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="offer-description">Product Description / Offer Details</label>
+            <textarea class="textarea" id="offer-description" name="description" rows="3" placeholder="Short description of the product and special offer..."></textarea>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="offer-image-file">Upload Product Image (Optional)</label>
+            <input class="input" type="file" id="offer-image-file" name="image" accept="image/*">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="offer-image-url">Or Image URL</label>
+            <input class="input" type="url" id="offer-image-url" name="image_url" placeholder="https://...">
+          </div>
+
+          <div id="offer-image-preview-wrap" class="image-preview-wrap" style="display:none;">
+            <img id="offer-image-preview" src="" alt="Offer preview" referrerpolicy="no-referrer">
+            <span id="offer-image-preview-status" class="muted" style="font-size:0.75rem;"></span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="offer-video-url">Product Video URL (Optional)</label>
+            <input class="input" type="url" id="offer-video-url" name="video_url" placeholder="https://www.youtube.com/watch?v=... or .mp4">
+          </div>
+
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.875rem; cursor:pointer;">
+            <input type="checkbox" id="offer-active" name="is_active" checked>
+            <span>Visible on /special-offers/ page</span>
+          </label>
+
+          <button type="submit" class="btn btn-accent">
+            <i data-lucide="save" width="16" height="16"></i>
+            <span id="offer-submit-label">Save Special Offer</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-2" style="padding:24px;">
+        <h2 class="card-title" style="margin-bottom:14px;">Posted Special Offers</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          {% for offer in special_offers %}
+            <div class="glass-1" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <img src="{{ offer.display_image_url }}" alt="{{ offer.title }}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';">
+                <div>
+                  <div style="font-weight:700;">{{ offer.title }}</div>
+                  <div class="muted num" style="font-size:0.82rem;">
+                    ৳{{ offer.offer_price }}
+                    {% if offer.original_price %} • <span style="text-decoration:line-through;">৳{{ offer.original_price }}</span>{% endif %}
+                    {% if offer.offer_badge %} • {{ offer.offer_badge }}{% endif %}
+                  </div>
+                  <span class="pill-tag {% if offer.is_active %}pill-success{% else %}pill-warning{% endif %}" style="margin-top:4px;">
+                    {% if offer.is_active %}Active{% else %}Hidden{% endif %}
+                  </span>
+                  {% if offer.video_url %}
+                    <span class="pill-tag pill-lavender" style="margin-top:4px;">Video</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-glass"
+                  data-edit-offer="{{ offer.id }}"
+                  data-title="{{ offer.title }}"
+                  data-badge="{{ offer.offer_badge }}"
+                  data-description="{{ offer.description }}"
+                  data-price="{{ offer.offer_price }}"
+                  data-original="{{ offer.original_price|default_if_none:'' }}"
+                  data-stock="{{ offer.stock|default_if_none:'' }}"
+                  data-sort="{{ offer.sort_order }}"
+                  data-image-url="{{ offer.image_url }}"
+                  data-video-url="{{ offer.video_url }}"
+                  data-active="{{ offer.is_active|yesno:'1,0' }}"
+                >Edit</button>
+                <button type="button" class="btn btn-sm btn-glass" data-toggle-offer="{{ offer.id }}">
+                  {% if offer.is_active %}Hide{% else %}Activate{% endif %}
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete-offer="{{ offer.id }}">Delete</button>
+              </div>
+            </div>
+          {% empty %}
+            <p class="muted">No special offer products posted yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- TAB 3: VISITOR ANALYTICS -->
   <section id="tab-visitors" class="admin-panel-section">
     <div class="metrics-grid" style="margin-bottom:18px;">
@@ -658,6 +792,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=27"></script>
+<script defer src="{% static 'js/admin.js' %}?v=28"></script>
 {% endif %}
 {% endblock %}

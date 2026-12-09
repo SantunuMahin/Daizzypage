@@ -443,3 +443,56 @@ class SiteVisitor(models.Model):
 
     def __str__(self) -> str:
         return f'{self.ip_address} ({self.visit_count} visits)'
+
+
+class SpecialOfferProduct(models.Model):
+    """Standalone special offer products showcased on /special-offers/."""
+
+    title = models.CharField(max_length=160)
+    offer_badge = models.CharField(max_length=60, blank=True)
+    description = models.TextField(blank=True)
+    offer_price = models.PositiveIntegerField()
+    original_price = models.PositiveIntegerField(null=True, blank=True)
+    image = models.ImageField(upload_to='special_offers/', blank=True, null=True)
+    image_url = models.CharField(max_length=500, blank=True)
+    video_url = models.CharField(max_length=500, blank=True)
+    stock = models.PositiveIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    sort_order = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', '-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.title} (৳{self.offer_price})'
+
+    @property
+    def savings(self) -> int:
+        if self.original_price and self.original_price > self.offer_price:
+            return self.original_price - self.offer_price
+        return 0
+
+    @property
+    def discount_percent(self) -> int:
+        if self.original_price and self.original_price > self.offer_price:
+            return round(((self.original_price - self.offer_price) / self.original_price) * 100)
+        return 0
+
+    @property
+    def video_info(self) -> dict[str, str] | None:
+        return parse_video_info(self.video_url)
+
+    @property
+    def display_image_url(self) -> str:
+        if self.image:
+            try:
+                if self.image.storage.exists(self.image.name):
+                    return self.image.url
+            except Exception:
+                return self.image.url
+        if self.image_url:
+            return normalize_image_url(self.image_url)
+        if self.video_info and self.video_info.get('thumb_url'):
+            return self.video_info['thumb_url']
+        return '/static/images/giveaway-poster.jpg'

@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, normalize_image_url
+from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, SpecialOfferProduct, normalize_image_url
 from .services import (
     generate_order_code,
     get_active_combos,
@@ -150,10 +150,37 @@ def event_page(request):
 
 
 @require_GET
-def order_page(request):
-    """Combo showcase and customer order checkout page."""
+def combo_page(request):
+    """Phase 1: Combo showcase and selection page (/combo/)."""
     config = get_event_config()
     combos = get_active_combos()
+
+    return render(
+        request,
+        'giveaway/combo.html',
+        {
+            'config': config,
+            'combos': combos,
+            'active_nav': 'combo',
+        },
+    )
+
+
+@require_GET
+def order_page(request):
+    """Phase 2: Customer order checkout page (/order/)."""
+    config = get_event_config()
+    combos = get_active_combos()
+    combos_payload = {
+        str(c.id): {
+            'id': c.id,
+            'name': c.name,
+            'price': c.price,
+            'original_price': c.original_price,
+            'stock': c.stock,
+        }
+        for c in combos
+    }
 
     return render(
         request,
@@ -161,7 +188,25 @@ def order_page(request):
         {
             'config': config,
             'combos': combos,
+            'combos_json': json.dumps(combos_payload),
             'active_nav': 'order',
+        },
+    )
+
+
+@require_GET
+def special_offers_page(request):
+    """Special Offer Products showcase page (/special-offers/)."""
+    config = get_event_config()
+    offers = list(SpecialOfferProduct.objects.filter(is_active=True))
+
+    return render(
+        request,
+        'giveaway/special_offers.html',
+        {
+            'config': config,
+            'offers': offers,
+            'active_nav': 'offers',
         },
     )
 
@@ -184,6 +229,7 @@ def admin_page(request):
         )
 
     combos = ComboProduct.objects.all()
+    special_offers = SpecialOfferProduct.objects.all()
     orders = Order.objects.prefetch_related('items').all()
     leaderboard = get_leaderboard(include_unmasked=True)
 
@@ -206,6 +252,7 @@ def admin_page(request):
         'pending_orders': Order.objects.filter(status=Order.STATUS_PENDING).count(),
         'ranked_customers': leaderboard['total_customers'],
         'active_combos': combos.filter(is_active=True).count(),
+        'active_offers': special_offers.filter(is_active=True).count(),
         'unique_visitors': unique_visitors,
         'total_page_views': total_page_views,
         'conversion_rate': conversion_rate,
@@ -228,6 +275,7 @@ def admin_page(request):
             'config': config,
             'authenticated': True,
             'combos': combos,
+            'special_offers': special_offers,
             'orders': orders,
             'leaderboard': leaderboard,
             'metrics': metrics,
@@ -528,6 +576,123 @@ def admin_delete_combo(request, combo_id: int):
     combo.delete()
     invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'deleted_id': combo_id})
+
+
+def _serialize_special_offer(offer: SpecialOfferProduct) -> dict:
+    return {
+        'id': offer.id,
+        'title': offer.title,
+        'offer_badge': offer.offer_badge,
+        'description': offer.description,
+        'offer_price': offer.offer_price,
+        'original_price': offer.original_price,
+        'savings': offer.savings,
+        'discount_percent': offer.discount_percent,
+        'image_url': offer.display_image_url,
+        'raw_image_url': offer.image_url,
+        'video_url': offer.video_url,
+        'stock': offer.stock,
+        'is_active': offer.is_active,
+        'sort_order': offer.sort_order,
+    }
+
+
+@require_POST
+@admin_api_required
+def admin_save_special_offer(request):
+    """Create or update a special offer product."""
+    offer_id = (request.POST.get('offer_id') or '').strip()
+    title = (request.POST.get('title') or '').strip()
+    offer_badge = (request.POST.get('offer_badge') or '').strip()
+    description = (request.POST.get('description') or '').strip()
+    image_url = normalize_image_url(request.POST.get('image_url') or '')
+    video_url = (request.POST.get('video_url') or '').strip()
+    uploaded_image = request.FILES.get('image')
+
+    if not title:
+        return JsonResponse({'ok': False, 'error': 'Product title is required.'}, status=400)
+
+    try:
+        offer_price = int(request.POST.get('offer_price') or 0)
+        if offer_price <= 0:
+            raise ValueError
+    except ValueError:
+        return JsonResponse({'ok': False, 'error': 'Offer price must be a positive number.'}, status=400)
+
+    original_price_raw = (request.POST.get('original_price') or '').strip()
+    original_price = None
+    if original_price_raw:
+        try:
+            original_price = int(original_price_raw)
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Original price must be a valid number.'}, status=400)
+
+    stock_raw = (request.POST.get('stock') or '').strip()
+    stock = None
+    if stock_raw:
+        try:
+            stock = max(0, int(stock_raw))
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Stock must be a whole number.'}, status=400)
+
+    try:
+        sort_order = int(request.POST.get('sort_order') or 0)
+    except ValueError:
+        sort_order = 0
+
+    img_error = _validate_uploaded_image(uploaded_image)
+    if img_error:
+        return JsonResponse({'ok': False, 'error': img_error}, status=400)
+
+    is_active = _parse_bool(request.POST.get('is_active'), default=True)
+
+    if offer_id:
+        offer = get_object_or_404(SpecialOfferProduct, pk=offer_id)
+    else:
+        offer = SpecialOfferProduct()
+
+    offer.title = title
+    offer.offer_badge = offer_badge
+    offer.description = description
+    offer.offer_price = offer_price
+    offer.original_price = original_price
+    offer.video_url = video_url
+    offer.stock = stock
+    offer.is_active = is_active
+    offer.sort_order = sort_order
+    if uploaded_image:
+        offer.image = uploaded_image
+        offer.image_url = ''
+    elif image_url:
+        offer.image = None
+        offer.image_url = image_url
+    elif _parse_bool(request.POST.get('clear_image'), default=False):
+        offer.image = None
+        offer.image_url = ''
+    elif 'image_url' in request.POST and not offer.image:
+        offer.image_url = ''
+
+    offer.save()
+    return JsonResponse({'ok': True, 'offer': _serialize_special_offer(offer)})
+
+
+@require_POST
+@admin_api_required
+def admin_toggle_special_offer(request, offer_id: int):
+    """Toggle a special offer product's active visibility."""
+    offer = get_object_or_404(SpecialOfferProduct, pk=offer_id)
+    offer.is_active = not offer.is_active
+    offer.save(update_fields=['is_active'])
+    return JsonResponse({'ok': True, 'offer': _serialize_special_offer(offer)})
+
+
+@require_POST
+@admin_api_required
+def admin_delete_special_offer(request, offer_id: int):
+    """Delete a special offer product."""
+    offer = get_object_or_404(SpecialOfferProduct, pk=offer_id)
+    offer.delete()
+    return JsonResponse({'ok': True, 'deleted_id': offer_id})
 
 
 @require_POST

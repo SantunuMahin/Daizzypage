@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Combos — {{ config.title }}{% endblock %}
+
+{% block content %}
+<section class="glass-2 order-hero-bar">
+  <div class="order-hero-main">
+    <div>
+      <h1 class="section-title" style="margin:0;">Choose Your Combos</h1>
+      <p class="muted" style="margin:4px 0 0; font-size:0.9rem;">
+        {% if config.status == 'active' %}
+          Pick your combos, customize any note, and proceed to order.
+        {% else %}
+          Pick your combos, customize any note, and order anytime.
+        {% endif %}
+      </p>
+    </div>
+    <div class="order-hero-actions">
+      <a href="{% url 'giveaway:event_page' %}" class="btn btn-glass btn-sm">
+        <i data-lucide="arrow-left" width="15" height="15"></i>
+        <span>{% if config.status == 'active' %}Back to Event{% else %}Event Page{% endif %}</span>
+      </a>
+    </div>
+  </div>
+  <nav class="phase-stepper" aria-label="Order steps">
+    <a href="{% url 'giveaway:combo_page' %}" id="phase-tab-combos" class="phase-pill is-active" aria-current="step">
+      <span class="phase-pill-num num">1</span>
+      <span>Choose Combos</span>
+    </a>
+    <span class="phase-divider" aria-hidden="true">›</span>
+    <a href="{% url 'giveaway:order_page' %}" id="phase-tab-order" class="phase-pill">
+      <span class="phase-pill-num num">2</span>
+      <span>Order &amp; Checkout</span>
+      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0</span>
+    </a>
+  </nav>
+</section>
+
+<section id="phase-combos" class="order-phase" data-page-phase="combos" aria-label="Phase 1: Combo products">
+  <div class="combos-grid" id="combos-grid">
+    {% for combo in combos %}
+      <article
+        class="glass-2 combo-card reveal"
+        style="--i:{{ forloop.counter0 }};"
+        data-combo-id="{{ combo.id }}"
+        data-combo-name="{{ combo.name }}"
+        data-combo-price="{{ combo.price }}"
+        data-combo-original="{{ combo.original_price|default_if_none:'' }}"
+        data-combo-stock="{{ combo.stock|default_if_none:'' }}"
+      >
+        <div class="combo-media">
+          <img
+            src="{{ combo.display_image_url }}"
+            alt="{{ combo.name }}"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+          >
+          {% if combo.badge %}
+            <span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>
+          {% endif %}
+          {% if combo.video_info %}
+            {% if combo.video_info.kind == 'external' %}
+              <a
+                href="{{ combo.video_info.watch_url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="combo-video-trigger"
+                aria-label="Watch video for {{ combo.title_parts.main }}"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <span>Watch Video</span>
+              </a>
+            {% else %}
+              <button
+                type="button"
+                class="combo-video-trigger"
+                data-watch-video
+                data-video-kind="{{ combo.video_info.kind }}"
+                data-video-src="{{ combo.video_info.embed_url }}"
+                data-video-watch="{{ combo.video_info.watch_url }}"
+                data-video-title="{{ combo.title_parts.main }}"
+                aria-label="Watch video for {{ combo.title_parts.main }}"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <span>Watch Video</span>
+              </button>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="combo-header-row">
+          <div class="combo-title-group">
+            <h2 class="combo-title">{{ combo.title_parts.main }}</h2>
+            {% if combo.title_parts.sub %}
+              <p class="combo-subtitle">{{ combo.title_parts.sub }}</p>
+            {% endif %}
+          </div>
+          {% if combo.stock != None %}
+            {% if combo.stock == 0 %}
+              <span class="pill-tag pill-danger">Out of stock</span>
+            {% elif combo.stock <= 10 %}
+              <span class="pill-tag pill-warning num">Only {{ combo.stock }} left</span>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        {% if combo.parsed_items %}
+          <div class="combo-inside-box">
+            <div class="combo-inside-header">
+              <span class="combo-inside-label">Includes</span>
+              <span class="combo-inside-count num">{{ combo.parsed_items|length }} items</span>
+            </div>
+            <ul class="combo-items-list">
+              {% for item in combo.parsed_items %}
+                <li class="{% if forloop.counter > 3 %}combo-item-extra{% endif %}">
+                  <span class="combo-item-name">
+                    <span class="combo-item-dot" aria-hidden="true"></span>
+                    <span>{{ item.name }}</span>
+                  </span>
+                  {% if item.qty %}
+                    <span class="combo-item-qty num">{{ item.qty }}</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+            {% if combo.parsed_items|length > 3 %}
+              <button
+                type="button"
+                class="combo-more-btn"
+                data-toggle-items
+                data-extra-count="{{ combo.parsed_items|length|add:'-3' }}"
+                aria-expanded="false"
+              >
+                <span data-toggle-label>More (+{{ combo.parsed_items|length|add:'-3' }})</span>
+                <svg class="combo-more-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="combo-custom-wrap" data-custom-wrap>
+          <button
+            type="button"
+            class="combo-custom-trigger"
+            data-toggle-custom
+            aria-expanded="false"
+          >
+            <span class="combo-custom-trigger-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span data-custom-trigger-label>Customize / Add Note</span>
+            </span>
+            <span class="combo-custom-badge" data-custom-badge style="display:none;">Customized ✓</span>
+          </button>
+
+          <div class="combo-custom-panel" data-custom-panel hidden>
+            <div class="combo-custom-heading">Select what you need or customize:</div>
+            <div class="combo-custom-chips" role="group" aria-label="Customization choices for {{ combo.name }}">
+              {% for chip in combo.customization_chips %}
+                <button
+                  type="button"
+                  class="combo-custom-chip"
+                  data-custom-chip="{{ chip }}"
+                  aria-pressed="false"
+                >{{ chip }}</button>
+              {% endfor %}
+            </div>
+            <textarea
+              class="combo-note-input"
+              data-custom-note
+              rows="2"
+              maxlength="400"
+              aria-label="Customization note for {{ combo.name }}"
+              placeholder="Color, item preference, or custom note..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="combo-footer">
+          <div class="combo-price-row">
+            <span class="combo-price num">৳{{ combo.price }}</span>
+            {% if combo.original_price and combo.original_price > combo.price %}
+              <span class="combo-original num">৳{{ combo.original_price }}</span>
+            {% endif %}
+            {% if combo.savings > 0 %}
+              <span class="pill-tag pill-success num">Save ৳{{ combo.savings }}</span>
+            {% endif %}
+          </div>
+
+          <div class="combo-actions-row">
+            <div class="qty-stepper">
+              <button type="button" class="qty-btn" data-qty-action="dec" aria-label="Decrease quantity of {{ combo.name }}">-</button>
+              <span class="qty-value num" data-qty-display>0</span>
+              <button type="button" class="qty-btn" data-qty-action="inc" aria-label="Increase quantity of {{ combo.name }}" {% if combo.stock == 0 %}disabled{% endif %}>+</button>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              data-select-combo
+              {% if combo.stock == 0 %}disabled{% endif %}
+            >
+              {% if combo.stock == 0 %}Sold Out{% else %}Select Combo{% endif %}
+            </button>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="glass-2" style="padding:36px; text-align:center; grid-column:1 / -1;">
+        <p class="muted" style="margin:0 0 14px;">No combo products are currently published.</p>
+        <a href="{% url 'giveaway:admin_page' %}" class="btn btn-outline">Add Combos in Admin</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div id="phase-continue-bar" class="glass-3 phase-continue-bar" aria-live="polite">
+  <div class="mobile-checkout-info">
+    <div id="mobile-bar-count" class="num mobile-bar-count">0 combos selected</div>
+    <div id="mobile-bar-total" class="num mobile-bar-total">৳0</div>
+  </div>
+  <a href="{% url 'giveaway:order_page' %}" id="proceed-to-order-btn" class="btn btn-accent">
+    <span>Continue to Order</span>
+    <i data-lucide="arrow-right" width="16" height="16"></i>
+  </a>
+</div>
+
+<div id="delivery-notice-modal" class="modal-backdrop delivery-notice-backdrop" role="dialog" aria-modal="true" aria-labelledby="delivery-notice-title" lang="bn">
+  <div class="glass-3 modal-card delivery-notice-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="pill-tag pill-lavender">
+        <i data-lucide="info" width="14" height="14"></i>
+        <span>গুরুত্বপূর্ণ নির্দেশনা</span>
+      </span>
+      <button type="button" id="close-delivery-notice" class="icon-btn" style="width:36px;height:36px;" aria-label="Close notice">
+        <i data-lucide="x" width="16" height="16"></i>
+      </button>
+    </div>
+
+    <div class="delivery-notice-icon" aria-hidden="true">
+      <i data-lucide="truck" width="26" height="26"></i>
+    </div>
+
+    <h3 id="delivery-notice-title" class="section-title" style="font-size:1.35rem; margin-bottom:10px;">
+      অর্ডার কনফার্ম করতে ডেলিভারি চার্জ বাধ্যতামূলক
+    </h3>
+
+    <p class="muted" style="margin:0 0 16px; font-size:0.95rem; line-height:1.6;">
+      আপনার অর্ডারটি নিশ্চিত করতে ডেলিভারি চার্জ (<strong>ফেনীর ভেতরে ৳৬০</strong> / <strong>ফেনীর বাইরে ৳১২০</strong>) — {{ config.advance_receiver_phone }} নাম্বারে bKash / Nagad এ অ্যাডভান্স করে অর্ডার সম্পন্ন করুন।
+    </p>
+
+    <div class="pill-tag num" id="delivery-notice-timer" style="margin-bottom:4px;">
+      ১৫ সেকেন্ড পর আপনা-আপনি বন্ধ হবে (15s)
+    </div>
+
+    <div class="delivery-notice-track" aria-hidden="true">
+      <div class="delivery-notice-bar"></div>
+    </div>
+  </div>
+</div>
+
+<div id="combo-video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+  <div class="glass-3 modal-card video-modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <h3 id="video-modal-title" class="card-title" style="margin:0; font-size:1.05rem;">Combo Video</h3>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <a id="video-modal-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Open Link</a>
+        <button type="button" id="close-video-modal" class="icon-btn" style="width:34px;height:34px;" aria-label="Close video">
+          <i data-lucide="x" width="16" height="16"></i>
+        </button>
+      </div>
+    </div>
+    <div id="combo-video-stage" class="video-modal-stage"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script defer src="{% static 'js/order.js' %}?v=28"></script>
+{% endblock %}

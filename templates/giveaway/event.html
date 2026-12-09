@@ -84,7 +84,7 @@
     </div>
 
     <div class="hero-cta-row">
-      <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">
+      <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">
         <i data-lucide="gift" width="17" height="17"></i>
         <span>{% if config.status == 'active' %}Order Combos &amp; Enter{% else %}Order Combos{% endif %}</span>
       </a>
@@ -284,7 +284,7 @@
           <span class="pill-tag">2nd Place Open</span>
           <div class="podium-name" style="font-size:1.05rem;">Claim #2 Spot</div>
           <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to take the 2nd prize seat.</p>
-          <a href="{% url 'giveaway:order_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
         </article>
       </div>
     {% endif %}
@@ -294,7 +294,7 @@
           <span class="pill-tag">3rd Place Open</span>
           <div class="podium-name" style="font-size:1.05rem;">Claim #3 Spot</div>
           <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to enter the Top 3 podium.</p>
-          <a href="{% url 'giveaway:order_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
         </article>
       </div>
     {% endif %}
@@ -358,7 +358,7 @@
       {% empty %}
         <div class="glass-1" style="padding:32px; text-align:center;">
           <p style="margin:0 0 14px; font-weight:500;">No qualifying orders yet. Place the first order to claim #1.</p>
-          <a href="{% url 'giveaway:order_page' %}" class="btn btn-accent">Order Combos</a>
+          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">Order Combos</a>
         </div>
       {% endfor %}
     </div>
@@ -368,5 +368,5 @@
 
 {% block extra_scripts %}
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script defer src="{% static 'js/event.js' %}?v=27"></script>
+<script defer src="{% static 'js/event.js' %}?v=28"></script>
 {% endblock %}

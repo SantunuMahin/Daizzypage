@@ -9,7 +9,9 @@ app_name = 'giveaway'
 urlpatterns = [
     # Pages
     path('', views.event_page, name='event_page'),
+    path('combo/', views.combo_page, name='combo_page'),
     path('order/', views.order_page, name='order_page'),
+    path('special-offers/', views.special_offers_page, name='special_offers_page'),
     path('admin/', views.admin_page, name='admin_page'),
 
     # PWA manifest & service worker
@@ -26,6 +28,9 @@ urlpatterns = [
     path('admin/api/combos/', views.admin_save_combo, name='admin_save_combo'),
     path('admin/api/combos/<int:combo_id>/toggle/', views.admin_toggle_combo, name='admin_toggle_combo'),
     path('admin/api/combos/<int:combo_id>/delete/', views.admin_delete_combo, name='admin_delete_combo'),
+    path('admin/api/special-offers/', views.admin_save_special_offer, name='admin_save_special_offer'),
+    path('admin/api/special-offers/<int:offer_id>/toggle/', views.admin_toggle_special_offer, name='admin_toggle_special_offer'),
+    path('admin/api/special-offers/<int:offer_id>/delete/', views.admin_delete_special_offer, name='admin_delete_special_offer'),
     path('admin/api/orders/manual/', views.admin_manual_order, name='admin_manual_order'),
     path('admin/api/orders/<int:order_id>/status/', views.admin_order_status, name='admin_order_status'),
     path('admin/api/event/', views.admin_update_event, name='admin_update_event'),

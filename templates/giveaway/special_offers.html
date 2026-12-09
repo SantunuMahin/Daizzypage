@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Special Offer Products — {{ config.title }}{% endblock %}
+
+{% block content %}
+<section class="glass-2 order-hero-bar">
+  <div class="order-hero-main">
+    <div>
+      <h1 class="section-title" style="margin:0;">Special Offer Products</h1>
+      <p class="muted" style="margin:4px 0 0; font-size:0.9rem;">
+        Handpicked single products at limited-time special offer prices.
+      </p>
+    </div>
+    <div class="order-hero-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'giveaway:combo_page' %}" class="btn btn-primary btn-sm">
+        <i data-lucide="gift" width="15" height="15"></i>
+        <span>Browse Combos</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section aria-label="Special offer products">
+  <div class="combos-grid" id="special-offers-grid">
+    {% for offer in offers %}
+      <article class="glass-2 combo-card reveal" style="--i:{{ forloop.counter0 }};">
+        <div class="combo-media">
+          <img
+            src="{{ offer.display_image_url }}"
+            alt="{{ offer.title }}"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+          >
+          {% if offer.offer_badge %}
+            <span class="pill-tag pill-lavender combo-badge-pos">{{ offer.offer_badge }}</span>
+          {% elif offer.discount_percent > 0 %}
+            <span class="pill-tag pill-success combo-badge-pos num">{{ offer.discount_percent }}% OFF</span>
+          {% endif %}
+          {% if offer.video_info %}
+            {% if offer.video_info.kind == 'external' %}
+              <a
+                href="{{ offer.video_info.watch_url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="combo-video-trigger"
+                aria-label="Watch video for {{ offer.title }}"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <span>Watch Video</span>
+              </a>
+            {% else %}
+              <button
+                type="button"
+                class="combo-video-trigger"
+                data-watch-video
+                data-video-kind="{{ offer.video_info.kind }}"
+                data-video-src="{{ offer.video_info.embed_url }}"
+                data-video-watch="{{ offer.video_info.watch_url }}"
+                data-video-title="{{ offer.title }}"
+                aria-label="Watch video for {{ offer.title }}"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <span>Watch Video</span>
+              </button>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="combo-header-row">
+          <div class="combo-title-group">
+            <h2 class="combo-title">{{ offer.title }}</h2>
+          </div>
+          {% if offer.stock != None %}
+            {% if offer.stock == 0 %}
+              <span class="pill-tag pill-danger">Out of stock</span>
+            {% elif offer.stock <= 10 %}
+              <span class="pill-tag pill-warning num">Only {{ offer.stock }} left</span>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        {% if offer.description %}
+          <p class="muted" style="margin:0; font-size:0.88rem; line-height:1.5;">{{ offer.description }}</p>
+        {% endif %}
+
+        <div class="combo-footer">
+          <div class="combo-price-row">
+            <span class="combo-price num">৳{{ offer.offer_price }}</span>
+            {% if offer.original_price and offer.original_price > offer.offer_price %}
+              <span class="combo-original num">৳{{ offer.original_price }}</span>
+            {% endif %}
+            {% if offer.savings > 0 %}
+              <span class="pill-tag pill-success num">Save ৳{{ offer.savings }}</span>
+            {% endif %}
+          </div>
+
+          <a
+            href="https://api.whatsapp.com/send?phone={{ daizzy_whatsapp_digits }}&text={{ 'Assalamu Alaikum Daizzy.online! I want to order the special offer product: '|urlencode }}{{ offer.title|urlencode }}{{ ' (৳'|urlencode }}{{ offer.offer_price }}{{ ')'|urlencode }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-accent btn-sm"
+            style="width:100%; justify-content:center;"
+          >
+            <svg width="15" height="15" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+              <path d="M16.01 3.2C8.94 3.2 3.2 8.94 3.2 16c0 2.26.59 4.46 1.71 6.4L3 29l6.78-1.78A12.75 12.75 0 0 0 16 28.8c7.06 0 12.8-5.74 12.8-12.8S23.07 3.2 16.01 3.2Zm0 23.36c-1.94 0-3.83-.52-5.48-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.52 10.52 0 0 1-1.62-5.56c0-5.82 4.74-10.56 10.56-10.56 5.83 0 10.56 4.74 10.56 10.56 0 5.82-4.73 10.56-10.43 10.56Zm5.8-7.91c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.55-1.58-.94-.84-1.58-1.88-1.76-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.72-.98-2.36-.25-.61-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.83.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
+            </svg>
+            <span>Order on WhatsApp</span>
+          </a>
+        </div>
+      </article>
+    {% empty %}
+      <div class="glass-2" style="padding:40px; text-align:center; grid-column:1 / -1;">
+        <p class="muted" style="margin:0 0 14px;">No special offer products are currently posted.</p>
+        <a href="{% url 'giveaway:combo_page' %}" class="btn btn-primary">Explore Combos</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div id="combo-video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+  <div class="glass-3 modal-card video-modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <h3 id="video-modal-title" class="card-title" style="margin:0; font-size:1.05rem;">Product Video</h3>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <a id="video-modal-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">Open Link</a>
+        <button type="button" id="close-video-modal" class="icon-btn" style="width:34px;height:34px;" aria-label="Close video">
+          <i data-lucide="x" width="16" height="16"></i>
+        </button>
+      </div>
+    </div>
+    <div id="combo-video-stage" class="video-modal-stage"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script defer src="{% static 'js/order.js' %}?v=28"></script>
+{% endblock %}

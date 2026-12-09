@@ -20,7 +20,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'images/icon-192.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=27">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=28">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -44,10 +44,20 @@
           <i data-lucide="trophy" width="16" height="16"></i>
           <span>Event &amp; Rank</span>
         </a>
+        <a href="{% url 'giveaway:combo_page' %}"
+          class="nav-pill-link {% if active_nav == 'combo' %}is-active{% endif %}">
+          <i data-lucide="gift" width="16" height="16"></i>
+          <span>Combos</span>
+        </a>
+        <a href="{% url 'giveaway:special_offers_page' %}"
+          class="nav-pill-link {% if active_nav == 'offers' %}is-active{% endif %}">
+          <i data-lucide="sparkles" width="16" height="16"></i>
+          <span>Special Offers</span>
+        </a>
         <a href="{% url 'giveaway:order_page' %}"
           class="nav-pill-link {% if active_nav == 'order' %}is-active{% endif %}">
-          <i data-lucide="gift" width="16" height="16"></i>
-          <span>Order Combos</span>
+          <i data-lucide="shopping-bag" width="16" height="16"></i>
+          <span>Order</span>
         </a>
         <a href="{% url 'giveaway:admin_page' %}"
           class="nav-pill-link {% if active_nav == 'admin' %}is-active{% endif %}">
@@ -67,7 +77,7 @@
           <span data-theme-icon="moon"><i data-lucide="moon" width="18" height="18"></i></span>
           <span data-theme-icon="sun" style="display:none;"><i data-lucide="sun" width="18" height="18"></i></span>
         </button>
-        <a href="{% url 'giveaway:order_page' %}" class="btn btn-primary btn-sm nav-order-cta">
+        <a href="{% url 'giveaway:combo_page' %}" class="btn btn-primary btn-sm nav-order-cta">
           <span>Order Now</span>
         </a>
       </div>
@@ -86,15 +96,43 @@
             <div class="brand-mark" style="margin-bottom:10px;">
               {% include 'partials/daizzy_logo.html' with logo_id='footer' %}
             </div>
-            <p class="muted" style="margin:0; font-size:0.875rem;">
+            <p class="muted" style="margin:0 0 12px; font-size:0.875rem;">
               Curated gift combos, artisan crafts, and 5-star handpicked essentials — making every moment special.
             </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <a
+                href="https://www.facebook.com/daizzy.online"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-glass btn-sm"
+                aria-label="Daizzy.online on Facebook"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M22 12.07C22 6.48 17.52 2 12 2S2 6.48 2 12.07c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9v-2.89h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.77l-.44 2.89h-2.33v6.99C18.34 21.2 22 17.06 22 12.07Z"/>
+                </svg>
+                <span>Facebook</span>
+              </a>
+              <a
+                href="https://www.youtube.com/@daizzydotonline"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-glass btn-sm"
+                aria-label="Daizzy.online on YouTube"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.81ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z"/>
+                </svg>
+                <span>YouTube</span>
+              </a>
+            </div>
           </div>
           <div>
             <div style="font-weight:600; margin-bottom:8px;">Navigation</div>
             <div style="display:flex; flex-direction:column; gap:6px; font-size:0.875rem;">
               <a href="{% url 'giveaway:event_page' %}">Event &amp; Live Leaderboard</a>
-              <a href="{% url 'giveaway:order_page' %}">Curated Combos &amp; Order</a>
+              <a href="{% url 'giveaway:combo_page' %}">Curated Combos</a>
+              <a href="{% url 'giveaway:special_offers_page' %}">Special Offer Products</a>
+              <a href="{% url 'giveaway:order_page' %}">Order &amp; Checkout</a>
               <a href="{% url 'giveaway:admin_page' %}">Admin Portal</a>
             </div>
           </div>
@@ -120,9 +158,17 @@
       <i data-lucide="trophy" width="18" height="18"></i>
       <span>Event</span>
     </a>
-    <a href="{% url 'giveaway:order_page' %}" class="mobile-tab {% if active_nav == 'order' %}is-active{% endif %}">
+    <a href="{% url 'giveaway:combo_page' %}" class="mobile-tab {% if active_nav == 'combo' %}is-active{% endif %}">
       <i data-lucide="gift" width="18" height="18"></i>
       <span>Combos</span>
+    </a>
+    <a href="{% url 'giveaway:special_offers_page' %}" class="mobile-tab {% if active_nav == 'offers' %}is-active{% endif %}">
+      <i data-lucide="sparkles" width="18" height="18"></i>
+      <span>Offers</span>
+    </a>
+    <a href="{% url 'giveaway:order_page' %}" class="mobile-tab {% if active_nav == 'order' %}is-active{% endif %}">
+      <i data-lucide="shopping-bag" width="18" height="18"></i>
+      <span>Order</span>
     </a>
     <a href="{% url 'giveaway:admin_page' %}" class="mobile-tab {% if active_nav == 'admin' %}is-active{% endif %}">
       <i data-lucide="shield-check" width="18" height="18"></i>
@@ -206,7 +252,7 @@
   </div>
 
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script defer src="{% static 'js/core.js' %}?v=27"></script></script></script></script></script></script></script>
+  <script defer src="{% static 'js/core.js' %}?v=28"></script></script></script></script></script></script></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 

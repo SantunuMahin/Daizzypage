@@ -317,6 +317,110 @@
     });
   }
 
+  function initSpecialOfferManagement() {
+    const form = document.getElementById('offer-form');
+    const resetBtn = document.getElementById('offer-reset-btn');
+    const heading = document.getElementById('offer-form-heading');
+    const submitLabel = document.getElementById('offer-submit-label');
+    const showOfferPreview = bindImagePreview(
+      'offer-image-file',
+      'offer-image-url',
+      'offer-image-preview-wrap',
+      'offer-image-preview',
+      'offer-image-preview-status'
+    );
+
+    function resetOfferForm() {
+      if (!form) return;
+      form.reset();
+      document.getElementById('offer-id').value = '';
+      heading.textContent = 'Add Special Offer Product';
+      submitLabel.textContent = 'Save Special Offer';
+      resetBtn.style.display = 'none';
+      showOfferPreview('', '');
+    }
+
+    resetBtn?.addEventListener('click', resetOfferForm);
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      formData.set('is_active', document.getElementById('offer-active').checked ? '1' : '0');
+
+      try {
+        const res = await fetch('/admin/api/special-offers/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not save special offer.');
+        window.Daizzy.showToast('Special offer saved!', 'success');
+        setTimeout(() => window.location.reload(), 400);
+      } catch (err) {
+        window.Daizzy.showToast(err.message, 'error');
+      }
+    });
+
+    document.querySelectorAll('[data-edit-offer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('offer-id').value = btn.dataset.editOffer;
+        document.getElementById('offer-title').value = btn.dataset.title || '';
+        document.getElementById('offer-badge').value = btn.dataset.badge || '';
+        document.getElementById('offer-description').value = btn.dataset.description || '';
+        document.getElementById('offer-price').value = btn.dataset.price || '';
+        document.getElementById('offer-original').value = btn.dataset.original || '';
+        document.getElementById('offer-stock').value = btn.dataset.stock || '';
+        document.getElementById('offer-sort').value = btn.dataset.sort || '0';
+        document.getElementById('offer-image-url').value = btn.dataset.imageUrl || '';
+        document.getElementById('offer-video-url').value = btn.dataset.videoUrl || '';
+        document.getElementById('offer-active').checked = btn.dataset.active === '1';
+        heading.textContent = `Editing: ${btn.dataset.title}`;
+        submitLabel.textContent = 'Update Special Offer';
+        resetBtn.style.display = 'inline-flex';
+        showOfferPreview(btn.dataset.imageUrl || '', 'Current special offer image');
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-offer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.toggleOffer;
+        try {
+          const res = await fetch(`/admin/api/special-offers/${id}/toggle/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Toggle failed.');
+          window.Daizzy.showToast('Special offer visibility updated', 'success');
+          setTimeout(() => window.location.reload(), 350);
+        } catch (err) {
+          window.Daizzy.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-delete-offer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteOffer;
+        if (!window.confirm('Delete this special offer product?')) return;
+        try {
+          const res = await fetch(`/admin/api/special-offers/${id}/delete/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Delete failed.');
+          window.Daizzy.showToast('Special offer deleted', 'success');
+          setTimeout(() => window.location.reload(), 350);
+        } catch (err) {
+          window.Daizzy.showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
   function initEventForm() {
     const form = document.getElementById('event-form');
     bindImagePreview(
@@ -403,6 +507,7 @@
     initManualOrderForm();
     initOrderActions();
     initComboManagement();
+    initSpecialOfferManagement();
     initVisitorFilters();
     initEventForm();
   });

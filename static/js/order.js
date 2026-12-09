@@ -1,6 +1,19 @@
-/* Combo Selection & Order Checkout Interactions */
+/* Combo Selection (/combo/), Order Checkout (/order/), and Video Modal (/special-offers/) */
 (function () {
+  const CART_STORAGE_KEY = 'daizzy_combo_cart_v1';
+  const DRAFT_STORAGE_KEY = 'daizzy_order_draft_v1';
+
+  const comboCatalog = new Map();
   const selections = new Map();
+  const notesMap = new Map();
+
+  const DELIVERY_CHARGES = {
+    inside_feni: 60,
+    outside_feni: 120,
+  };
+  let selectedDeliveryZone = '';
+  let deliveryZoneManuallySet = false;
+  let lastTotalQty = 0;
 
   function escapeHtml(text) {
     const div = document.createElement('div');
@@ -12,24 +25,10 @@
     return document.querySelector(`.combo-card[data-combo-id="${comboId}"]`);
   }
 
-  function scrollToCheckout(focusInput = true) {
-    const panel = document.getElementById('checkout-panel');
-    if (panel) {
-      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    if (focusInput) {
-      setTimeout(() => {
-        document.getElementById('customer_name')?.focus({ preventScroll: true });
-      }, 320);
-    }
-  }
-
-  function getComboCustomNote(card) {
-    if (!card) return '';
-    const selected = Array.from(card.querySelectorAll('[data-custom-chip].is-active'))
-      .map((btn) => (btn.dataset.customChip || '').trim())
-      .filter(Boolean);
-    const typed = (card.querySelector('[data-custom-note]')?.value || '').trim();
+  function formatCustomNote(noteObj) {
+    if (!noteObj) return '';
+    const selected = Array.isArray(noteObj.chips) ? noteObj.chips.filter(Boolean) : [];
+    const typed = (noteObj.text || '').trim();
     if (selected.length && typed) {
       return `Selected: ${selected.join(', ')} | Note: ${typed}`.slice(0, 500);
     }
@@ -39,16 +38,151 @@
     return typed.slice(0, 500);
   }
 
+  function getComboCustomNote(comboId) {
+    const card = getCardById(comboId);
+    if (card) {
+      const chips = Array.from(card.querySelectorAll('[data-custom-chip].is-active'))
+        .map((btn) => (btn.dataset.customChip || '').trim())
+        .filter(Boolean);
+      const text = (card.querySelector('[data-custom-note]')?.value || '').trim();
+      notesMap.set(Number(comboId), { chips, text });
+      return formatCustomNote({ chips, text });
+    }
+    return formatCustomNote(notesMap.get(Number(comboId)));
+  }
+
   function syncCardCustomBadge(card) {
     if (!card) return;
-    const note = getComboCustomNote(card);
+    const note = getComboCustomNote(card.dataset.comboId);
     const badge = card.querySelector('[data-custom-badge]');
     const trigger = card.querySelector('[data-toggle-custom]');
     if (badge) badge.style.display = note ? 'inline-flex' : 'none';
     if (trigger) trigger.classList.toggle('has-note', Boolean(note));
   }
 
+  function saveCart() {
+    try {
+      const selObj = {};
+      selections.forEach((qty, id) => {
+        if (qty > 0) selObj[String(id)] = qty;
+      });
+      const notesObj = {};
+      notesMap.forEach((val, id) => {
+        if (val && ((val.chips && val.chips.length) || (val.text && val.text.trim()))) {
+          notesObj[String(id)] = {
+            chips: Array.isArray(val.chips) ? val.chips : [],
+            text: (val.text || '').trim(),
+          };
+        }
+      });
+      localStorage.setItem(
+        CART_STORAGE_KEY,
+        JSON.stringify({
+          selections: selObj,
+          notes: notesObj,
+          deliveryZone: selectedDeliveryZone || '',
+          deliveryZoneManual: deliveryZoneManuallySet,
+        })
+      );
+    } catch (_) {
+      // Ignore storage errors in restricted private browsers
+    }
+  }
+
+  function clearStoredCart() {
+    selections.clear();
+    notesMap.clear();
+    try {
+      localStorage.removeItem(CART_STORAGE_KEY);
+    } catch (_) {
+      // Ignore
+    }
+  }
+
+  function loadCatalogAndCart() {
+    // 1. Populate catalog from combo cards (/combo/)
+    document.querySelectorAll('.combo-card[data-combo-id]').forEach((card) => {
+      const id = Number(card.dataset.comboId);
+      comboCatalog.set(id, {
+        id,
+        name: card.dataset.comboName || '',
+        price: Number(card.dataset.comboPrice || 0),
+        original_price: card.dataset.comboOriginal ? Number(card.dataset.comboOriginal) : null,
+        stock: card.dataset.comboStock !== '' ? Number(card.dataset.comboStock) : null,
+      });
+    });
+
+    // 2. Populate catalog from #combos-data JSON (/order/)
+    const jsonEl = document.getElementById('combos-data');
+    if (jsonEl && jsonEl.textContent) {
+      try {
+        const parsed = JSON.parse(jsonEl.textContent);
+        Object.values(parsed).forEach((item) => {
+          const id = Number(item.id);
+          comboCatalog.set(id, {
+            id,
+            name: item.name || '',
+            price: Number(item.price || 0),
+            original_price: item.original_price != null ? Number(item.original_price) : null,
+            stock: item.stock != null ? Number(item.stock) : null,
+          });
+        });
+      } catch (_) {
+        // Ignore malformed JSON
+      }
+    }
+
+    // 3. Restore cart state from localStorage
+    try {
+      const raw = localStorage.getItem(CART_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && saved.selections) {
+        Object.entries(saved.selections).forEach(([idStr, qtyRaw]) => {
+          const id = Number(idStr);
+          const qty = Math.max(0, Number(qtyRaw) || 0);
+          const meta = comboCatalog.get(id);
+          if (meta && qty > 0) {
+            const capped = meta.stock !== null ? Math.min(qty, meta.stock) : qty;
+            if (capped > 0) selections.set(id, capped);
+          }
+        });
+      }
+      if (saved && saved.notes) {
+        Object.entries(saved.notes).forEach(([idStr, noteObj]) => {
+          const id = Number(idStr);
+          if (!comboCatalog.has(id) || !noteObj) return;
+          const chips = Array.isArray(noteObj.chips) ? noteObj.chips : [];
+          const text = typeof noteObj.text === 'string' ? noteObj.text : '';
+          notesMap.set(id, { chips, text });
+
+          const card = getCardById(id);
+          if (card) {
+            card.querySelectorAll('[data-custom-chip]').forEach((chipBtn) => {
+              const active = chips.includes((chipBtn.dataset.customChip || '').trim());
+              chipBtn.classList.toggle('is-active', active);
+              chipBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            const textarea = card.querySelector('[data-custom-note]');
+            if (textarea && text) {
+              textarea.value = text;
+              textarea.style.height = `${Math.max(60, textarea.scrollHeight)}px`;
+            }
+            syncCardCustomBadge(card);
+          }
+        });
+      }
+      if (saved && saved.deliveryZone && DELIVERY_CHARGES[saved.deliveryZone]) {
+        selectedDeliveryZone = saved.deliveryZone;
+        deliveryZoneManuallySet = Boolean(saved.deliveryZoneManual);
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
   function resetAllCustomNotes() {
+    notesMap.clear();
     document.querySelectorAll('.combo-card').forEach((card) => {
       card.querySelectorAll('[data-custom-chip].is-active').forEach((chip) => {
         chip.classList.remove('is-active');
@@ -63,20 +197,9 @@
     });
   }
 
-  const DELIVERY_CHARGES = {
-    inside_feni: 60,
-    outside_feni: 120,
-  };
-  let selectedDeliveryZone = '';
-  let deliveryZoneManuallySet = false;
-
   function syncFloatingMobileState() {
-    const mobileBar = document.getElementById('mobile-checkout-bar');
-    const barVisible = Boolean(
-      mobileBar &&
-        mobileBar.classList.contains('is-visible') &&
-        !mobileBar.classList.contains('is-at-checkout')
-    );
+    const continueBar = document.getElementById('phase-continue-bar');
+    const barVisible = Boolean(continueBar && continueBar.classList.contains('is-visible'));
     document.body.classList.toggle('has-mobile-checkout', barVisible);
   }
 
@@ -92,21 +215,23 @@
     const advChargePill = document.getElementById('advance-charge-pill');
     const checkoutWaLink = document.getElementById('checkout-whatsapp-link');
     const submitLabel = document.getElementById('place-order-label');
-    const mobileBar = document.getElementById('mobile-checkout-bar');
+    const continueBar = document.getElementById('phase-continue-bar');
+    const phaseTabCount = document.getElementById('phase-tab-count');
     const mobileCount = document.getElementById('mobile-bar-count');
     const mobileTotal = document.getElementById('mobile-bar-total');
+    const emptyState = document.getElementById('order-empty-state');
+    const checkoutPanel = document.getElementById('checkout-panel');
+    const backRow = document.querySelector('.phase-back-row');
+
     let total = 0;
     let totalSavings = 0;
     let totalQty = 0;
     const rows = [];
 
-    document.querySelectorAll('.combo-card').forEach((card) => {
+    // Sync combo cards on /combo/
+    document.querySelectorAll('.combo-card[data-combo-id]').forEach((card) => {
       const id = Number(card.dataset.comboId);
-      const name = card.dataset.comboName;
-      const price = Number(card.dataset.comboPrice);
-      const origRaw = Number(card.dataset.comboOriginal || 0);
       const qty = selections.get(id) || 0;
-
       const qtyDisplay = card.querySelector('[data-qty-display]');
       if (qtyDisplay) qtyDisplay.textContent = String(qty);
       card.classList.toggle('is-selected', qty > 0);
@@ -116,38 +241,50 @@
         selectBtn.classList.toggle('btn-accent', qty > 0);
         selectBtn.classList.toggle('btn-primary', qty === 0);
       }
-
-      if (qty > 0) {
-        totalQty += qty;
-        const lineTotal = price * qty;
-        total += lineTotal;
-        if (origRaw > price) {
-          totalSavings += (origRaw - price) * qty;
-        }
-        const customNote = getComboCustomNote(card);
-        const noteHtml = customNote
-          ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
-          : '';
-        rows.push(
-          `<div class="summary-item-row" data-summary-id="${id}">
-            <div class="summary-item-info">
-              <div class="summary-item-name">${escapeHtml(name)}</div>
-              <div class="summary-item-unit num">৳${price.toLocaleString()} each</div>
-              ${noteHtml}
-            </div>
-            <div class="summary-item-controls">
-              <div class="summary-mini-stepper">
-                <button type="button" class="summary-step-btn" data-summary-dec="${id}" aria-label="Decrease ${escapeHtml(name)}">−</button>
-                <span class="num" style="min-width:18px; text-align:center; font-weight:700; font-size:0.8rem;">${qty}</span>
-                <button type="button" class="summary-step-btn" data-summary-inc="${id}" aria-label="Increase ${escapeHtml(name)}">+</button>
-              </div>
-              <span class="num summary-line-total">৳${lineTotal.toLocaleString()}</span>
-              <button type="button" class="summary-remove-btn" data-summary-remove="${id}" aria-label="Remove ${escapeHtml(name)}">×</button>
-            </div>
-          </div>`
-        );
-      }
     });
+
+    // Build summary rows from selections + comboCatalog (works on both /combo/ and /order/)
+    selections.forEach((qty, id) => {
+      if (qty <= 0) return;
+      const meta = comboCatalog.get(id);
+      if (!meta) return;
+      totalQty += qty;
+      const lineTotal = meta.price * qty;
+      total += lineTotal;
+      if (meta.original_price && meta.original_price > meta.price) {
+        totalSavings += (meta.original_price - meta.price) * qty;
+      }
+      const customNote = getComboCustomNote(id);
+      const noteHtml = customNote
+        ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
+        : '';
+      rows.push(
+        `<div class="summary-item-row" data-summary-id="${id}">
+          <div class="summary-item-info">
+            <div class="summary-item-name">${escapeHtml(meta.name)}</div>
+            <div class="summary-item-unit num">৳${meta.price.toLocaleString()} each</div>
+            ${noteHtml}
+          </div>
+          <div class="summary-item-controls">
+            <div class="summary-mini-stepper">
+              <button type="button" class="summary-step-btn" data-summary-dec="${id}" aria-label="Decrease ${escapeHtml(meta.name)}">−</button>
+              <span class="num" style="min-width:18px; text-align:center; font-weight:700; font-size:0.8rem;">${qty}</span>
+              <button type="button" class="summary-step-btn" data-summary-inc="${id}" aria-label="Increase ${escapeHtml(meta.name)}">+</button>
+            </div>
+            <span class="num summary-line-total">৳${lineTotal.toLocaleString()}</span>
+            <button type="button" class="summary-remove-btn" data-summary-remove="${id}" aria-label="Remove ${escapeHtml(meta.name)}">×</button>
+          </div>
+        </div>`
+      );
+    });
+
+    lastTotalQty = totalQty;
+
+    if (emptyState && checkoutPanel) {
+      emptyState.style.display = totalQty === 0 ? 'block' : 'none';
+      checkoutPanel.style.display = totalQty === 0 ? 'none' : '';
+      if (backRow) backRow.style.display = totalQty === 0 ? 'none' : 'flex';
+    }
 
     if (listEl) {
       listEl.innerHTML = rows.length
@@ -157,6 +294,10 @@
     if (countPill) {
       countPill.textContent = `${totalQty} selected`;
     }
+    if (phaseTabCount) {
+      phaseTabCount.textContent = String(totalQty);
+      phaseTabCount.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+    }
     if (clearBtn) {
       clearBtn.style.display = totalQty > 0 ? 'inline-flex' : 'none';
     }
@@ -164,6 +305,7 @@
       savingsRow.style.display = totalSavings > 0 ? 'flex' : 'none';
       savingsEl.textContent = `Save ৳${totalSavings.toLocaleString()}`;
     }
+
     const deliveryCharge = selectedDeliveryZone ? (DELIVERY_CHARGES[selectedDeliveryZone] || 0) : 0;
     const grandTotal = totalQty > 0 ? total + deliveryCharge : 0;
 
@@ -198,8 +340,8 @@
           ? `Place Order • ৳${grandTotal.toLocaleString()}`
           : 'Place Order';
     }
-    if (mobileBar) {
-      mobileBar.classList.toggle('is-visible', totalQty > 0);
+    if (continueBar) {
+      continueBar.classList.toggle('is-visible', totalQty > 0);
       if (mobileCount) {
         mobileCount.textContent =
           totalSavings > 0
@@ -213,12 +355,14 @@
       }
     }
     syncFloatingMobileState();
+    saveCart();
   }
 
-  function adjustCombo(card, delta) {
-    const id = Number(card.dataset.comboId);
-    const stockRaw = card.dataset.comboStock;
-    const stock = stockRaw !== '' ? Number(stockRaw) : null;
+  function adjustComboById(comboId, delta) {
+    const id = Number(comboId);
+    const meta = comboCatalog.get(id);
+    if (!meta) return;
+    const stock = meta.stock;
     const current = selections.get(id) || 0;
     let next = Math.max(0, current + delta);
     if (stock !== null && next > stock) {
@@ -234,6 +378,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    loadCatalogAndCart();
+
     document.querySelectorAll('.combo-card').forEach((card) => {
       const decBtn = card.querySelector('[data-qty-action="dec"]');
       const incBtn = card.querySelector('[data-qty-action="inc"]');
@@ -287,19 +433,33 @@
         updateSummary();
       });
 
-      if (decBtn) decBtn.addEventListener('click', () => adjustCombo(card, -1));
-      if (incBtn) incBtn.addEventListener('click', () => adjustCombo(card, 1));
+      if (decBtn) decBtn.addEventListener('click', () => adjustComboById(card.dataset.comboId, -1));
+      if (incBtn) incBtn.addEventListener('click', () => adjustComboById(card.dataset.comboId, 1));
       if (selectBtn) {
         selectBtn.addEventListener('click', () => {
           const id = Number(card.dataset.comboId);
           if ((selections.get(id) || 0) === 0) {
-            adjustCombo(card, 1);
+            adjustComboById(id, 1);
             if (window.Daizzy) window.Daizzy.showToast('Combo added to your order', 'success');
           } else {
-            scrollToCheckout(true);
+            saveCart();
+            window.location.href = '/order/';
           }
         });
       }
+    });
+
+    // Guard clicking Phase 2 link with empty cart on /combo/
+    document.getElementById('phase-tab-order')?.addEventListener('click', (e) => {
+      if (document.getElementById('phase-combos') && lastTotalQty === 0) {
+        e.preventDefault();
+        if (window.Daizzy) window.Daizzy.showToast('Please select at least one combo first.', 'error');
+      } else {
+        saveCart();
+      }
+    });
+    document.getElementById('proceed-to-order-btn')?.addEventListener('click', () => {
+      saveCart();
     });
 
     document.getElementById('selected-items-list')?.addEventListener('click', (e) => {
@@ -307,11 +467,9 @@
       const incBtn = e.target.closest('[data-summary-inc]');
       const remBtn = e.target.closest('[data-summary-remove]');
       if (decBtn) {
-        const card = getCardById(decBtn.dataset.summaryDec);
-        if (card) adjustCombo(card, -1);
+        adjustComboById(decBtn.dataset.summaryDec, -1);
       } else if (incBtn) {
-        const card = getCardById(incBtn.dataset.summaryInc);
-        if (card) adjustCombo(card, 1);
+        adjustComboById(incBtn.dataset.summaryInc, 1);
       } else if (remBtn) {
         const id = Number(remBtn.dataset.summaryRemove);
         selections.delete(id);
@@ -320,30 +478,10 @@
     });
 
     document.getElementById('clear-cart-btn')?.addEventListener('click', () => {
-      selections.clear();
+      clearStoredCart();
       resetAllCustomNotes();
       updateSummary();
     });
-
-    document.getElementById('mobile-checkout-go')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      scrollToCheckout(true);
-    });
-
-    const checkoutPanel = document.getElementById('checkout-panel');
-    const mobileBarEl = document.getElementById('mobile-checkout-bar');
-    if (checkoutPanel && mobileBarEl && 'IntersectionObserver' in window) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            mobileBarEl.classList.toggle('is-at-checkout', entry.isIntersecting);
-            syncFloatingMobileState();
-          });
-        },
-        { threshold: 0.15 }
-      );
-      obs.observe(checkoutPanel);
-    }
 
     const form = document.getElementById('order-form');
     const errorBox = document.getElementById('order-error-box');
@@ -354,7 +492,6 @@
       if (modal) modal.classList.remove('is-open');
     }
     document.getElementById('close-success-modal')?.addEventListener('click', closeModal);
-    document.getElementById('modal-continue-btn')?.addEventListener('click', closeModal);
 
     // 15-second auto-dismissing Delivery Charge Mandatory popup (browser localStorage based)
     const noticeModal = document.getElementById('delivery-notice-modal');
@@ -373,7 +510,7 @@
         try {
           localStorage.setItem(NOTICE_KEY, '1');
         } catch (_) {
-          // Ignore storage errors in restricted private browsers
+          // Ignore
         }
         noticeModal.classList.add('is-open');
 
@@ -402,7 +539,6 @@
           }
         }, 1000);
 
-        setTimeout(dismissNotice, 15000);
         document.getElementById('close-delivery-notice')?.addEventListener('click', dismissNotice);
         noticeModal.addEventListener('click', (e) => {
           if (e.target === noticeModal) dismissNotice();
@@ -410,7 +546,6 @@
       }
     }
 
-    // Copy Daizzy advance payment receiver number
     document.getElementById('copy-advance-number-btn')?.addEventListener('click', async () => {
       const numText = document.getElementById('advance-receiver-number')?.textContent?.trim() || '';
       const digitsOnly = numText.replace(/[^\d+]/g, '');
@@ -422,7 +557,6 @@
       }
     });
 
-    // Simple Yes / No toggle for advance payment phone
     const advInput = document.getElementById('advance_payment_phone');
     const advWrap = document.getElementById('adv-phone-wrap');
     const advSameNote = document.getElementById('adv-same-note');
@@ -482,6 +616,34 @@
       const deliveryZoneGroup = document.getElementById('delivery-zone-group');
       const advChoiceGroup = document.getElementById('adv-choice-group');
 
+      // Restore draft form fields if returning from /combo/
+      try {
+        const draftRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+        if (draftRaw) {
+          const draft = JSON.parse(draftRaw);
+          if (nameInput && draft.customer_name) nameInput.value = draft.customer_name;
+          if (phoneInput && draft.phone) phoneInput.value = draft.phone;
+          if (addressInput && draft.full_address) addressInput.value = draft.full_address;
+        }
+      } catch (_) {
+        // Ignore
+      }
+
+      function saveDraft() {
+        try {
+          sessionStorage.setItem(
+            DRAFT_STORAGE_KEY,
+            JSON.stringify({
+              customer_name: nameInput?.value || '',
+              phone: phoneInput?.value || '',
+              full_address: addressInput?.value || '',
+            })
+          );
+        } catch (_) {
+          // Ignore
+        }
+      }
+
       function setDeliveryZone(zone, manual = true) {
         selectedDeliveryZone = zone;
         if (manual) deliveryZoneManuallySet = true;
@@ -492,6 +654,10 @@
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         updateSummary();
+      }
+
+      if (selectedDeliveryZone) {
+        setDeliveryZone(selectedDeliveryZone, deliveryZoneManuallySet);
       }
 
       function resetDeliveryZone() {
@@ -517,7 +683,10 @@
       });
 
       [nameInput, phoneInput, addressInput, advInput].forEach((el) => {
-        el?.addEventListener('input', () => el.classList.remove('is-error'));
+        el?.addEventListener('input', () => {
+          el.classList.remove('is-error');
+          saveDraft();
+        });
       });
       [sameBtn, otherBtn].forEach((btn) => {
         btn?.addEventListener('click', () => advChoiceGroup?.classList.remove('is-error'));
@@ -547,12 +716,11 @@
         const items = Array.from(selections.entries()).map(([combo_id, quantity]) => ({
           combo_id,
           quantity,
-          custom_note: getComboCustomNote(getCardById(combo_id)),
+          custom_note: getComboCustomNote(combo_id),
         }));
 
         if (!items.length) {
           showFieldError('Please select at least one combo before placing your order.', null);
-          document.getElementById('combos-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;
         }
 
@@ -619,7 +787,12 @@
           }
           document.getElementById('modal-status-note').textContent = statusNote;
 
-          selections.clear();
+          clearStoredCart();
+          try {
+            sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+          } catch (_) {
+            // Ignore
+          }
           resetAllCustomNotes();
           resetDeliveryZone();
           updateSummary();
@@ -640,7 +813,7 @@
       });
     }
 
-    // Combo video modal player (lazy-loaded on click so scrolling stays fast)
+    // Combo / Special Offer video modal player (lazy-loaded on click)
     const videoModal = document.getElementById('combo-video-modal');
     const videoStage = document.getElementById('combo-video-stage');
     const videoTitle = document.getElementById('video-modal-title');
@@ -657,7 +830,7 @@
       const kind = btn.dataset.videoKind || 'iframe';
       const src = btn.dataset.videoSrc || '';
       const watch = btn.dataset.videoWatch || src;
-      const title = btn.dataset.videoTitle || 'Combo Video';
+      const title = btn.dataset.videoTitle || 'Video';
       if (!src) return;
 
       if (videoTitle) videoTitle.textContent = title;

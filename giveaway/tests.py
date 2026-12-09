@@ -12,7 +12,7 @@ from PIL import Image
 
 from . import views
 from .middleware import VisitorTrackingMiddleware
-from .models import ComboProduct, EventConfig, Order, SiteVisitor, normalize_image_url, parse_video_info
+from .models import ComboProduct, EventConfig, Order, SiteVisitor, SpecialOfferProduct, normalize_image_url, parse_video_info
 from .services import (
     get_event_config,
     get_leaderboard,
@@ -84,8 +84,8 @@ class OrderAndLeaderboardTests(TestCase):
     def test_delivery_notice_is_browser_controlled_not_ip_blocked(self):
         rf = RequestFactory()
         for _ in range(2):
-            req = rf.get('/order/', HTTP_X_FORWARDED_FOR='203.0.113.10')
-            res = views.order_page(req)
+            req = rf.get('/combo/', HTTP_X_FORWARDED_FOR='203.0.113.10')
+            res = views.combo_page(req)
             self.assertEqual(res.status_code, 200)
             self.assertIn(b'delivery-notice-modal', res.content)
             # Opened client-side via localStorage so clearing browser data shows it again
@@ -440,27 +440,37 @@ class HttpErrorHandlersTests(TestCase):
             combo.title_parts,
             {'main': 'স্টুডেন্টস কম্বো', 'sub': 'Students Combo'},
         )
-        req = RequestFactory().get('/order/')
-        res = views.order_page(req)
-        self.assertEqual(res.status_code, 200)
-        self.assertContains(res, 'স্টুডেন্টস কম্বো')
-        self.assertContains(res, 'Students Combo')
-        self.assertContains(res, 'combo-inside-box')
-        self.assertContains(res, '4 items')
-        self.assertContains(res, 'Pipe Cleaner')
-        self.assertContains(res, '70 pcs')
-        self.assertContains(res, 'B-7000 Glue')
-        self.assertContains(res, 'combo-item-extra')
-        self.assertContains(res, 'data-toggle-items')
-        self.assertContains(res, 'More (+1)')
-        self.assertContains(res, 'combo-footer')
-        self.assertContains(res, 'checkout-count-pill')
-        self.assertContains(res, 'order-savings-row')
-        self.assertContains(res, 'copy-order-code-btn')
-        self.assertContains(res, 'mobile-checkout-go')
-        self.assertContains(res, 'order-hero-bar')
-        self.assertNotContains(res, 'combo-search-input')
-        self.assertContains(res, 'checkout-step-head')
+        combo_req = RequestFactory().get('/combo/')
+        combo_res = views.combo_page(combo_req)
+        self.assertEqual(combo_res.status_code, 200)
+        self.assertContains(combo_res, 'স্টুডেন্টস কম্বো')
+        self.assertContains(combo_res, 'Students Combo')
+        self.assertContains(combo_res, 'combo-inside-box')
+        self.assertContains(combo_res, '4 items')
+        self.assertContains(combo_res, 'Pipe Cleaner')
+        self.assertContains(combo_res, '70 pcs')
+        self.assertContains(combo_res, 'B-7000 Glue')
+        self.assertContains(combo_res, 'combo-item-extra')
+        self.assertContains(combo_res, 'data-toggle-items')
+        self.assertContains(combo_res, 'More (+1)')
+        self.assertContains(combo_res, 'combo-footer')
+        self.assertContains(combo_res, 'phase-combos')
+        self.assertContains(combo_res, 'phase-tab-combos')
+        self.assertContains(combo_res, 'phase-tab-order')
+        self.assertContains(combo_res, 'proceed-to-order-btn')
+        self.assertNotContains(combo_res, 'combo-search-input')
+
+        order_req = RequestFactory().get('/order/')
+        order_res = views.order_page(order_req)
+        self.assertEqual(order_res.status_code, 200)
+        self.assertContains(order_res, 'phase-order')
+        self.assertContains(order_res, 'combos-data')
+        self.assertContains(order_res, 'checkout-count-pill')
+        self.assertContains(order_res, 'order-savings-row')
+        self.assertContains(order_res, 'copy-order-code-btn')
+        self.assertContains(order_res, 'back-to-combos-btn')
+        self.assertContains(order_res, 'order-hero-bar')
+        self.assertContains(order_res, 'checkout-step-head')
 
     def test_image_url_normalization_and_switching_from_uploaded_file(self):
         self.assertEqual(
@@ -545,13 +555,15 @@ class HttpErrorHandlersTests(TestCase):
         self.assertIn('Renu', fallback_combo.customization_chips)
         self.assertIn('Pastel Shades', fallback_combo.customization_chips)
 
+        combo_page_res = views.combo_page(RequestFactory().get('/combo/'))
+        self.assertContains(combo_page_res, 'combo-custom-wrap')
+        self.assertContains(combo_page_res, 'Lavender Shade')
+
         order_page_res = views.order_page(RequestFactory().get('/order/'))
-        self.assertContains(order_page_res, 'combo-custom-wrap')
         self.assertContains(order_page_res, 'Inside Feni')
         self.assertContains(order_page_res, 'Outside Feni')
         self.assertContains(order_page_res, '৳60')
         self.assertContains(order_page_res, '৳120')
-        self.assertContains(order_page_res, 'Lavender Shade')
         self.assertContains(order_page_res, 'https://api.whatsapp.com/send?phone=8801611193115')
         self.assertContains(order_page_res, 'wa-chat-root')
         self.assertContains(order_page_res, 'wa-chat-box')
@@ -636,11 +648,11 @@ class HttpErrorHandlersTests(TestCase):
         self.assertEqual(save_res.status_code, 200)
         self.assertEqual(save_res.json()['combo']['video_url'], 'https://youtu.be/dQw4w9WgXcQ')
 
-        order_res = views.order_page(RequestFactory().get('/order/'))
-        self.assertContains(order_res, 'data-watch-video')
-        self.assertContains(order_res, 'Watch Video')
-        self.assertContains(order_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
-        self.assertContains(order_res, 'combo-video-modal')
+        combo_res = views.combo_page(RequestFactory().get('/combo/'))
+        self.assertContains(combo_res, 'data-watch-video')
+        self.assertContains(combo_res, 'Watch Video')
+        self.assertContains(combo_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
+        self.assertContains(combo_res, 'combo-video-modal')
 
     def test_visitor_ip_tracking_and_admin_exports(self):
         rf = RequestFactory()
@@ -709,4 +721,42 @@ class HttpErrorHandlersTests(TestCase):
         self.assertEqual(clear_res.status_code, 200)
         self.assertEqual(clear_res.json()['deleted'], 2)
         self.assertEqual(SiteVisitor.objects.count(), 0)
+
+    def test_special_offer_products_page_and_admin_crud(self):
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        create_res = self.client.post(
+            reverse('giveaway:admin_save_special_offer'),
+            data={
+                'title': 'Daisy Velvet Pouch',
+                'offer_badge': '25% OFF',
+                'description': 'Soft handmade pouch on special offer.',
+                'offer_price': '300',
+                'original_price': '400',
+                'is_active': '1',
+            },
+        )
+        self.assertEqual(create_res.status_code, 200)
+        offer_id = create_res.json()['offer']['id']
+        self.assertEqual(create_res.json()['offer']['savings'], 100)
+
+        page_res = views.special_offers_page(RequestFactory().get('/special-offers/'))
+        self.assertEqual(page_res.status_code, 200)
+        self.assertContains(page_res, 'Daisy Velvet Pouch')
+        self.assertContains(page_res, '25% OFF')
+        self.assertContains(page_res, 'Save ৳100')
+
+        toggle_res = self.client.post(reverse('giveaway:admin_toggle_special_offer', args=[offer_id]))
+        self.assertEqual(toggle_res.status_code, 200)
+        self.assertFalse(toggle_res.json()['offer']['is_active'])
+
+        hidden_res = views.special_offers_page(RequestFactory().get('/special-offers/'))
+        self.assertNotContains(hidden_res, 'Daisy Velvet Pouch')
+
+        del_res = self.client.post(reverse('giveaway:admin_delete_special_offer', args=[offer_id]))
+        self.assertEqual(del_res.status_code, 200)
+        self.assertEqual(SpecialOfferProduct.objects.count(), 0)
 
