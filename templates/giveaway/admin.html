@@ -331,10 +331,15 @@
             <label class="field-label" for="combo-image-url">Or Image URL</label>
             <input class="input" type="text" inputmode="url" id="combo-image-url" name="image_url" placeholder="https://... (direct link or Google Drive share link)">
             <span class="muted" style="font-size:0.75rem;">Tip: Paste a direct Image URL or public Google Drive link so images persist across cloud restarts.</span>
-            <div id="combo-image-preview-wrap" style="display:none; margin-top:8px; align-items:center; gap:10px;">
-              <img id="combo-image-preview" alt="Combo image preview" referrerpolicy="no-referrer" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline);">
-              <span id="combo-image-preview-status" class="muted" style="font-size:0.76rem;"></span>
+            <div id="combo-image-preview-wrap" style="display:none; margin-top:8px; align-items:center; gap:10px; flex-wrap:wrap;">
+              <img id="combo-image-preview" alt="Combo image preview" referrerpolicy="no-referrer" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline); flex-shrink:0;">
+              <span id="combo-image-preview-status" class="muted" style="font-size:0.76rem; min-width:0; overflow-wrap:anywhere;"></span>
             </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="combo-extra-image-urls">More Image URLs (Optional)</label>
+            <textarea class="textarea" id="combo-extra-image-urls" name="extra_image_urls" rows="2" placeholder="Paste extra image URLs (one per line or comma-separated)"></textarea>
           </div>
 
           <div class="field">
@@ -396,6 +401,7 @@
                   data-stock="{{ combo.stock|default_if_none:'' }}"
                   data-sort="{{ combo.sort_order }}"
                   data-image-url="{{ combo.image_url }}"
+                  data-extra-image-urls="{{ combo.extra_image_urls }}"
                   data-video-url="{{ combo.video_url }}"
                   data-active="{{ combo.is_active|yesno:'1,0' }}"
                 >Edit</button>
@@ -473,8 +479,13 @@
           </div>
 
           <div id="offer-image-preview-wrap" class="image-preview-wrap" style="display:none;">
-            <img id="offer-image-preview" src="" alt="Offer preview" referrerpolicy="no-referrer">
-            <span id="offer-image-preview-status" class="muted" style="font-size:0.75rem;"></span>
+            <img id="offer-image-preview" src="" alt="Offer preview" referrerpolicy="no-referrer" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline); flex-shrink:0;">
+            <span id="offer-image-preview-status" class="muted" style="font-size:0.76rem; min-width:0; overflow-wrap:anywhere;"></span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="offer-extra-image-urls">More Image URLs (Optional)</label>
+            <textarea class="textarea" id="offer-extra-image-urls" name="extra_image_urls" rows="2" placeholder="Paste extra image URLs (one per line or comma-separated)"></textarea>
           </div>
 
           <div class="field">
@@ -529,6 +540,7 @@
                   data-stock="{{ offer.stock|default_if_none:'' }}"
                   data-sort="{{ offer.sort_order }}"
                   data-image-url="{{ offer.image_url }}"
+                  data-extra-image-urls="{{ offer.extra_image_urls }}"
                   data-video-url="{{ offer.video_url }}"
                   data-active="{{ offer.is_active|yesno:'1,0' }}"
                 >Edit</button>
@@ -792,6 +804,6 @@
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=28"></script>
+<script defer src="{% static 'js/admin.js' %}?v=32"></script>
 {% endif %}
 {% endblock %}

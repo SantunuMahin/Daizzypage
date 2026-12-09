@@ -242,6 +242,7 @@ class ComboProduct(models.Model):
     stock = models.PositiveIntegerField(blank=True, null=True)
     image = models.ImageField(upload_to='combos/', blank=True, null=True)
     image_url = models.URLField(max_length=1000, blank=True)
+    extra_image_urls = models.TextField(blank=True)
     video_url = models.URLField(
         max_length=1000,
         blank=True,
@@ -321,8 +322,26 @@ class ComboProduct(models.Model):
         return '/static/images/giveaway-poster.jpg'
 
     @property
+    def gallery_urls(self) -> list[str]:
+        urls = [self.display_image_url]
+        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
+            norm = normalize_image_url(raw.strip())
+            if norm and norm not in urls:
+                urls.append(norm)
+        return urls
+
+    @property
     def video_info(self) -> dict[str, str] | None:
         return parse_video_info(self.video_url)
+
+    @property
+    def gallery_urls(self) -> list[str]:
+        urls = [self.display_image_url]
+        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
+            norm = normalize_image_url(raw.strip())
+            if norm and norm not in urls:
+                urls.append(norm)
+        return urls
 
 
 class Order(models.Model):
@@ -398,6 +417,7 @@ class OrderItem(models.Model):
 
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
     combo = models.ForeignKey(ComboProduct, related_name='order_items', null=True, blank=True, on_delete=models.SET_NULL)
+    special_offer = models.ForeignKey('SpecialOfferProduct', related_name='order_items', null=True, blank=True, on_delete=models.SET_NULL)
     combo_name = models.CharField(max_length=160)
     unit_price = models.PositiveIntegerField()
     quantity = models.PositiveIntegerField(default=1)
@@ -455,6 +475,7 @@ class SpecialOfferProduct(models.Model):
     original_price = models.PositiveIntegerField(null=True, blank=True)
     image = models.ImageField(upload_to='special_offers/', blank=True, null=True)
     image_url = models.CharField(max_length=500, blank=True)
+    extra_image_urls = models.TextField(blank=True)
     video_url = models.CharField(max_length=500, blank=True)
     stock = models.PositiveIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
@@ -484,6 +505,15 @@ class SpecialOfferProduct(models.Model):
         return parse_video_info(self.video_url)
 
     @property
+    def gallery_urls(self) -> list[str]:
+        urls = [self.display_image_url]
+        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
+            norm = normalize_image_url(raw.strip())
+            if norm and norm not in urls:
+                urls.append(norm)
+        return urls
+
+    @property
     def display_image_url(self) -> str:
         if self.image:
             try:
@@ -496,3 +526,12 @@ class SpecialOfferProduct(models.Model):
         if self.video_info and self.video_info.get('thumb_url'):
             return self.video_info['thumb_url']
         return '/static/images/giveaway-poster.jpg'
+
+    @property
+    def gallery_urls(self) -> list[str]:
+        urls = [self.display_image_url]
+        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
+            norm = normalize_image_url(raw.strip())
+            if norm and norm not in urls:
+                urls.append(norm)
+        return urls

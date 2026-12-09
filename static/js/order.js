@@ -4,7 +4,9 @@
   const DRAFT_STORAGE_KEY = 'daizzy_order_draft_v1';
 
   const comboCatalog = new Map();
+  const offerCatalog = new Map();
   const selections = new Map();
+  const offerSelections = new Map();
   const notesMap = new Map();
 
   const DELIVERY_CHARGES = {
@@ -66,6 +68,10 @@
       selections.forEach((qty, id) => {
         if (qty > 0) selObj[String(id)] = qty;
       });
+      const offerObj = {};
+      offerSelections.forEach((qty, id) => {
+        if (qty > 0) offerObj[String(id)] = qty;
+      });
       const notesObj = {};
       notesMap.forEach((val, id) => {
         if (val && ((val.chips && val.chips.length) || (val.text && val.text.trim()))) {
@@ -75,11 +81,21 @@
           };
         }
       });
+      const cachedCombos = {};
+      selections.forEach((qty, id) => {
+        if (qty > 0 && comboCatalog.has(id)) cachedCombos[String(id)] = comboCatalog.get(id);
+      });
+      const cachedOffers = {};
+      offerSelections.forEach((qty, id) => {
+        if (qty > 0 && offerCatalog.has(id)) cachedOffers[String(id)] = offerCatalog.get(id);
+      });
       localStorage.setItem(
         CART_STORAGE_KEY,
         JSON.stringify({
           selections: selObj,
+          offerSelections: offerObj,
           notes: notesObj,
+          cachedMeta: { combos: cachedCombos, offers: cachedOffers },
           deliveryZone: selectedDeliveryZone || '',
           deliveryZoneManual: deliveryZoneManuallySet,
         })
@@ -91,6 +107,7 @@
 
   function clearStoredCart() {
     selections.clear();
+    offerSelections.clear();
     notesMap.clear();
     try {
       localStorage.removeItem(CART_STORAGE_KEY);
@@ -112,7 +129,19 @@
       });
     });
 
-    // 2. Populate catalog from #combos-data JSON (/order/)
+    // 2. Populate catalog from special offer cards (/special-offers/)
+    document.querySelectorAll('.combo-card[data-offer-id]').forEach((card) => {
+      const id = Number(card.dataset.offerId);
+      offerCatalog.set(id, {
+        id,
+        name: card.dataset.offerName || '',
+        price: Number(card.dataset.offerPrice || 0),
+        original_price: card.dataset.offerOriginal ? Number(card.dataset.offerOriginal) : null,
+        stock: card.dataset.offerStock !== '' ? Number(card.dataset.offerStock) : null,
+      });
+    });
+
+    // 3. Populate catalogs from JSON (/order/)
     const jsonEl = document.getElementById('combos-data');
     if (jsonEl && jsonEl.textContent) {
       try {
@@ -131,27 +160,77 @@
         // Ignore malformed JSON
       }
     }
+    const offersJsonEl = document.getElementById('offers-data');
+    if (offersJsonEl && offersJsonEl.textContent) {
+      try {
+        const parsed = JSON.parse(offersJsonEl.textContent);
+        Object.values(parsed).forEach((item) => {
+          const id = Number(item.id);
+          offerCatalog.set(id, {
+            id,
+            name: item.name || '',
+            price: Number(item.price || 0),
+            original_price: item.original_price != null ? Number(item.original_price) : null,
+            stock: item.stock != null ? Number(item.stock) : null,
+          });
+        });
+      } catch (_) {
+        // Ignore malformed JSON
+      }
+    }
 
-    // 3. Restore cart state from localStorage
+    // 4. Restore cart state from localStorage
     try {
       const raw = localStorage.getItem(CART_STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw);
+      const isOrderPage = Boolean(document.getElementById('combos-data') || document.getElementById('offers-data'));
+      if (!isOrderPage && saved && saved.cachedMeta) {
+        if (saved.cachedMeta.combos) {
+          Object.entries(saved.cachedMeta.combos).forEach(([idStr, meta]) => {
+            const id = Number(idStr);
+            if (!comboCatalog.has(id) && meta) comboCatalog.set(id, meta);
+          });
+        }
+        if (saved.cachedMeta.offers) {
+          Object.entries(saved.cachedMeta.offers).forEach(([idStr, meta]) => {
+            const id = Number(idStr);
+            if (!offerCatalog.has(id) && meta) offerCatalog.set(id, meta);
+          });
+        }
+      }
       if (saved && saved.selections) {
         Object.entries(saved.selections).forEach(([idStr, qtyRaw]) => {
           const id = Number(idStr);
           const qty = Math.max(0, Number(qtyRaw) || 0);
+          if (qty <= 0) return;
           const meta = comboCatalog.get(id);
-          if (meta && qty > 0) {
+          if (meta) {
             const capped = meta.stock !== null ? Math.min(qty, meta.stock) : qty;
             if (capped > 0) selections.set(id, capped);
+          } else if (!isOrderPage) {
+            selections.set(id, qty);
+          }
+        });
+      }
+      if (saved && saved.offerSelections) {
+        Object.entries(saved.offerSelections).forEach(([idStr, qtyRaw]) => {
+          const id = Number(idStr);
+          const qty = Math.max(0, Number(qtyRaw) || 0);
+          if (qty <= 0) return;
+          const meta = offerCatalog.get(id);
+          if (meta) {
+            const capped = meta.stock !== null ? Math.min(qty, meta.stock) : qty;
+            if (capped > 0) offerSelections.set(id, capped);
+          } else if (!isOrderPage) {
+            offerSelections.set(id, qty);
           }
         });
       }
       if (saved && saved.notes) {
         Object.entries(saved.notes).forEach(([idStr, noteObj]) => {
           const id = Number(idStr);
-          if (!comboCatalog.has(id) || !noteObj) return;
+          if (!noteObj) return;
           const chips = Array.isArray(noteObj.chips) ? noteObj.chips : [];
           const text = typeof noteObj.text === 'string' ? noteObj.text : '';
           notesMap.set(id, { chips, text });
@@ -243,39 +322,64 @@
       }
     });
 
-    // Build summary rows from selections + comboCatalog (works on both /combo/ and /order/)
-    selections.forEach((qty, id) => {
-      if (qty <= 0) return;
-      const meta = comboCatalog.get(id);
-      if (!meta) return;
+    // Sync special offer cards on /special-offers/
+    document.querySelectorAll('.combo-card[data-offer-id]').forEach((card) => {
+      const id = Number(card.dataset.offerId);
+      const qty = offerSelections.get(id) || 0;
+      const qtyDisplay = card.querySelector('[data-offer-qty-display]');
+      if (qtyDisplay) qtyDisplay.textContent = String(qty);
+      card.classList.toggle('is-selected', qty > 0);
+      const selectBtn = card.querySelector('[data-select-offer]');
+      if (selectBtn && !selectBtn.disabled) {
+        selectBtn.textContent = qty > 0 ? `Go to Checkout (${qty})` : 'Order on Page';
+        selectBtn.classList.toggle('btn-accent', qty > 0);
+        selectBtn.classList.toggle('btn-primary', qty === 0);
+      }
+    });
+
+    function appendSummaryItem(kind, id, qty, meta, customNote) {
       totalQty += qty;
       const lineTotal = meta.price * qty;
       total += lineTotal;
       if (meta.original_price && meta.original_price > meta.price) {
         totalSavings += (meta.original_price - meta.price) * qty;
       }
-      const customNote = getComboCustomNote(id);
       const noteHtml = customNote
         ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
         : '';
+      const badgeHtml = kind === 'offer'
+        ? `<span class="pill-tag pill-lavender" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;">Special Offer</span>`
+        : '';
       rows.push(
-        `<div class="summary-item-row" data-summary-id="${id}">
+        `<div class="summary-item-row" data-summary-id="${kind}-${id}">
           <div class="summary-item-info">
-            <div class="summary-item-name">${escapeHtml(meta.name)}</div>
+            <div class="summary-item-name">${escapeHtml(meta.name)}${badgeHtml}</div>
             <div class="summary-item-unit num">৳${meta.price.toLocaleString()} each</div>
             ${noteHtml}
           </div>
           <div class="summary-item-controls">
             <div class="summary-mini-stepper">
-              <button type="button" class="summary-step-btn" data-summary-dec="${id}" aria-label="Decrease ${escapeHtml(meta.name)}">−</button>
+              <button type="button" class="summary-step-btn" data-summary-dec="${id}" data-summary-kind="${kind}" aria-label="Decrease ${escapeHtml(meta.name)}">−</button>
               <span class="num" style="min-width:18px; text-align:center; font-weight:700; font-size:0.8rem;">${qty}</span>
-              <button type="button" class="summary-step-btn" data-summary-inc="${id}" aria-label="Increase ${escapeHtml(meta.name)}">+</button>
+              <button type="button" class="summary-step-btn" data-summary-inc="${id}" data-summary-kind="${kind}" aria-label="Increase ${escapeHtml(meta.name)}">+</button>
             </div>
             <span class="num summary-line-total">৳${lineTotal.toLocaleString()}</span>
-            <button type="button" class="summary-remove-btn" data-summary-remove="${id}" aria-label="Remove ${escapeHtml(meta.name)}">×</button>
+            <button type="button" class="summary-remove-btn" data-summary-remove="${id}" data-summary-kind="${kind}" aria-label="Remove ${escapeHtml(meta.name)}">×</button>
           </div>
         </div>`
       );
+    }
+
+    // Build summary rows from selections + offerSelections
+    selections.forEach((qty, id) => {
+      if (qty <= 0) return;
+      const meta = comboCatalog.get(id);
+      if (meta) appendSummaryItem('combo', id, qty, meta, getComboCustomNote(id));
+    });
+    offerSelections.forEach((qty, id) => {
+      if (qty <= 0) return;
+      const meta = offerCatalog.get(id);
+      if (meta) appendSummaryItem('offer', id, qty, meta, '');
     });
 
     lastTotalQty = totalQty;
@@ -295,8 +399,42 @@
       countPill.textContent = `${totalQty} selected`;
     }
     if (phaseTabCount) {
-      phaseTabCount.textContent = String(totalQty);
+      phaseTabCount.textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
       phaseTabCount.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+    }
+
+    // Context-aware Step 1 / Back & Cross-add links on /order/ (Combos, Special Offers, or Both)
+    const hasCombos = selections.size > 0;
+    const hasOffers = offerSelections.size > 0;
+    const step1Tab = document.getElementById('phase-tab-combos');
+    const step1Label = document.getElementById('phase-tab-step1-label');
+    const backBtn = document.getElementById('back-to-combos-btn');
+    const backLabel = document.getElementById('back-to-combos-label');
+    const otherBtn = document.getElementById('add-other-type-btn');
+    const otherLabel = document.getElementById('add-other-type-label');
+    if (step1Tab && step1Label) {
+      if (hasCombos && hasOffers) {
+        step1Tab.href = '/combo/';
+        step1Label.textContent = 'Combos & Offers';
+        if (backBtn) backBtn.href = '/combo/';
+        if (backLabel) backLabel.textContent = 'Edit Combos';
+        if (otherBtn) otherBtn.href = '/special-offers/';
+        if (otherLabel) otherLabel.textContent = 'Edit Offers';
+      } else if (hasOffers && !hasCombos) {
+        step1Tab.href = '/special-offers/';
+        step1Label.textContent = 'Special Offers';
+        if (backBtn) backBtn.href = '/special-offers/';
+        if (backLabel) backLabel.textContent = 'Back to Special Offers';
+        if (otherBtn) otherBtn.href = '/combo/';
+        if (otherLabel) otherLabel.textContent = 'Add Combos';
+      } else {
+        step1Tab.href = '/combo/';
+        step1Label.textContent = 'Choose Combos';
+        if (backBtn) backBtn.href = '/combo/';
+        if (backLabel) backLabel.textContent = 'Back to Combos';
+        if (otherBtn) otherBtn.href = '/special-offers/';
+        if (otherLabel) otherLabel.textContent = 'Add Special Offers';
+      }
     }
     if (clearBtn) {
       clearBtn.style.display = totalQty > 0 ? 'inline-flex' : 'none';
@@ -358,23 +496,30 @@
     saveCart();
   }
 
-  function adjustComboById(comboId, delta) {
-    const id = Number(comboId);
-    const meta = comboCatalog.get(id);
+  function adjustItemById(kind, itemId, delta) {
+    const isOffer = kind === 'offer';
+    const catalog = isOffer ? offerCatalog : comboCatalog;
+    const map = isOffer ? offerSelections : selections;
+    const id = Number(itemId);
+    const meta = catalog.get(id);
     if (!meta) return;
     const stock = meta.stock;
-    const current = selections.get(id) || 0;
+    const current = map.get(id) || 0;
     let next = Math.max(0, current + delta);
     if (stock !== null && next > stock) {
       next = stock;
-      if (window.Daizzy) window.Daizzy.showToast(`Only ${stock} remaining for this combo.`, 'error');
+      if (window.Daizzy) window.Daizzy.showToast(`Only ${stock} remaining.`, 'error');
     }
     if (next === 0) {
-      selections.delete(id);
+      map.delete(id);
     } else {
-      selections.set(id, next);
+      map.set(id, next);
     }
     updateSummary();
+  }
+
+  function adjustComboById(comboId, delta) {
+    adjustItemById('combo', comboId, delta);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -449,11 +594,35 @@
       }
     });
 
-    // Guard clicking Phase 2 link with empty cart on /combo/
+    // Bind special offer cards on /special-offers/
+    document.querySelectorAll('.combo-card[data-offer-id]').forEach((card) => {
+      const decBtn = card.querySelector('[data-offer-qty-action="dec"]');
+      const incBtn = card.querySelector('[data-offer-qty-action="inc"]');
+      const selectBtn = card.querySelector('[data-select-offer]');
+      if (decBtn) decBtn.addEventListener('click', () => adjustItemById('offer', card.dataset.offerId, -1));
+      if (incBtn) incBtn.addEventListener('click', () => adjustItemById('offer', card.dataset.offerId, 1));
+      if (selectBtn) {
+        selectBtn.addEventListener('click', () => {
+          const id = Number(card.dataset.offerId);
+          if ((offerSelections.get(id) || 0) === 0) {
+            adjustItemById('offer', id, 1);
+            if (window.Daizzy) window.Daizzy.showToast('Added to your order', 'success');
+          } else {
+            saveCart();
+            window.location.href = '/order/';
+          }
+        });
+      }
+    });
+
+    // Guard clicking Phase 2 link with empty cart on /combo/ or /special-offers/
     document.getElementById('phase-tab-order')?.addEventListener('click', (e) => {
-      if (document.getElementById('phase-combos') && lastTotalQty === 0) {
+      const onSelectionPage = Boolean(
+        document.getElementById('phase-combos') || document.getElementById('special-offers-grid')
+      );
+      if (onSelectionPage && lastTotalQty === 0) {
         e.preventDefault();
-        if (window.Daizzy) window.Daizzy.showToast('Please select at least one combo first.', 'error');
+        if (window.Daizzy) window.Daizzy.showToast('Please select at least one product first.', 'error');
       } else {
         saveCart();
       }
@@ -467,12 +636,14 @@
       const incBtn = e.target.closest('[data-summary-inc]');
       const remBtn = e.target.closest('[data-summary-remove]');
       if (decBtn) {
-        adjustComboById(decBtn.dataset.summaryDec, -1);
+        adjustItemById(decBtn.dataset.summaryKind || 'combo', decBtn.dataset.summaryDec, -1);
       } else if (incBtn) {
-        adjustComboById(incBtn.dataset.summaryInc, 1);
+        adjustItemById(incBtn.dataset.summaryKind || 'combo', incBtn.dataset.summaryInc, 1);
       } else if (remBtn) {
         const id = Number(remBtn.dataset.summaryRemove);
-        selections.delete(id);
+        const kind = remBtn.dataset.summaryKind || 'combo';
+        if (kind === 'offer') offerSelections.delete(id);
+        else selections.delete(id);
         updateSummary();
       }
     });
@@ -713,14 +884,21 @@
           el?.classList.remove('is-error')
         );
 
-        const items = Array.from(selections.entries()).map(([combo_id, quantity]) => ({
-          combo_id,
-          quantity,
-          custom_note: getComboCustomNote(combo_id),
-        }));
+        const items = [
+          ...Array.from(selections.entries()).map(([combo_id, quantity]) => ({
+            combo_id,
+            quantity,
+            custom_note: getComboCustomNote(combo_id),
+          })),
+          ...Array.from(offerSelections.entries()).map(([offer_id, quantity]) => ({
+            offer_id,
+            quantity,
+            custom_note: '',
+          })),
+        ];
 
         if (!items.length) {
-          showFieldError('Please select at least one combo before placing your order.', null);
+          showFieldError('Please select at least one product before placing your order.', null);
           return;
         }
 
@@ -866,6 +1044,70 @@
         closeVideoModal();
       }
     });
+
+    // Multi-image gallery switcher on combo & special offer cards
+    document.querySelectorAll('.combo-media[data-gallery]').forEach((media) => {
+      const urls = (media.dataset.gallery || '').split('|').filter(Boolean);
+      const img = media.querySelector('[data-gallery-img]');
+      const dots = Array.from(media.querySelectorAll('[data-gallery-dot]'));
+      if (urls.length < 2 || !img) return;
+
+      let idx = 0;
+      function showIndex(nextIdx) {
+        idx = (nextIdx + urls.length) % urls.length;
+        img.src = urls[idx];
+        dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+      }
+
+      media.querySelector('[data-gallery-prev]')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showIndex(idx - 1);
+      });
+      media.querySelector('[data-gallery-next]')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showIndex(idx + 1);
+      });
+      dots.forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          showIndex(Number(dot.dataset.galleryDot || 0));
+        });
+      });
+    });
+
+    // Mobile 1-col / 2-col grid layout toggle (Special Offers only)
+    const gridEl = document.getElementById('special-offers-grid');
+    const gridBtns = Array.from(document.querySelectorAll('[data-grid-cols]'));
+    if (gridEl && gridBtns.length) {
+      const GRID_KEY = 'daizzy_mobile_grid_cols';
+      function applyMobileGrid(cols) {
+        const isTwo = String(cols) === '2';
+        gridEl.classList.toggle('is-mobile-2col', isTwo);
+        gridBtns.forEach((btn) => {
+          const active = btn.dataset.gridCols === (isTwo ? '2' : '1');
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        try {
+          localStorage.setItem(GRID_KEY, isTwo ? '2' : '1');
+        } catch (_) {
+          // Ignore
+        }
+      }
+      let savedCols = '2';
+      try {
+        savedCols = localStorage.getItem(GRID_KEY) || '2';
+      } catch (_) {
+        savedCols = '2';
+      }
+      applyMobileGrid(savedCols);
+      gridBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applyMobileGrid(btn.dataset.gridCols));
+      });
+    }
 
     updateSummary();
   });

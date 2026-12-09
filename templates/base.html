@@ -20,7 +20,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'images/icon-192.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=28">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=46">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -100,27 +100,19 @@
               Curated gift combos, artisan crafts, and 5-star handpicked essentials — making every moment special.
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <a
-                href="https://www.facebook.com/daizzy.online"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-glass btn-sm"
-                aria-label="Daizzy.online on Facebook"
-              >
+              <a href="https://www.facebook.com/daizzy.online" target="_blank" rel="noopener noreferrer"
+                class="btn btn-glass btn-sm" aria-label="Daizzy.online on Facebook">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M22 12.07C22 6.48 17.52 2 12 2S2 6.48 2 12.07c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9v-2.89h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.77l-.44 2.89h-2.33v6.99C18.34 21.2 22 17.06 22 12.07Z"/>
+                  <path
+                    d="M22 12.07C22 6.48 17.52 2 12 2S2 6.48 2 12.07c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9v-2.89h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.77l-.44 2.89h-2.33v6.99C18.34 21.2 22 17.06 22 12.07Z" />
                 </svg>
                 <span>Facebook</span>
               </a>
-              <a
-                href="https://www.youtube.com/@daizzydotonline"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-glass btn-sm"
-                aria-label="Daizzy.online on YouTube"
-              >
+              <a href="https://www.youtube.com/@daizzydotonline" target="_blank" rel="noopener noreferrer"
+                class="btn btn-glass btn-sm" aria-label="Daizzy.online on YouTube">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.81ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z"/>
+                  <path
+                    d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.81ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z" />
                 </svg>
                 <span>YouTube</span>
               </a>
@@ -137,17 +129,29 @@
             </div>
           </div>
           <div>
-            <div style="font-weight:600; margin-bottom:8px;">Giveaway Entry Window</div>
-            <p class="muted" style="margin:0 0 8px; font-size:0.875rem;">
-              All confirmed orders placed through <strong>21 December 2026</strong> count toward the final standings.
+            <div style="font-weight:600; margin-bottom:8px;">Delivery &amp; Payment</div>
+            <p class="muted" style="margin:0 0 8px; font-size:0.875rem; line-height:1.5;">
+              Nationwide delivery: <strong class="num">Inside Feni ৳60</strong> • <strong class="num">Outside Feni
+                ৳120</strong>.
+              {% if config.status == 'active' %}
+              Confirmed orders count toward the live giveaway standings.
+              {% endif %}
             </p>
+            <div class="muted num" style="font-size:0.82rem; margin-bottom:10px;">
+              Support: <a href="tel:{{ daizzy_contact_phone }}" style="color:var(--ink); font-weight:600;">{{ daizzy_contact_phone }}</a>
+            </div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
               <span class="pill-tag">bKash</span>
               <span class="pill-tag">Nagad</span>
-              <span class="pill-tag">Rocket</span>
-              <span class="pill-tag">COD</span>
+              <span class="pill-tag">Cash on Delivery</span>
             </div>
           </div>
+        </div>
+        <div
+          style="margin-top:20px; padding-top:14px; border-top:1px solid var(--hairline); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:0.8rem;"
+          class="muted">
+          <span>&copy; 2026 Daizzy.online. All rights reserved.</span>
+          <span>Making Every Moment Special</span>
         </div>
       </footer>
     </div>
@@ -162,7 +166,8 @@
       <i data-lucide="gift" width="18" height="18"></i>
       <span>Combos</span>
     </a>
-    <a href="{% url 'giveaway:special_offers_page' %}" class="mobile-tab {% if active_nav == 'offers' %}is-active{% endif %}">
+    <a href="{% url 'giveaway:special_offers_page' %}"
+      class="mobile-tab {% if active_nav == 'offers' %}is-active{% endif %}">
       <i data-lucide="sparkles" width="18" height="18"></i>
       <span>Offers</span>
     </a>
@@ -252,7 +257,13 @@
   </div>
 
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script defer src="{% static 'js/core.js' %}?v=28"></script></script></script></script></script></script></script>
+  <script defer src="{% static 'js/core.js' %}?v=46"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  </script>
+  </script>
+  </script>
+  </script>
+  </script>
+  </script>
   {% block extra_scripts %}{% endblock %}
 </body>
 

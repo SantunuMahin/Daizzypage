@@ -19,21 +19,58 @@
       </a>
     </div>
   </div>
+  <nav class="phase-stepper" aria-label="Order steps">
+    <a href="{% url 'giveaway:special_offers_page' %}" id="phase-tab-offers" class="phase-pill is-active" aria-current="step">
+      <span class="phase-pill-num num">1</span>
+      <span>Special Offers</span>
+    </a>
+    <span class="phase-divider" aria-hidden="true">›</span>
+    <a href="{% url 'giveaway:order_page' %}" id="phase-tab-order" class="phase-pill">
+      <span class="phase-pill-num num">2</span>
+      <span>Order &amp; Checkout</span>
+      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0 items</span>
+    </a>
+  </nav>
 </section>
 
 <section aria-label="Special offer products">
-  <div class="combos-grid" id="special-offers-grid">
+  <div class="mobile-grid-toolbar">
+    <span class="muted" style="font-size:0.8rem; font-weight:600;">Layout</span>
+    <div class="grid-view-toggle" role="group" aria-label="Mobile grid columns">
+      <button type="button" class="grid-view-btn" data-grid-cols="1" aria-pressed="false">1 Col</button>
+      <button type="button" class="grid-view-btn is-active" data-grid-cols="2" aria-pressed="true">2 Col</button>
+    </div>
+  </div>
+  <div class="combos-grid is-mobile-2col" id="special-offers-grid">
     {% for offer in offers %}
-      <article class="glass-2 combo-card reveal" style="--i:{{ forloop.counter0 }};">
-        <div class="combo-media">
+      <article
+        class="glass-2 combo-card offer-card reveal"
+        style="--i:{{ forloop.counter0 }};"
+        data-offer-id="{{ offer.id }}"
+        data-offer-name="{{ offer.title }}"
+        data-offer-price="{{ offer.offer_price }}"
+        data-offer-original="{{ offer.original_price|default_if_none:'' }}"
+        data-offer-stock="{{ offer.stock|default_if_none:'' }}"
+      >
+        <div class="combo-media" {% if offer.gallery_urls|length > 1 %}data-gallery='{{ offer.gallery_urls|join:"|" }}'{% endif %}>
           <img
             src="{{ offer.display_image_url }}"
             alt="{{ offer.title }}"
             loading="lazy"
             decoding="async"
             referrerpolicy="no-referrer"
+            data-gallery-img
             onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
           >
+          {% if offer.gallery_urls|length > 1 %}
+            <button type="button" class="gallery-nav-btn gallery-prev" data-gallery-prev aria-label="Previous image">‹</button>
+            <button type="button" class="gallery-nav-btn gallery-next" data-gallery-next aria-label="Next image">›</button>
+            <div class="gallery-dots" aria-label="Image selector">
+              {% for img_url in offer.gallery_urls %}
+                <button type="button" class="gallery-dot {% if forloop.first %}is-active{% endif %}" data-gallery-dot="{{ forloop.counter0 }}" aria-label="Show image {{ forloop.counter }}"></button>
+              {% endfor %}
+            </div>
+          {% endif %}
           {% if offer.offer_badge %}
             <span class="pill-tag pill-lavender combo-badge-pos">{{ offer.offer_badge }}</span>
           {% elif offer.discount_percent > 0 %}
@@ -73,46 +110,52 @@
           {% endif %}
         </div>
 
-        <div class="combo-header-row">
-          <div class="combo-title-group">
-            <h2 class="combo-title">{{ offer.title }}</h2>
-          </div>
-          {% if offer.stock != None %}
-            {% if offer.stock == 0 %}
-              <span class="pill-tag pill-danger">Out of stock</span>
-            {% elif offer.stock <= 10 %}
-              <span class="pill-tag pill-warning num">Only {{ offer.stock }} left</span>
+        <div class="offer-card-body">
+          <div class="combo-header-row">
+            <div class="combo-title-group">
+              <h2 class="combo-title">{{ offer.title }}</h2>
+            </div>
+            {% if offer.stock != None %}
+              {% if offer.stock == 0 %}
+                <span class="pill-tag pill-danger">Out of stock</span>
+              {% elif offer.stock <= 10 %}
+                <span class="pill-tag pill-warning num">Only {{ offer.stock }} left</span>
+              {% endif %}
             {% endif %}
+          </div>
+
+          {% if offer.description %}
+            <p class="muted" style="margin:0; font-size:0.86rem; line-height:1.45;">{{ offer.description }}</p>
           {% endif %}
-        </div>
 
-        {% if offer.description %}
-          <p class="muted" style="margin:0; font-size:0.88rem; line-height:1.5;">{{ offer.description }}</p>
-        {% endif %}
+          <div class="combo-footer">
+            <div class="combo-price-row">
+              <span class="combo-price num">৳{{ offer.offer_price }}</span>
+              {% if offer.original_price and offer.original_price > offer.offer_price %}
+                <span class="combo-original num">৳{{ offer.original_price }}</span>
+              {% endif %}
+              {% if offer.savings > 0 %}
+                <span class="pill-tag pill-success num">Save ৳{{ offer.savings }}</span>
+              {% endif %}
+            </div>
 
-        <div class="combo-footer">
-          <div class="combo-price-row">
-            <span class="combo-price num">৳{{ offer.offer_price }}</span>
-            {% if offer.original_price and offer.original_price > offer.offer_price %}
-              <span class="combo-original num">৳{{ offer.original_price }}</span>
-            {% endif %}
-            {% if offer.savings > 0 %}
-              <span class="pill-tag pill-success num">Save ৳{{ offer.savings }}</span>
-            {% endif %}
+            <div class="combo-actions-row">
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" data-offer-qty-action="dec" aria-label="Decrease quantity of {{ offer.title }}">-</button>
+                <span class="qty-value num" data-offer-qty-display>0</span>
+                <button type="button" class="qty-btn" data-offer-qty-action="inc" aria-label="Increase quantity of {{ offer.title }}" {% if offer.stock == 0 %}disabled{% endif %}>+</button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-select-offer
+                {% if offer.stock == 0 %}disabled{% endif %}
+              >
+                {% if offer.stock == 0 %}Sold Out{% else %}Order on Page{% endif %}
+              </button>
+            </div>
           </div>
-
-          <a
-            href="https://api.whatsapp.com/send?phone={{ daizzy_whatsapp_digits }}&text={{ 'Assalamu Alaikum Daizzy.online! I want to order the special offer product: '|urlencode }}{{ offer.title|urlencode }}{{ ' (৳'|urlencode }}{{ offer.offer_price }}{{ ')'|urlencode }}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-accent btn-sm"
-            style="width:100%; justify-content:center;"
-          >
-            <svg width="15" height="15" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-              <path d="M16.01 3.2C8.94 3.2 3.2 8.94 3.2 16c0 2.26.59 4.46 1.71 6.4L3 29l6.78-1.78A12.75 12.75 0 0 0 16 28.8c7.06 0 12.8-5.74 12.8-12.8S23.07 3.2 16.01 3.2Zm0 23.36c-1.94 0-3.83-.52-5.48-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.52 10.52 0 0 1-1.62-5.56c0-5.82 4.74-10.56 10.56-10.56 5.83 0 10.56 4.74 10.56 10.56 0 5.82-4.73 10.56-10.43 10.56Zm5.8-7.91c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.55-1.58-.94-.84-1.58-1.88-1.76-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.72-.98-2.36-.25-.61-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.83.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37Z"/>
-            </svg>
-            <span>Order on WhatsApp</span>
-          </a>
         </div>
       </article>
     {% empty %}
@@ -123,6 +166,17 @@
     {% endfor %}
   </div>
 </section>
+
+<div id="phase-continue-bar" class="glass-3 phase-continue-bar" aria-live="polite">
+  <div class="mobile-checkout-info">
+    <div id="mobile-bar-count" class="num mobile-bar-count">0 items selected</div>
+    <div id="mobile-bar-total" class="num mobile-bar-total">৳0</div>
+  </div>
+  <a href="{% url 'giveaway:order_page' %}" id="proceed-to-order-btn" class="btn btn-accent">
+    <span>Continue to Order</span>
+    <i data-lucide="arrow-right" width="16" height="16"></i>
+  </a>
+</div>
 
 <div id="combo-video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
   <div class="glass-3 modal-card video-modal-card">
@@ -141,5 +195,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=28"></script>
+<script defer src="{% static 'js/order.js' %}?v=45"></script>
 {% endblock %}

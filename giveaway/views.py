@@ -73,6 +73,8 @@ def _serialize_combo(combo: ComboProduct) -> dict:
         'stock': combo.stock,
         'image_url': combo.display_image_url,
         'raw_image_url': combo.image_url,
+        'extra_image_urls': combo.extra_image_urls,
+        'gallery_urls': combo.gallery_urls,
         'video_url': combo.video_url,
         'is_active': combo.is_active,
         'sort_order': combo.sort_order,
@@ -171,6 +173,7 @@ def order_page(request):
     """Phase 2: Customer order checkout page (/order/)."""
     config = get_event_config()
     combos = get_active_combos()
+    offers = list(SpecialOfferProduct.objects.filter(is_active=True))
     combos_payload = {
         str(c.id): {
             'id': c.id,
@@ -181,6 +184,16 @@ def order_page(request):
         }
         for c in combos
     }
+    offers_payload = {
+        str(o.id): {
+            'id': o.id,
+            'name': o.title,
+            'price': o.offer_price,
+            'original_price': o.original_price,
+            'stock': o.stock,
+        }
+        for o in offers
+    }
 
     return render(
         request,
@@ -189,6 +202,7 @@ def order_page(request):
             'config': config,
             'combos': combos,
             'combos_json': json.dumps(combos_payload),
+            'offers_json': json.dumps(offers_payload),
             'active_nav': 'order',
         },
     )
@@ -355,54 +369,88 @@ def api_create_order(request):
         return JsonResponse({'ok': False, 'error': 'Please select at least one combo to order.'}, status=400)
 
     normalized = normalize_phone(phone_raw)
-    requested_items: list[tuple[int, int, str]] = []
+    requested_items: list[tuple[str, int, int, str]] = []
     for entry in items_payload:
         if not isinstance(entry, dict):
             continue
         try:
-            combo_id = int(entry.get('combo_id'))
             qty = int(entry.get('quantity', 0))
+            if entry.get('offer_id') is not None:
+                item_kind = 'offer'
+                item_id = int(entry.get('offer_id'))
+            else:
+                item_kind = 'combo'
+                item_id = int(entry.get('combo_id'))
         except (TypeError, ValueError):
             continue
         if qty > 0:
             note = str(entry.get('custom_note') or '').strip()[:500]
-            requested_items.append((combo_id, min(qty, 50), note))
+            requested_items.append((item_kind, item_id, min(qty, 50), note))
 
     if not requested_items:
-        return JsonResponse({'ok': False, 'error': 'Select a quantity of 1 or more for at least one combo.'}, status=400)
+        return JsonResponse({'ok': False, 'error': 'Select a quantity of 1 or more for at least one product.'}, status=400)
 
     with transaction.atomic():
-        combo_ids = [cid for cid, _, _ in requested_items]
+        combo_ids = [iid for kind, iid, _, _ in requested_items if kind == 'combo']
+        offer_ids = [iid for kind, iid, _, _ in requested_items if kind == 'offer']
         combos_by_id = {
             c.id: c
             for c in ComboProduct.objects.select_for_update().filter(id__in=combo_ids, is_active=True)
-        }
+        } if combo_ids else {}
+        offers_by_id = {
+            o.id: o
+            for o in SpecialOfferProduct.objects.select_for_update().filter(id__in=offer_ids, is_active=True)
+        } if offer_ids else {}
 
         total_amount = 0
         order_items_to_create = []
-        for cid, qty, custom_note in requested_items:
-            combo = combos_by_id.get(cid)
-            if not combo:
-                return JsonResponse({'ok': False, 'error': 'One of the selected combos is no longer available.'}, status=400)
-            if combo.stock is not None:
-                if combo.stock < qty:
-                    return JsonResponse(
-                        {'ok': False, 'error': f'Only {combo.stock} left for "{combo.name}".'},
-                        status=400,
-                    )
-                combo.stock -= qty
-                combo.save(update_fields=['stock'])
+        for kind, iid, qty, custom_note in requested_items:
+            if kind == 'offer':
+                offer = offers_by_id.get(iid)
+                if not offer:
+                    return JsonResponse({'ok': False, 'error': 'One of the selected special offers is no longer available.'}, status=400)
+                if offer.stock is not None:
+                    if offer.stock < qty:
+                        return JsonResponse(
+                            {'ok': False, 'error': f'Only {offer.stock} left for "{offer.title}".'},
+                            status=400,
+                        )
+                    offer.stock -= qty
+                    offer.save(update_fields=['stock'])
 
-            total_amount += combo.price * qty
-            order_items_to_create.append(
-                OrderItem(
-                    combo=combo,
-                    combo_name=combo.name,
-                    unit_price=combo.price,
-                    quantity=qty,
-                    custom_note=custom_note,
+                total_amount += offer.offer_price * qty
+                order_items_to_create.append(
+                    OrderItem(
+                        special_offer=offer,
+                        combo_name=offer.title,
+                        unit_price=offer.offer_price,
+                        quantity=qty,
+                        custom_note=custom_note,
+                    )
                 )
-            )
+            else:
+                combo = combos_by_id.get(iid)
+                if not combo:
+                    return JsonResponse({'ok': False, 'error': 'One of the selected combos is no longer available.'}, status=400)
+                if combo.stock is not None:
+                    if combo.stock < qty:
+                        return JsonResponse(
+                            {'ok': False, 'error': f'Only {combo.stock} left for "{combo.name}".'},
+                            status=400,
+                        )
+                    combo.stock -= qty
+                    combo.save(update_fields=['stock'])
+
+                total_amount += combo.price * qty
+                order_items_to_create.append(
+                    OrderItem(
+                        combo=combo,
+                        combo_name=combo.name,
+                        unit_price=combo.price,
+                        quantity=qty,
+                        custom_note=custom_note,
+                    )
+                )
 
         order = Order.objects.create(
             order_code=generate_order_code(),
@@ -483,6 +531,7 @@ def admin_save_combo(request):
     items_text = (request.POST.get('items_text') or '').strip()
     custom_options_text = (request.POST.get('custom_options_text') or '').strip()
     image_url = normalize_image_url(request.POST.get('image_url') or '')
+    extra_image_urls = (request.POST.get('extra_image_urls') or '').strip()
     video_url = (request.POST.get('video_url') or '').strip()
     uploaded_image = request.FILES.get('image')
 
@@ -534,6 +583,7 @@ def admin_save_combo(request):
     combo.badge = badge
     combo.items_text = items_text
     combo.custom_options_text = custom_options_text
+    combo.extra_image_urls = extra_image_urls
     combo.video_url = video_url
     combo.price = price
     combo.original_price = original_price
@@ -590,6 +640,8 @@ def _serialize_special_offer(offer: SpecialOfferProduct) -> dict:
         'discount_percent': offer.discount_percent,
         'image_url': offer.display_image_url,
         'raw_image_url': offer.image_url,
+        'extra_image_urls': offer.extra_image_urls,
+        'gallery_urls': offer.gallery_urls,
         'video_url': offer.video_url,
         'stock': offer.stock,
         'is_active': offer.is_active,
@@ -606,6 +658,7 @@ def admin_save_special_offer(request):
     offer_badge = (request.POST.get('offer_badge') or '').strip()
     description = (request.POST.get('description') or '').strip()
     image_url = normalize_image_url(request.POST.get('image_url') or '')
+    extra_image_urls = (request.POST.get('extra_image_urls') or '').strip()
     video_url = (request.POST.get('video_url') or '').strip()
     uploaded_image = request.FILES.get('image')
 
@@ -656,6 +709,7 @@ def admin_save_special_offer(request):
     offer.description = description
     offer.offer_price = offer_price
     offer.original_price = original_price
+    offer.extra_image_urls = extra_image_urls
     offer.video_url = video_url
     offer.stock = stock
     offer.is_active = is_active

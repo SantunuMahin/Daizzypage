@@ -32,7 +32,7 @@
     <a href="{% url 'giveaway:order_page' %}" id="phase-tab-order" class="phase-pill">
       <span class="phase-pill-num num">2</span>
       <span>Order &amp; Checkout</span>
-      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0</span>
+      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0 items</span>
     </a>
   </nav>
 </section>
@@ -49,15 +49,25 @@
         data-combo-original="{{ combo.original_price|default_if_none:'' }}"
         data-combo-stock="{{ combo.stock|default_if_none:'' }}"
       >
-        <div class="combo-media">
+        <div class="combo-media" {% if combo.gallery_urls|length > 1 %}data-gallery='{{ combo.gallery_urls|join:"|" }}'{% endif %}>
           <img
             src="{{ combo.display_image_url }}"
             alt="{{ combo.name }}"
             loading="lazy"
             decoding="async"
             referrerpolicy="no-referrer"
+            data-gallery-img
             onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
           >
+          {% if combo.gallery_urls|length > 1 %}
+            <button type="button" class="gallery-nav-btn gallery-prev" data-gallery-prev aria-label="Previous image">‹</button>
+            <button type="button" class="gallery-nav-btn gallery-next" data-gallery-next aria-label="Next image">›</button>
+            <div class="gallery-dots" aria-label="Image selector">
+              {% for img_url in combo.gallery_urls %}
+                <button type="button" class="gallery-dot {% if forloop.first %}is-active{% endif %}" data-gallery-dot="{{ forloop.counter0 }}" aria-label="Show image {{ forloop.counter }}"></button>
+              {% endfor %}
+            </div>
+          {% endif %}
           {% if combo.badge %}
             <span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>
           {% endif %}
@@ -287,5 +297,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=28"></script>
+<script defer src="{% static 'js/order.js' %}?v=45"></script>
 {% endblock %}

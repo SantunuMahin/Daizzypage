@@ -247,6 +247,8 @@
         const fileEl = document.getElementById('combo-image-file');
         if (fileEl) fileEl.value = '';
         document.getElementById('combo-image-url').value = btn.dataset.imageUrl || '';
+        const extraImgEl = document.getElementById('combo-extra-image-urls');
+        if (extraImgEl) extraImgEl.value = btn.dataset.extraImageUrls || '';
         const videoEl = document.getElementById('combo-video-url');
         if (videoEl) videoEl.value = btn.dataset.videoUrl || '';
         document.getElementById('combo-active').checked = btn.dataset.active === '1';
@@ -373,6 +375,8 @@
         document.getElementById('offer-stock').value = btn.dataset.stock || '';
         document.getElementById('offer-sort').value = btn.dataset.sort || '0';
         document.getElementById('offer-image-url').value = btn.dataset.imageUrl || '';
+        const extraOfferImgEl = document.getElementById('offer-extra-image-urls');
+        if (extraOfferImgEl) extraOfferImgEl.value = btn.dataset.extraImageUrls || '';
         document.getElementById('offer-video-url').value = btn.dataset.videoUrl || '';
         document.getElementById('offer-active').checked = btn.dataset.active === '1';
         heading.textContent = `Editing: ${btn.dataset.title}`;

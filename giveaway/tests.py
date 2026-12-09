@@ -736,18 +736,68 @@ class HttpErrorHandlersTests(TestCase):
                 'description': 'Soft handmade pouch on special offer.',
                 'offer_price': '300',
                 'original_price': '400',
+                'image_url': 'https://example.com/offer-1.jpg',
+                'extra_image_urls': 'https://example.com/offer-2.jpg\nhttps://example.com/offer-3.jpg',
                 'is_active': '1',
             },
         )
         self.assertEqual(create_res.status_code, 200)
         offer_id = create_res.json()['offer']['id']
         self.assertEqual(create_res.json()['offer']['savings'], 100)
+        self.assertEqual(len(create_res.json()['offer']['gallery_urls']), 3)
 
         page_res = views.special_offers_page(RequestFactory().get('/special-offers/'))
         self.assertEqual(page_res.status_code, 200)
         self.assertContains(page_res, 'Daisy Velvet Pouch')
         self.assertContains(page_res, '25% OFF')
         self.assertContains(page_res, 'Save ৳100')
+        self.assertContains(page_res, 'gallery-nav-btn')
+        self.assertContains(page_res, 'https://example.com/offer-2.jpg')
+        self.assertContains(page_res, 'data-select-offer')
+        self.assertContains(page_res, 'Order on Page')
+        self.assertNotContains(page_res, 'Order on WhatsApp')
+
+        # Customer can place an order for a special offer product via /api/orders/
+        ord_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                'customer_name': 'Rafi Ahmed',
+                'phone': '01711223344',
+                'full_address': 'Station Road, Feni',
+                'delivery_zone': 'inside_feni',
+                'advance_payment_phone': 'Yes',
+                'items': [{'offer_id': offer_id, 'quantity': 2}],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(ord_res.status_code, 201)
+        self.assertEqual(ord_res.json()['order']['total_amount'], 660)  # 300*2 + 60 delivery
+
+        # Customer can also combine both ComboProduct and SpecialOfferProduct in one order
+        combo = ComboProduct.objects.create(
+            name='Mini Gift Combo',
+            items_text='1. Candle – 1 pc',
+            price=450,
+            is_active=True,
+        )
+        mixed_res = self.client.post(
+            reverse('giveaway:api_create_order'),
+            data=json.dumps({
+                'customer_name': 'Nabila Tasnim',
+                'phone': '01811223344',
+                'full_address': 'Dhanmondi, Dhaka',
+                'delivery_zone': 'outside_feni',
+                'advance_payment_phone': 'Yes',
+                'items': [
+                    {'combo_id': combo.id, 'quantity': 1, 'custom_note': 'Pastel'},
+                    {'offer_id': offer_id, 'quantity': 1},
+                ],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(mixed_res.status_code, 201)
+        self.assertEqual(mixed_res.json()['order']['total_amount'], 870)  # 450 + 300 + 120 delivery
+        self.assertEqual(len(mixed_res.json()['order']['items']), 2)
 
         toggle_res = self.client.post(reverse('giveaway:admin_toggle_special_offer', args=[offer_id]))
         self.assertEqual(toggle_res.status_code, 200)

@@ -12,97 +12,74 @@
         Review your selected combos, enter your delivery address, and confirm your order.
       </p>
     </div>
-    <div class="order-hero-actions">
-      <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">
+    <div class="order-hero-actions" style="display:flex; flex-wrap:wrap; gap:8px;">
+      <a href="{% url 'giveaway:combo_page' %}" id="back-to-combos-btn" class="btn btn-glass btn-sm">
         <i data-lucide="arrow-left" width="15" height="15"></i>
-        <span>Back to Combos</span>
+        <span id="back-to-combos-label">Back to Combos</span>
+      </a>
+      <a href="{% url 'giveaway:special_offers_page' %}" id="add-other-type-btn" class="btn btn-glass btn-sm">
+        <i data-lucide="plus" width="15" height="15"></i>
+        <span id="add-other-type-label">Add Special Offers</span>
       </a>
     </div>
   </div>
   <nav class="phase-stepper" aria-label="Order steps">
     <a href="{% url 'giveaway:combo_page' %}" id="phase-tab-combos" class="phase-pill is-done">
-      <span class="phase-pill-num num">1</span>
-      <span>Choose Combos</span>
+      <span class="phase-pill-num num" aria-hidden="true">✓</span>
+      <span id="phase-tab-step1-label">Choose Combos</span>
     </a>
     <span class="phase-divider" aria-hidden="true">›</span>
     <a href="{% url 'giveaway:order_page' %}" id="phase-tab-order" class="phase-pill is-active" aria-current="step">
       <span class="phase-pill-num num">2</span>
       <span>Order &amp; Checkout</span>
-      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0</span>
+      <span id="phase-tab-count" class="phase-pill-count num" style="display:none;">0 items</span>
     </a>
   </nav>
 </section>
 
 <script id="combos-data" type="application/json">{{ combos_json|safe }}</script>
+<script id="offers-data" type="application/json">{{ offers_json|safe }}</script>
 
 <section id="phase-order" class="order-phase" data-page-phase="order" aria-label="Phase 2: Order checkout">
-  <div class="order-phase-checkout-wrap">
-    <div id="order-empty-state" class="glass-2" style="display:none; padding:36px; text-align:center; margin-bottom:20px;">
-      <h2 class="card-title" style="margin:0 0 8px;">Your combo cart is empty</h2>
-      <p class="muted" style="margin:0 0 18px;">Pick at least one combo first, then return here to place your order.</p>
+  <div id="order-empty-state" class="glass-2 order-empty-card" style="display:none;">
+    <div class="order-empty-icon" aria-hidden="true">
+      <i data-lucide="shopping-bag" width="28" height="28"></i>
+    </div>
+    <h2 class="card-title" style="margin:0 0 8px;">Your combo cart is empty</h2>
+    <p class="muted" style="margin:0 0 20px; max-width:42ch;">
+      Pick a combo or special offer product first, then return here to complete your delivery details.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
       <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">
         <span>Choose Combos</span>
         <i data-lucide="arrow-right" width="16" height="16"></i>
       </a>
-    </div>
-
-    <div class="phase-back-row">
-      <a href="{% url 'giveaway:combo_page' %}" id="back-to-combos-btn" class="btn btn-glass btn-sm">
-        <i data-lucide="arrow-left" width="15" height="15"></i>
-        <span>Back to Combos</span>
+      <a href="{% url 'giveaway:special_offers_page' %}" class="btn btn-glass">
+        <span>Special Offers</span>
       </a>
-      <span class="muted" style="font-size:0.84rem;">You can go back anytime to add or edit combos.</span>
     </div>
+  </div>
 
-    <aside id="checkout-panel" class="glass-2 checkout-panel" aria-labelledby="checkout-heading">
-      <div class="checkout-header">
-        <div>
-          <h2 id="checkout-heading" class="card-title" style="font-size:1.3rem; margin:0;">Order Summary &amp; Checkout</h2>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span id="checkout-count-pill" class="pill-tag pill-lavender num">0 selected</span>
-          <button type="button" id="clear-cart-btn" class="checkout-clear-btn" style="display:none;">Clear</button>
-        </div>
-      </div>
+  <div id="checkout-panel" class="checkout-pro-grid" aria-labelledby="checkout-heading">
+    <form id="order-form" class="checkout-form-col" novalidate>
+      {% csrf_token %}
 
-      <div class="checkout-step-head">
-        <span class="checkout-step-badge num">1</span>
-        <span>Your Selected Combos</span>
-      </div>
-
-      <div id="selected-summary" class="glass-1 checkout-summary-box">
-        <div id="selected-items-list" class="summary-items-list">
-          <span class="muted">Select at least one combo to start your order.</span>
-        </div>
-        <div id="order-savings-row" class="summary-savings-row" style="display:none;">
-          <span>Combo Savings</span>
-          <span id="order-savings-display" class="pill-tag pill-success num">Saved ৳0</span>
-        </div>
-        <div id="order-delivery-row" class="summary-delivery-row">
-          <span>Delivery Charge <small id="order-delivery-zone-note" class="muted"></small></span>
-          <span id="order-delivery-display" class="num" style="font-weight:700;">Select area</span>
-        </div>
-        <div class="summary-total-row">
-          <span style="font-weight:600;">Total Payable</span>
-          <span class="big-number" id="order-total-display" style="font-size:1.45rem;">৳0</span>
-        </div>
-      </div>
-
-      <form id="order-form" novalidate style="display:flex; flex-direction:column; gap:13px;">
-        {% csrf_token %}
+      <div class="glass-2 checkout-card-block">
         <div class="checkout-step-head">
-          <span class="checkout-step-badge num">2</span>
+          <span class="checkout-step-badge num">1</span>
           <span>Delivery Details</span>
         </div>
 
-        <div class="field">
-          <label class="field-label" for="customer_name">Full Name</label>
-          <input class="input" type="text" id="customer_name" name="customer_name" autocomplete="name" placeholder="Enter your full name" required>
-        </div>
+        <div class="checkout-fields-row">
+          <div class="field">
+            <label class="field-label" for="customer_name">Full Name</label>
+            <input class="input" type="text" id="customer_name" name="customer_name" autocomplete="name" placeholder="Enter your full name" required>
+          </div>
 
-        <div class="field">
-          <label class="field-label" for="phone">Phone Number</label>
-          <input class="input num" type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="017XXXXXXXX" required>
+          <div class="field">
+            <label class="field-label" for="phone">Phone Number</label>
+            <input class="input num" type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="017XXXXXXXX" required>
+          </div>
         </div>
 
         <div class="field">
@@ -129,9 +106,11 @@
             </button>
           </div>
         </div>
+      </div>
 
-        <div class="checkout-step-head" style="margin-top:4px;">
-          <span class="checkout-step-badge num">3</span>
+      <div class="glass-2 checkout-card-block">
+        <div class="checkout-step-head">
+          <span class="checkout-step-badge num">2</span>
           <span>Delivery Advance Payment</span>
         </div>
 
@@ -189,30 +168,62 @@
             >
           </div>
         </div>
+      </div>
+    </form>
 
-        <div id="order-error-box" class="checkout-alert" role="alert" style="display:none;"></div>
+    <aside class="glass-2 checkout-summary-col">
+      <div class="checkout-header">
+        <div>
+          <h2 id="checkout-heading" class="card-title" style="font-size:1.25rem; margin:0;">Order Summary</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="checkout-count-pill" class="pill-tag pill-lavender num">0 selected</span>
+          <button type="button" id="clear-cart-btn" class="checkout-clear-btn" style="display:none;">Clear</button>
+        </div>
+      </div>
 
-        <button
-          type="submit"
-          id="place-order-btn"
-          class="btn btn-accent"
-          style="width:100%;"
-        >
-          <i data-lucide="check-circle" width="18" height="18"></i>
-          <span id="place-order-label">Place Order</span>
-        </button>
-        <p class="muted" style="margin:0; font-size:0.78rem; text-align:center;">
-          {% if config.status == 'active' %}
-            {% if config.count_pending_orders %}
-              Your order counts toward your leaderboard rank immediately.
-            {% else %}
-              Your order counts toward your leaderboard rank once verified by our team.
-            {% endif %}
+      <div id="selected-summary" class="glass-1 checkout-summary-box">
+        <div id="selected-items-list" class="summary-items-list">
+          <span class="muted">Select at least one combo to start your order.</span>
+        </div>
+        <div id="order-savings-row" class="summary-savings-row" style="display:none;">
+          <span>Combo Savings</span>
+          <span id="order-savings-display" class="pill-tag pill-success num">Saved ৳0</span>
+        </div>
+        <div id="order-delivery-row" class="summary-delivery-row">
+          <span>Delivery Charge <small id="order-delivery-zone-note" class="muted"></small></span>
+          <span id="order-delivery-display" class="num" style="font-weight:700;">Select area</span>
+        </div>
+        <div class="summary-total-row">
+          <span style="font-weight:600;">Total Payable</span>
+          <span class="big-number" id="order-total-display" style="font-size:1.45rem;">৳0</span>
+        </div>
+      </div>
+
+      <div id="order-error-box" class="checkout-alert" role="alert" style="display:none; margin-bottom:12px;"></div>
+
+      <button
+        type="submit"
+        form="order-form"
+        id="place-order-btn"
+        class="btn btn-accent"
+        style="width:100%;"
+      >
+        <i data-lucide="check-circle" width="18" height="18"></i>
+        <span id="place-order-label">Place Order</span>
+      </button>
+
+      <p class="muted" style="margin:10px 0 0; font-size:0.78rem; text-align:center;">
+        {% if config.status == 'active' %}
+          {% if config.count_pending_orders %}
+            Your order counts toward your leaderboard rank immediately.
           {% else %}
-            Order directly anytime — our team will verify your details and confirm your delivery shortly.
+            Your order counts toward your leaderboard rank once verified by our team.
           {% endif %}
-        </p>
-      </form>
+        {% else %}
+          Order directly anytime — our team will verify your details and confirm your delivery shortly.
+        {% endif %}
+      </p>
     </aside>
   </div>
 </section>
@@ -262,5 +273,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=28"></script>
+<script defer src="{% static 'js/order.js' %}?v=45"></script>
 {% endblock %}
