@@ -1109,6 +1109,62 @@
       });
     }
 
+    // Share button on combo & special offer cards (includes product image when supported)
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-share-product]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const title = btn.dataset.shareTitle || 'Daizzy.online';
+      const price = btn.dataset.sharePrice ? ` (৳${btn.dataset.sharePrice})` : '';
+      const paramKey = btn.dataset.shareParam || '';
+      const paramVal = btn.dataset.shareId || '';
+      const query = paramKey && paramVal ? `?${encodeURIComponent(paramKey)}=${encodeURIComponent(paramVal)}` : '';
+      const anchor = btn.dataset.shareAnchor ? `#${btn.dataset.shareAnchor}` : '';
+      const url = `${window.location.origin}${window.location.pathname}${query}${anchor}`;
+      const shareText = `Check out ${title}${price} on Daizzy.online!`;
+      const cardImg = btn.closest('.combo-card')?.querySelector('[data-gallery-img]')?.src || btn.dataset.shareImage || '';
+
+      if (navigator.share) {
+        if (cardImg && typeof File === 'function' && navigator.canShare) {
+          try {
+            const resp = await fetch(cardImg, { mode: 'cors' });
+            if (resp.ok) {
+              const blob = await resp.blob();
+              if (blob.type.startsWith('image/')) {
+                const ext = blob.type.split('/')[1]?.split(';')[0] || 'jpg';
+                const file = new File([blob], `daizzy-product.${ext}`, { type: blob.type });
+                const payloadWithFile = {
+                  title: `${title} — Daizzy.online`,
+                  text: `${shareText}\n${url}`,
+                  url,
+                  files: [file],
+                };
+                if (navigator.canShare(payloadWithFile)) {
+                  await navigator.share(payloadWithFile);
+                  return;
+                }
+              }
+            }
+          } catch (_) {
+            // Fall back to standard URL share if CORS or file sharing is unsupported
+          }
+        }
+        try {
+          await navigator.share({ title: `${title} — Daizzy.online`, text: shareText, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        if (window.Daizzy) window.Daizzy.showToast('Product link copied!', 'success');
+      } catch (_) {
+        if (window.Daizzy) window.Daizzy.showToast(url, 'info');
+      }
+    });
+
     updateSummary();
   });
 })();

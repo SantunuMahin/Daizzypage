@@ -9,13 +9,13 @@
     <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;">
       {% if config.status == 'coming_soon' %}
         <span class="pill-tag pill-lavender">
-          <i data-lucide="calendar-clock" width="14" height="14"></i>
+          <span class="live-dot is-lavender" aria-hidden="true"></span>
           <span>Coming Soon • Shop Open</span>
         </span>
       {% elif config.status == 'active' %}
         <span class="pill-tag pill-success">
-          <i data-lucide="sparkles" width="14" height="14"></i>
-          <span>Live Event • Ends 21 Dec 2026</span>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live Event • Ends {{ config.deadline|date:"j M Y" }}</span>
         </span>
       {% elif config.status == 'winners_announced' %}
         <span class="pill-tag pill-gold">
@@ -84,9 +84,13 @@
     </div>
 
     <div class="hero-cta-row">
-      <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">
+      <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent btn-cta-shine">
         <i data-lucide="gift" width="17" height="17"></i>
         <span>{% if config.status == 'active' %}Order Combos &amp; Enter{% else %}Order Combos{% endif %}</span>
+      </a>
+      <a href="{% url 'giveaway:special_offers_page' %}" class="btn btn-glass">
+        <i data-lucide="sparkles" width="17" height="17"></i>
+        <span>Special Offers</span>
       </a>
       <a href="#leaderboard" class="btn btn-glass">
         <i data-lucide="bar-chart-3" width="17" height="17"></i>
@@ -154,7 +158,7 @@
       <span class="pill-tag pill-gold" style="margin-bottom:8px;">Rewards</span>
       <h2 id="prizes-heading" class="section-title">Grand Giveaway Prizes</h2>
     </div>
-    <p class="muted" style="margin:0;">Top buyers by 21 December win automatically.</p>
+    <p class="muted" style="margin:0;">Top buyers by {{ config.deadline|date:"j F" }} win automatically.</p>
   </div>
 
   <div class="prizes-grid">
@@ -191,7 +195,7 @@
       <span class="step-num num">1</span>
       <div>
         <div style="font-weight:700;">Select Your Combos</div>
-        <div class="muted" style="font-size:0.84rem;">Choose from curated gift and craft combos on our order page.</div>
+        <div class="muted" style="font-size:0.84rem;">Pick curated gift combos or special offers and customize your notes.</div>
       </div>
     </div>
     <div class="glass-1 step-card reveal" style="--i:1;">
@@ -205,7 +209,7 @@
       <span class="step-num num">3</span>
       <div>
         <div style="font-weight:700;">Climb the Standings</div>
-        <div class="muted" style="font-size:0.84rem;">The top 3 customers by 21 December win the grand prizes.</div>
+        <div class="muted" style="font-size:0.84rem;">The top 3 customers by {{ config.deadline|date:"j F" }} win the grand prizes.</div>
       </div>
     </div>
   </div>
@@ -217,7 +221,7 @@
       <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Live Standings</span>
       <h2 id="leaderboard-heading" class="section-title">Customer Leaderboard</h2>
     </div>
-    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+    <div class="leaderboard-meta-pills" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       {% if leaderboard.count_pending_orders %}
         <span class="pill-tag pill-success">Pending &amp; confirmed orders</span>
       {% else %}
@@ -226,9 +230,6 @@
       {% if leaderboard.mask_phone_publicly %}
         <span class="pill-tag">Privacy masked</span>
       {% endif %}
-      <button type="button" id="share-leaderboard-header-btn" class="icon-btn" style="width:38px;height:38px;" aria-label="Share live ranking link" title="Share live ranking link">
-        <i data-lucide="share-2" width="16" height="16"></i>
-      </button>
     </div>
   </div>
 
@@ -367,6 +368,8 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{% if config.status == 'winners_announced' %}
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script defer src="{% static 'js/event.js' %}?v=28"></script>
+{% endif %}
+<script defer src="{% static 'js/event.js' %}?v=53"></script>
 {% endblock %}

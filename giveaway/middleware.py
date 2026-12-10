@@ -1,10 +1,14 @@
 """Middleware for error formatting and lightweight unique-IP visitor tracking."""
 
+import sys
+import threading
 from urllib.parse import urlparse
 
-from django.db import IntegrityError
+from django.db import IntegrityError, close_old_connections
 from django.db.models import F
 from django.utils import timezone
+
+_IS_TEST = 'test' in sys.argv
 
 from .models import SiteVisitor
 from .views import error_405
@@ -54,6 +58,47 @@ def _extract_referrer(request) -> str:
         return raw[:255]
 
 
+def _record_visitor(ip: str, path: str, device: str, ua: str, ref: str) -> None:
+    is_home = path == '/'
+    is_order = path.startswith('/order')
+    try:
+        updates = {
+            'visit_count': F('visit_count') + 1,
+            'last_path': path[:200],
+            'device_type': device,
+            'user_agent': ua[:255],
+            'last_seen': timezone.now(),
+        }
+        if is_home:
+            updates['home_hits'] = F('home_hits') + 1
+        if is_order:
+            updates['order_hits'] = F('order_hits') + 1
+        if ref and ref != 'Direct':
+            updates['referrer'] = ref
+
+        updated = SiteVisitor.objects.filter(ip_address=ip).update(**updates)
+        if not updated:
+            try:
+                SiteVisitor.objects.create(
+                    ip_address=ip,
+                    visit_count=1,
+                    home_hits=1 if is_home else 0,
+                    order_hits=1 if is_order else 0,
+                    last_path=path[:200],
+                    device_type=device,
+                    user_agent=ua[:255],
+                    referrer=ref or 'Direct',
+                )
+            except IntegrityError:
+                SiteVisitor.objects.filter(ip_address=ip).update(**updates)
+    except Exception:
+        # Never block page rendering if analytics DB write fails
+        pass
+    finally:
+        if not _IS_TEST:
+            close_old_connections()
+
+
 class VisitorTrackingMiddleware:
     """Record unique visitor IPs and page view counts on public GET pages."""
 
@@ -65,6 +110,13 @@ class VisitorTrackingMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if request.method != 'GET' or response.status_code != 200:
+            return response
+
+        if (
+            request.headers.get('X-Prefetch') == '1'
+            or request.headers.get('Purpose') == 'prefetch'
+            or request.headers.get('Sec-Purpose', '').startswith('prefetch')
+        ):
             return response
 
         path = request.path or '/'
@@ -79,42 +131,15 @@ class VisitorTrackingMiddleware:
         ip = _extract_client_ip(request)
         device = _detect_device(ua)
         ref = _extract_referrer(request)
-        is_home = path == '/'
-        is_order = path.startswith('/order')
 
-        try:
-            updates = {
-                'visit_count': F('visit_count') + 1,
-                'last_path': path[:200],
-                'device_type': device,
-                'user_agent': ua[:255],
-                'last_seen': timezone.now(),
-            }
-            if is_home:
-                updates['home_hits'] = F('home_hits') + 1
-            if is_order:
-                updates['order_hits'] = F('order_hits') + 1
-            if ref and ref != 'Direct':
-                updates['referrer'] = ref
-
-            updated = SiteVisitor.objects.filter(ip_address=ip).update(**updates)
-            if not updated:
-                try:
-                    SiteVisitor.objects.create(
-                        ip_address=ip,
-                        visit_count=1,
-                        home_hits=1 if is_home else 0,
-                        order_hits=1 if is_order else 0,
-                        last_path=path[:200],
-                        device_type=device,
-                        user_agent=ua[:255],
-                        referrer=ref or 'Direct',
-                    )
-                except IntegrityError:
-                    SiteVisitor.objects.filter(ip_address=ip).update(**updates)
-        except Exception:
-            # Never block page rendering if analytics DB write fails
-            pass
+        if _IS_TEST:
+            _record_visitor(ip, path, device, ua, ref)
+        else:
+            threading.Thread(
+                target=_record_visitor,
+                args=(ip, path, device, ua, ref),
+                daemon=True,
+            ).start()
 
         return response
 

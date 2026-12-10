@@ -38,7 +38,16 @@
       dEl.textContent = String(days).padStart(2, '0');
       hEl.textContent = String(hours).padStart(2, '0');
       mEl.textContent = String(mins).padStart(2, '0');
-      sEl.textContent = String(secs).padStart(2, '0');
+      const secText = String(secs).padStart(2, '0');
+      if (sEl.textContent !== secText) {
+        sEl.textContent = secText;
+        const secTile = sEl.closest('.countdown-tile');
+        if (secTile && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          secTile.classList.remove('is-ticking');
+          void secTile.offsetWidth;
+          secTile.classList.add('is-ticking');
+        }
+      }
 
       const urgent = totalSeconds <= 60;
       grid.querySelectorAll('.countdown-tile').forEach((tile) => {
@@ -48,6 +57,49 @@
 
     tick();
     setInterval(tick, 1000);
+  }
+
+  function initCountUpStats() {
+    const els = Array.from(document.querySelectorAll('[data-countup]'));
+    if (!els.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    function animateEl(el) {
+      if (el.dataset.counted === '1') return;
+      el.dataset.counted = '1';
+      const target = Math.max(0, Number(el.dataset.countup || 0));
+      if (!target) {
+        el.textContent = '0';
+        return;
+      }
+      const duration = 680;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (t < 1) requestAnimationFrame(step);
+        else el.textContent = String(target);
+      }
+      requestAnimationFrame(step);
+    }
+
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateEl(entry.target);
+              obs.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      els.forEach((el) => obs.observe(el));
+    } else {
+      els.forEach(animateEl);
+    }
   }
 
   function maybeCelebrateWinners() {
@@ -398,5 +450,7 @@
         fetchLeaderboard(false);
       }
     }, 15000);
+
+    initCountUpStats();
   });
 })();

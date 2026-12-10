@@ -10,6 +10,7 @@
     content="Daizzy.online Year-End Grand Giveaway 2026 — Shop handcrafted combos, climb the live order leaderboard, and win exciting prizes by 21 December 2026.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,60,400..600&family=Hind+Siliguri:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
@@ -20,7 +21,13 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="{% static 'images/icon-192.png' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'images/daizzy-logo.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=46">
+  <link rel="stylesheet" href="{% static 'css/daizzy.css' %}?v=53">
+  {% block og_meta %}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Daizzy.online — Curated Combos &amp; Special Offers">
+    <meta property="og:description" content="Shop handcrafted gift combos and special offer products on Daizzy.online.">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/icon-512.png' %}">
+  {% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -257,7 +264,10 @@
   </div>
 
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script defer src="{% static 'js/core.js' %}?v=46"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script defer src="{% static 'js/core.js' %}?v=53"></script>
+  <script type="speculationrules">
+    {"prefetch":[{"source":"list","urls":["/","/combo/","/special-offers/","/order/"],"eagerness":"moderate"}]}
+  </script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
   </script>
   </script>
   </script>

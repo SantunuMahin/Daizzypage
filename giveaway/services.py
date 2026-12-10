@@ -10,19 +10,20 @@ from django.db import transaction
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from .models import ComboProduct, EventConfig, Order
+from .models import ComboProduct, EventConfig, Order, SpecialOfferProduct
 
-CACHE_TTL = 30
+CACHE_TTL = 300
 _IS_TEST = 'test' in sys.argv
 _KEY_EVENT = 'daizzy:event_config'
 _KEY_COMBOS = 'daizzy:active_combos'
+_KEY_OFFERS = 'daizzy:active_offers'
 _KEY_LB_MASKED = 'daizzy:lb:masked'
 _KEY_LB_UNMASKED = 'daizzy:lb:unmasked'
 
 
 def invalidate_giveaway_cache() -> None:
-    """Clear cached event, combos, and leaderboard entries after any write."""
-    cache.delete_many([_KEY_EVENT, _KEY_COMBOS, _KEY_LB_MASKED, _KEY_LB_UNMASKED])
+    """Clear cached event, combos, offers, and leaderboard entries after any write."""
+    cache.delete_many([_KEY_EVENT, _KEY_COMBOS, _KEY_OFFERS, _KEY_LB_MASKED, _KEY_LB_UNMASKED])
 
 STARTER_COMBOS = [
     {
@@ -206,6 +207,19 @@ def get_active_combos() -> list[ComboProduct]:
     if not _IS_TEST:
         cache.set(_KEY_COMBOS, combos, CACHE_TTL)
     return combos
+
+
+def get_active_special_offers() -> list[SpecialOfferProduct]:
+    """Return active special offer products with in-memory caching."""
+    if not _IS_TEST:
+        cached = cache.get(_KEY_OFFERS)
+        if cached is not None:
+            return cached
+
+    offers = list(SpecialOfferProduct.objects.filter(is_active=True))
+    if not _IS_TEST:
+        cache.set(_KEY_OFFERS, offers, CACHE_TTL)
+    return offers
 
 
 def get_leaderboard(include_unmasked: bool = False, search_query: str = '') -> dict:

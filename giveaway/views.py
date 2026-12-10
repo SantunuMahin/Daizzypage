@@ -19,6 +19,7 @@ from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, Sp
 from .services import (
     generate_order_code,
     get_active_combos,
+    get_active_special_offers,
     get_event_config,
     get_leaderboard,
     invalidate_giveaway_cache,
@@ -156,6 +157,11 @@ def combo_page(request):
     """Phase 1: Combo showcase and selection page (/combo/)."""
     config = get_event_config()
     combos = get_active_combos()
+    shared_combo = None
+    combo_param = (request.GET.get('combo') or '').strip()
+    if combo_param.isdigit():
+        cid = int(combo_param)
+        shared_combo = next((c for c in combos if c.id == cid), None)
 
     return render(
         request,
@@ -163,6 +169,7 @@ def combo_page(request):
         {
             'config': config,
             'combos': combos,
+            'shared_combo': shared_combo,
             'active_nav': 'combo',
         },
     )
@@ -173,7 +180,7 @@ def order_page(request):
     """Phase 2: Customer order checkout page (/order/)."""
     config = get_event_config()
     combos = get_active_combos()
-    offers = list(SpecialOfferProduct.objects.filter(is_active=True))
+    offers = get_active_special_offers()
     combos_payload = {
         str(c.id): {
             'id': c.id,
@@ -212,7 +219,12 @@ def order_page(request):
 def special_offers_page(request):
     """Special Offer Products showcase page (/special-offers/)."""
     config = get_event_config()
-    offers = list(SpecialOfferProduct.objects.filter(is_active=True))
+    offers = get_active_special_offers()
+    shared_offer = None
+    offer_param = (request.GET.get('offer') or '').strip()
+    if offer_param.isdigit():
+        oid = int(offer_param)
+        shared_offer = next((o for o in offers if o.id == oid), None)
 
     return render(
         request,
@@ -220,6 +232,7 @@ def special_offers_page(request):
         {
             'config': config,
             'offers': offers,
+            'shared_offer': shared_offer,
             'active_nav': 'offers',
         },
     )
@@ -727,6 +740,7 @@ def admin_save_special_offer(request):
         offer.image_url = ''
 
     offer.save()
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'offer': _serialize_special_offer(offer)})
 
 
@@ -737,6 +751,7 @@ def admin_toggle_special_offer(request, offer_id: int):
     offer = get_object_or_404(SpecialOfferProduct, pk=offer_id)
     offer.is_active = not offer.is_active
     offer.save(update_fields=['is_active'])
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'offer': _serialize_special_offer(offer)})
 
 
@@ -746,6 +761,7 @@ def admin_delete_special_offer(request, offer_id: int):
     """Delete a special offer product."""
     offer = get_object_or_404(SpecialOfferProduct, pk=offer_id)
     offer.delete()
+    invalidate_giveaway_cache()
     return JsonResponse({'ok': True, 'deleted_id': offer_id})
 
 

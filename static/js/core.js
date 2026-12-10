@@ -96,7 +96,28 @@
       if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
       if (url.pathname.startsWith('/admin/api') || prefetched.has(url.pathname)) return;
       prefetched.add(url.pathname);
-      fetch(url.pathname + url.search, { credentials: 'same-origin' }).catch(() => null);
+      fetch(url.pathname + url.search, {
+        credentials: 'same-origin',
+        headers: { 'X-Prefetch': '1' },
+      }).catch(() => null);
+    }
+
+    // Warm primary customer routes on browser idle for instant switching
+    const warmRoutes = () => {
+      ['/', '/combo/', '/special-offers/', '/order/'].forEach((p) => {
+        if (p !== window.location.pathname && !prefetched.has(p)) {
+          prefetched.add(p);
+          fetch(p, {
+            credentials: 'same-origin',
+            headers: { 'X-Prefetch': '1' },
+          }).catch(() => null);
+        }
+      });
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(warmRoutes, { timeout: 1500 });
+    } else {
+      setTimeout(warmRoutes, 900);
     }
 
     document.addEventListener('pointerenter', (e) => prefetchLink(e.target), { capture: true, passive: true });

@@ -1,9 +1,13 @@
-const CACHE_NAME = 'daizzy-pwa-v42';
+const CACHE_NAME = 'daizzy-pwa-v49';
+const PREFETCH_CACHE = 'daizzy-prefetch-v49';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css?v=46',
-  '/static/js/core.js?v=46',
+  '/static/css/daizzy.css?v=53',
+  '/static/js/core.js?v=53',
+  '/static/js/order.js?v=53',
+  '/static/js/event.js?v=53',
   '/static/images/daizzy-logo.svg',
   '/static/images/icon-192.png',
+  'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -16,7 +20,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== PREFETCH_CACHE)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
@@ -27,6 +35,26 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // Cache Lucide CDN script with stale-while-revalidate for fast page switches
+  if (url.origin === 'https://unpkg.com' && url.pathname.includes('lucide')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const net = fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || net;
+      })
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api')) return;
 
@@ -48,15 +76,47 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then((res) => {
-        if (res && res.ok && request.mode === 'navigate') {
+  // Store idle/hover prefetched pages in PREFETCH_CACHE
+  if (request.headers.get('X-Prefetch') === '1') {
+    event.respondWith(
+      fetch(request).then((res) => {
+        if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(PREFETCH_CACHE).then((cache) => cache.put(url.pathname + url.search, copy));
         }
         return res;
       })
-      .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Serve freshly prefetched HTML immediately and refresh in background
+  if (request.mode === 'navigate') {
+    const cacheKey = url.pathname + url.search;
+    event.respondWith(
+      caches.open(PREFETCH_CACHE).then((pCache) =>
+        pCache.match(cacheKey).then((prefetched) => {
+          const networkPromise = fetch(request)
+            .then((res) => {
+              if (res && res.ok) {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then((c) => c.put(request, copy));
+                pCache.put(cacheKey, res.clone());
+              }
+              return res;
+            })
+            .catch(() => prefetched || caches.match(request));
+          if (prefetched) {
+            return prefetched;
+          }
+          return networkPromise;
+        })
+      )
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(request).catch(() => caches.match(request))
   );
 });
