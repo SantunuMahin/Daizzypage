@@ -117,14 +117,61 @@
   </div>
 
   <div>
-    <div class="poster-frame glass-2">
-      <img
-        src="{{ config.display_poster_url }}"
-        alt="{{ config.title }} Poster"
-        decoding="async"
-        referrerpolicy="no-referrer"
-        onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
-      >
+    <div class="poster-frame glass-2 {% if config.hero_video_info and config.hero_video_info.kind != 'external' %}has-video{% endif %}">
+      {% if config.hero_video_info %}
+        {% if config.hero_video_info.kind == 'video' %}
+          <video
+            class="hero-video-el"
+            src="{{ config.hero_video_info.embed_url }}"
+            poster="{{ config.display_poster_url }}"
+            controls
+            playsinline
+            muted
+            loop
+            autoplay
+            preload="metadata"
+          ></video>
+        {% elif config.hero_video_info.kind == 'iframe' %}
+          <div class="hero-video-embed">
+            <iframe
+              src="{{ config.hero_video_info.embed_url }}"
+              title="{{ config.title }} Video"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowfullscreen
+              loading="lazy"
+            ></iframe>
+          </div>
+        {% else %}
+          <img
+            src="{{ config.display_poster_url }}"
+            alt="{{ config.title }} Poster"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+          >
+          <a
+            href="{{ config.hero_video_info.watch_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="combo-video-trigger"
+            aria-label="Watch event video"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.14v14l11-7-11-7z"/>
+            </svg>
+            <span>Watch Video</span>
+          </a>
+        {% endif %}
+      {% else %}
+        <img
+          src="{{ config.display_poster_url }}"
+          alt="{{ config.title }} Poster"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+        >
+      {% endif %}
     </div>
     <div class="stats-strip">
       <div class="stat-tile glass-1">

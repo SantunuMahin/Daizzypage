@@ -180,6 +180,11 @@ class EventConfig(models.Model):
 
     poster_image = models.ImageField(upload_to='event/', blank=True, null=True)
     poster_url = models.URLField(max_length=1000, blank=True)
+    hero_video_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        help_text='Optional YouTube, Shorts, Vimeo, Google Drive, Facebook, or MP4 video URL shown instead of poster image.',
+    )
     advance_receiver_phone = models.CharField(
         max_length=40,
         default='+880 1611-193115',
@@ -199,6 +204,10 @@ class EventConfig(models.Model):
         return self.title
 
     @property
+    def hero_video_info(self) -> dict[str, str] | None:
+        return parse_video_info(self.hero_video_url)
+
+    @property
     def display_poster_url(self) -> str:
         if self.poster_image:
             try:
@@ -208,6 +217,8 @@ class EventConfig(models.Model):
                 return self.poster_image.url
         if self.poster_url:
             return normalize_image_url(self.poster_url)
+        if self.hero_video_info and self.hero_video_info.get('thumb_url'):
+            return self.hero_video_info['thumb_url']
         return '/static/images/giveaway-poster.jpg'
 
     @property

@@ -654,6 +654,29 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(combo_res, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
         self.assertContains(combo_res, 'combo-video-modal')
 
+        # Event Hero Video URL takes priority over poster image when set
+        ev_no_video = views.event_page(RequestFactory().get('/'))
+        self.assertNotContains(ev_no_video, 'hero-video-embed')
+        self.assertContains(ev_no_video, 'Poster')
+
+        cfg = get_event_config()
+        ev_update = self.client.post(
+            reverse('giveaway:admin_update_event'),
+            data={
+                'title': cfg.title,
+                'subtitle': cfg.subtitle,
+                'announcement_bn': cfg.announcement_bn,
+                'status': cfg.status,
+                'hero_video_url': 'https://youtu.be/dQw4w9WgXcQ',
+            },
+        )
+        self.assertEqual(ev_update.status_code, 200)
+        self.assertEqual(ev_update.json()['hero_video_url'], 'https://youtu.be/dQw4w9WgXcQ')
+
+        ev_with_video = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_with_video, 'hero-video-embed')
+        self.assertContains(ev_with_video, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
+
     def test_visitor_ip_tracking_and_admin_exports(self):
         rf = RequestFactory()
         mw = VisitorTrackingMiddleware(lambda req: HttpResponse('ok', status=200))

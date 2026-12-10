@@ -1,8 +1,8 @@
-const CACHE_NAME = 'daizzy-pwa-v49';
-const PREFETCH_CACHE = 'daizzy-prefetch-v49';
+const CACHE_NAME = 'daizzy-pwa-v50';
+const PREFETCH_CACHE = 'daizzy-prefetch-v50';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css?v=53',
-  '/static/js/core.js?v=53',
+  '/static/css/daizzy.css?v=54',
+  '/static/js/core.js?v=54',
   '/static/js/order.js?v=53',
   '/static/js/event.js?v=53',
   '/static/images/daizzy-logo.svg',

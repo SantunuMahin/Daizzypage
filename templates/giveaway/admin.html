@@ -766,6 +766,11 @@
               <span id="ev-poster-preview-status" class="muted" style="font-size:0.76rem;">Current poster preview</span>
             </div>
           </div>
+          <div class="field">
+            <label class="field-label" for="ev-hero-video-url">Event Hero Video URL (Priority over Poster Image)</label>
+            <input class="input" type="url" id="ev-hero-video-url" name="hero_video_url" value="{{ config.hero_video_url }}" placeholder="https://www.youtube.com/watch?v=... or Shorts / Vimeo / Drive / MP4">
+            <span class="muted" style="font-size:0.75rem;">If a video URL is provided, it plays in the Event Hero section; otherwise the poster image is shown.</span>
+          </div>
         </div>
 
         <div class="glass-1" style="padding:14px; display:flex; flex-direction:column; gap:10px;">

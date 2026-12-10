@@ -917,6 +917,8 @@ def admin_update_event(request):
     config.prize_3_desc = (request.POST.get('prize_3_desc') or config.prize_3_desc).strip()
 
     poster_url = normalize_image_url(request.POST.get('poster_url') or '')
+    if 'hero_video_url' in request.POST:
+        config.hero_video_url = (request.POST.get('hero_video_url') or '').strip()
     advance_receiver = (request.POST.get('advance_receiver_phone') or '').strip()
     if advance_receiver:
         config.advance_receiver_phone = advance_receiver
@@ -948,6 +950,7 @@ def admin_update_event(request):
             'mask_phone_publicly': config.mask_phone_publicly,
             'count_pending_orders': config.count_pending_orders,
             'poster_url': config.display_poster_url,
+            'hero_video_url': config.hero_video_url,
         }
     )
 
