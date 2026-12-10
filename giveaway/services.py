@@ -7,23 +7,27 @@ import sys
 
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Avg
+from django.utils import timezone
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from .models import ComboProduct, EventConfig, Order, SpecialOfferProduct
+from .models import ComboProduct, EventConfig, EventLoveReaction, EventReview, Order, SpecialOfferProduct
 
 CACHE_TTL = 300
 _IS_TEST = 'test' in sys.argv
 _KEY_EVENT = 'daizzy:event_config'
 _KEY_COMBOS = 'daizzy:active_combos'
 _KEY_OFFERS = 'daizzy:active_offers'
+_KEY_REVIEWS = 'daizzy:event_reviews'
+_KEY_ACTIVITY = 'daizzy:activity_feed'
 _KEY_LB_MASKED = 'daizzy:lb:masked'
 _KEY_LB_UNMASKED = 'daizzy:lb:unmasked'
 
 
 def invalidate_giveaway_cache() -> None:
-    """Clear cached event, combos, offers, and leaderboard entries after any write."""
-    cache.delete_many([_KEY_EVENT, _KEY_COMBOS, _KEY_OFFERS, _KEY_LB_MASKED, _KEY_LB_UNMASKED])
+    """Clear cached event, combos, offers, reviews, activity, and leaderboard entries after any write."""
+    cache.delete_many([_KEY_EVENT, _KEY_COMBOS, _KEY_OFFERS, _KEY_REVIEWS, _KEY_ACTIVITY, _KEY_LB_MASKED, _KEY_LB_UNMASKED])
 
 STARTER_COMBOS = [
     {
@@ -38,7 +42,7 @@ STARTER_COMBOS = [
         'price': 1290,
         'original_price': 1650,
         'stock': 18,
-        'image_url': '/static/images/giveaway-poster.jpg',
+        'image_url': '/static/images/icon-512.png',
         'sort_order': 1,
     },
     {
@@ -53,7 +57,7 @@ STARTER_COMBOS = [
         'price': 890,
         'original_price': 1150,
         'stock': 24,
-        'image_url': '/static/images/giveaway-poster.jpg',
+        'image_url': '/static/images/icon-512.png',
         'sort_order': 2,
     },
     {
@@ -67,7 +71,7 @@ STARTER_COMBOS = [
         'price': 590,
         'original_price': 750,
         'stock': 12,
-        'image_url': '/static/images/giveaway-poster.jpg',
+        'image_url': '/static/images/icon-512.png',
         'sort_order': 3,
     },
 ]
@@ -220,6 +224,80 @@ def get_active_special_offers() -> list[SpecialOfferProduct]:
     if not _IS_TEST:
         cache.set(_KEY_OFFERS, offers, CACHE_TTL)
     return offers
+
+
+def get_event_reviews_summary(limit: int = 24) -> dict:
+    """Return approved event reviews, total count, and average rating with caching."""
+    if not _IS_TEST:
+        cached = cache.get(_KEY_REVIEWS)
+        if cached is not None:
+            return cached
+
+    qs = EventReview.objects.filter(is_approved=True)
+    total_reviews = qs.count()
+    avg_val = qs.aggregate(avg=Avg('rating'))['avg']
+    avg_rating = round(float(avg_val), 1) if avg_val is not None else 5.0
+    rows = [
+        {
+            'id': r.id,
+            'reviewer_name': r.reviewer_name,
+            'initials': r.initials,
+            'rating': r.rating,
+            'loved': r.loved,
+            'comment': r.comment,
+            'created_display': timezone.localtime(r.created_at).strftime('%d %b %Y'),
+        }
+        for r in qs[:limit]
+    ]
+    data = {
+        'reviews': rows,
+        'total_reviews': total_reviews,
+        'avg_rating': avg_rating,
+    }
+    if not _IS_TEST:
+        cache.set(_KEY_REVIEWS, data, CACHE_TTL)
+    return data
+
+
+def _anonymize_first_name(full_name: str) -> str:
+    parts = [p for p in (full_name or '').strip().split() if p]
+    if not parts:
+        return 'A customer'
+    if len(parts) == 1:
+        return parts[0]
+    return f'{parts[0]} {parts[-1][0].upper()}.'
+
+
+def get_recent_activity_feed(limit: int = 6) -> list[dict]:
+    """Return anonymized recent order highlights for the live social-proof ticker."""
+    if not _IS_TEST:
+        cached = cache.get(_KEY_ACTIVITY)
+        if cached is not None:
+            return cached
+
+    config = get_event_config()
+    statuses = [Order.STATUS_CONFIRMED]
+    if config.count_pending_orders:
+        statuses.append(Order.STATUS_PENDING)
+
+    recent_orders = (
+        Order.objects.filter(status__in=statuses)
+        .prefetch_related('items')
+        .order_by('-created_at')[:limit]
+    )
+    feed = []
+    for ord_obj in recent_orders:
+        first_item = next(iter(ord_obj.items.all()), None)
+        item_label = (first_item.combo_name.split('|')[0].strip() if first_item else 'a Daizzy Combo')
+        feed.append({
+            'buyer': _anonymize_first_name(ord_obj.customer_name),
+            'item': item_label,
+            'zone': ord_obj.get_delivery_zone_display(),
+        })
+
+    if not _IS_TEST:
+        cache.set(_KEY_ACTIVITY, feed, CACHE_TTL)
+    return feed
 
 
 def get_leaderboard(include_unmasked: bool = False, search_query: str = '') -> dict:

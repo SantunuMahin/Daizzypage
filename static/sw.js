@@ -1,10 +1,10 @@
-const CACHE_NAME = 'daizzy-pwa-v55';
-const PREFETCH_CACHE = 'daizzy-prefetch-v55';
+const CACHE_NAME = 'daizzy-pwa-v63';
+const PREFETCH_CACHE = 'daizzy-prefetch-v63';
 const PRECACHE_URLS = [
-  '/static/css/daizzy.css?v=59',
-  '/static/js/core.js?v=56',
-  '/static/js/order.js?v=57',
-  '/static/js/event.js?v=53',
+  '/static/css/daizzy.css?v=66',
+  '/static/js/core.js?v=59',
+  '/static/js/order.js?v=58',
+  '/static/js/event.js?v=58',
   '/static/images/daizzy-logo.svg',
   '/static/images/icon-192.png',
   'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js',

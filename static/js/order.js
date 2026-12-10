@@ -100,6 +100,7 @@
           deliveryZoneManual: deliveryZoneManuallySet,
         })
       );
+      window.dispatchEvent(new CustomEvent('daizzy:cart-updated'));
     } catch (_) {
       // Ignore storage errors in restricted private browsers
     }
@@ -111,6 +112,7 @@
     notesMap.clear();
     try {
       localStorage.removeItem(CART_STORAGE_KEY);
+      window.dispatchEvent(new CustomEvent('daizzy:cart-updated'));
     } catch (_) {
       // Ignore
     }
@@ -344,9 +346,22 @@
       if (meta.original_price && meta.original_price > meta.price) {
         totalSavings += (meta.original_price - meta.price) * qty;
       }
-      const noteHtml = customNote
-        ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
-        : '';
+      const onCheckoutPage = Boolean(document.getElementById('phase-order'));
+      const noteHtml = onCheckoutPage && kind === 'combo'
+        ? `<div class="summary-note-edit-wrap">
+            <input
+              type="text"
+              class="summary-note-edit-input"
+              data-summary-note="${id}"
+              value="${escapeHtml(customNote)}"
+              maxlength="400"
+              placeholder="Add customization or gift note (optional)..."
+              aria-label="Customization note for ${escapeHtml(meta.name)}"
+            >
+          </div>`
+        : customNote
+          ? `<div class="summary-item-note">${escapeHtml(customNote)}</div>`
+          : '';
       const badgeHtml = kind === 'offer'
         ? `<span class="pill-tag pill-lavender" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;">Special Offer</span>`
         : '';
@@ -628,6 +643,19 @@
       }
     });
     document.getElementById('proceed-to-order-btn')?.addEventListener('click', () => {
+      saveCart();
+    });
+
+    document.getElementById('selected-items-list')?.addEventListener('input', (e) => {
+      const noteInput = e.target.closest('[data-summary-note]');
+      if (!noteInput) return;
+      const id = Number(noteInput.dataset.summaryNote);
+      const val = (noteInput.value || '').trim().slice(0, 400);
+      if (val) {
+        notesMap.set(id, { chips: [], text: val });
+      } else {
+        notesMap.delete(id);
+      }
       saveCart();
     });
 
@@ -964,6 +992,9 @@
               : 'Your order is pending verification. Once confirmed by our team, it will count toward your giveaway rank.';
           }
           document.getElementById('modal-status-note').textContent = statusNote;
+          if (window.Daizzy?.saveRecentOrder) {
+            window.Daizzy.saveRecentOrder(data.order);
+          }
 
           clearStoredCart();
           try {
@@ -1306,6 +1337,35 @@
         if (e.key === 'Escape' && offerModal.classList.contains('is-open')) {
           closeOfferModal();
         }
+      });
+    }
+
+    // Special Offers Filter & Sort Pills (/special-offers/)
+    const offersGrid = document.getElementById('special-offers-grid');
+    const offerFilterBtns = document.querySelectorAll('[data-offer-filter]');
+    if (offersGrid && offerFilterBtns.length) {
+      const initialOfferCards = Array.from(offersGrid.querySelectorAll('.offer-card'));
+      offerFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.offerFilter || 'all';
+          offerFilterBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          let ordered = initialOfferCards.slice();
+          if (mode === 'price_asc') {
+            ordered.sort((a, b) => Number(a.dataset.offerPrice || 0) - Number(b.dataset.offerPrice || 0));
+          } else if (mode === 'discount') {
+            ordered.sort((a, b) => Number(b.dataset.offerDiscount || 0) - Number(a.dataset.offerDiscount || 0));
+          }
+          ordered.forEach((card) => {
+            const stockRaw = card.dataset.offerStock;
+            const outOfStock = stockRaw !== '' && Number(stockRaw) === 0;
+            card.style.display = mode === 'in_stock' && outOfStock ? 'none' : '';
+            offersGrid.appendChild(card);
+          });
+        });
       });
     }
 

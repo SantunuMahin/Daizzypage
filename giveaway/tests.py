@@ -1,6 +1,7 @@
 """Automated tests for Daizzy.online giveaway, combo ordering, and admin portal."""
 
 import json
+from datetime import timedelta
 from io import BytesIO
 
 from django.conf import settings
@@ -8,11 +9,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from . import views
 from .middleware import VisitorTrackingMiddleware
-from .models import ComboProduct, EventConfig, Order, SiteVisitor, SpecialOfferProduct, normalize_image_url, parse_video_info
+from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, SpecialOfferProduct, normalize_image_url, parse_music_info, parse_video_info
 from .services import (
     get_event_config,
     get_leaderboard,
@@ -675,7 +677,7 @@ class HttpErrorHandlersTests(TestCase):
 
         ev_with_video = views.event_page(RequestFactory().get('/'))
         self.assertContains(ev_with_video, 'hero-video-embed')
-        self.assertContains(ev_with_video, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;rel=0&amp;playsinline=1')
+        self.assertContains(ev_with_video, 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=0&amp;rel=0&amp;playsinline=1')
 
     def test_visitor_ip_tracking_and_admin_exports(self):
         rf = RequestFactory()
@@ -832,4 +834,268 @@ class HttpErrorHandlersTests(TestCase):
         del_res = self.client.post(reverse('giveaway:admin_delete_special_offer', args=[offer_id]))
         self.assertEqual(del_res.status_code, 200)
         self.assertEqual(SpecialOfferProduct.objects.count(), 0)
+
+    def test_event_page_countdown_hydration_fallback_and_leaderboard_controls(self):
+        cfg = get_event_config()
+        self.assertEqual(cfg.display_poster_url, '/static/images/icon-512.png')
+
+        # Active future deadline hydrates numeric countdown without '--' flash
+        cfg.status = EventConfig.STATUS_ACTIVE
+        cfg.deadline = timezone.now() + timedelta(days=3, hours=4)
+        cfg.save()
+
+        combo = ComboProduct.objects.create(name='Rank Combo', items_text='1. Mug', price=500)
+        order = Order.objects.create(
+            order_code='DZ-991122',
+            customer_name='Tariqul Hasan',
+            phone_raw='01755556666',
+            phone_normalized='01755556666',
+            full_address='Feni Sadar',
+            total_amount=500,
+            status=Order.STATUS_CONFIRMED,
+        )
+        OrderItem.objects.create(
+            order=order,
+            combo=combo,
+            combo_name=combo.name,
+            unit_price=500,
+            quantity=1,
+        )
+
+        active_res = views.event_page(RequestFactory().get('/'))
+        self.assertContains(active_res, '<span class="big-number" id="cd-days">03</span>', html=True)
+        self.assertNotContains(active_res, 'giveaway-poster.jpg')
+        self.assertContains(active_res, 'id="rank-search-clear"')
+        self.assertContains(active_res, 'data-rank-key="Tariqul Hasan-017****6666"')
+
+        # Non-active status hides countdown grid server-side to avoid CLS flash
+        cfg.status = EventConfig.STATUS_COMING_SOON
+        cfg.save()
+        soon_res = views.event_page(RequestFactory().get('/'))
+        self.assertContains(soon_res, 'id="countdown-grid" style="display:none;"')
+        self.assertContains(soon_res, 'Next giveaway launching soon')
+
+    def test_public_order_lookup_and_privacy_guard(self):
+        combo = ComboProduct.objects.create(name='Tracker Combo', items_text='1. Mug', price=600)
+        order = Order.objects.create(
+            order_code='DZ-774411',
+            customer_name='Sadia Rahman',
+            phone_raw='01712349876',
+            phone_normalized='01712349876',
+            full_address='Chittagong',
+            delivery_zone=Order.DELIVERY_OUTSIDE_FENI,
+            delivery_charge=120,
+            total_amount=720,
+            status=Order.STATUS_CONFIRMED,
+        )
+        OrderItem.objects.create(
+            order=order,
+            combo=combo,
+            combo_name=combo.name,
+            unit_price=600,
+            quantity=1,
+            custom_note='Pink ribbon',
+        )
+
+        # Missing params -> 400
+        bad_res = self.client.get(reverse('giveaway:api_order_lookup'), {'code': 'DZ-774411', 'phone_last4': '12'})
+        self.assertEqual(bad_res.status_code, 400)
+
+        # Wrong last 4 phone digits -> 404 (privacy protection)
+        wrong_res = self.client.get(reverse('giveaway:api_order_lookup'), {'code': 'DZ-774411', 'phone_last4': '0000'})
+        self.assertEqual(wrong_res.status_code, 404)
+
+        # Valid code + last4 -> 200 with status, items, and live rank
+        ok_res = self.client.get(reverse('giveaway:api_order_lookup'), {'code': 'dz-774411', 'phone_last4': '9876'})
+        self.assertEqual(ok_res.status_code, 200)
+        payload = ok_res.json()
+        self.assertTrue(payload['ok'])
+        self.assertEqual(payload['order']['status'], Order.STATUS_CONFIRMED)
+        self.assertEqual(payload['order']['items'][0]['custom_note'], 'Pink ribbon')
+        self.assertEqual(payload['order']['rank']['rank'], 1)
+
+    def test_admin_quick_stock_adjustment_and_global_ui_elements(self):
+        combo = ComboProduct.objects.create(name='Stock Combo', items_text='1. Candle', price=400, stock=3)
+        offer = SpecialOfferProduct.objects.create(title='Stock Offer', offer_price=250, stock=2)
+
+        unauth = self.client.post(
+            reverse('giveaway:admin_adjust_stock'),
+            data=json.dumps({'kind': 'combo', 'item_id': combo.id, 'delta': 5}),
+            content_type='application/json',
+        )
+        self.assertEqual(unauth.status_code, 401)
+
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+
+        inc_res = self.client.post(
+            reverse('giveaway:admin_adjust_stock'),
+            data=json.dumps({'kind': 'combo', 'item_id': combo.id, 'delta': 5}),
+            content_type='application/json',
+        )
+        self.assertEqual(inc_res.status_code, 200)
+        self.assertEqual(inc_res.json()['stock'], 8)
+
+        floor_res = self.client.post(
+            reverse('giveaway:admin_adjust_stock'),
+            data=json.dumps({'kind': 'offer', 'item_id': offer.id, 'delta': -10}),
+            content_type='application/json',
+        )
+        self.assertEqual(floor_res.status_code, 200)
+        self.assertEqual(floor_res.json()['stock'], 0)
+
+        rf = RequestFactory()
+        for path, view_fn in (
+            ('/', views.event_page),
+            ('/combo/', views.combo_page),
+            ('/special-offers/', views.special_offers_page),
+            ('/order/', views.order_page),
+        ):
+            res = view_fn(rf.get(path))
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, 'data-nav-cart-badge')
+            self.assertContains(res, 'id="track-order-modal"')
+            self.assertContains(res, 'id="scroll-top-btn"')
+            self.assertNotContains(res, 'giveaway-poster.jpg')
+
+    def test_event_love_react_and_reviews_with_admin_moderation(self):
+        # Toggle Love React twice (1 -> 0) for same client cookie
+        love_res1 = self.client.post(reverse('giveaway:api_toggle_event_love'), data='{}', content_type='application/json')
+        self.assertEqual(love_res1.status_code, 200)
+        self.assertTrue(love_res1.json()['loved'])
+        self.assertEqual(love_res1.json()['love_count'], 1)
+
+        love_res2 = self.client.post(reverse('giveaway:api_toggle_event_love'), data='{}', content_type='application/json')
+        self.assertEqual(love_res2.status_code, 200)
+        self.assertFalse(love_res2.json()['loved'])
+        self.assertEqual(love_res2.json()['love_count'], 0)
+
+        # Review validation rejects too-short comments
+        bad_rev = self.client.post(
+            reverse('giveaway:api_submit_event_review'),
+            data=json.dumps({'reviewer_name': 'Arafat', 'rating': 5, 'comment': 'Hi'}),
+            content_type='application/json',
+        )
+        self.assertEqual(bad_rev.status_code, 400)
+
+        # Valid review with loved=True publishes immediately and adds Love reaction
+        good_rev = self.client.post(
+            reverse('giveaway:api_submit_event_review'),
+            data=json.dumps({
+                'reviewer_name': 'Nusrat Jahan',
+                'rating': 5,
+                'comment': 'Super fast delivery and lovely packaging!',
+                'loved': True,
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(good_rev.status_code, 201)
+        payload = good_rev.json()
+        self.assertTrue(payload['ok'])
+        self.assertEqual(payload['love_count'], 1)
+        self.assertTrue(payload['viewer_loved'])
+        review_id = payload['review']['id']
+
+        ev_res = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_res, 'id="hero-love-btn"')
+        self.assertContains(ev_res, 'id="share-reviews-btn"')
+        self.assertContains(ev_res, 'data-share-reviews')
+        self.assertContains(ev_res, 'id="love-milestone-text"')
+        self.assertContains(ev_res, 'id="live-activity-strip"')
+        self.assertContains(ev_res, 'data-love-doubletap')
+        self.assertContains(ev_res, 'Nusrat Jahan')
+        self.assertContains(ev_res, 'Super fast delivery and lovely packaging!')
+
+        # Featured combos/offers and admin card-tables render cleanly
+        ComboProduct.objects.create(name='Hot Test Combo', items_text='1. Mug', price=499, stock=3)
+        ev_featured = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_featured, 'showcase-section')
+        self.assertContains(ev_featured, 'Only 3 left')
+
+        admin_req = RequestFactory().get('/admin/')
+        admin_req.session = {'is_daizzy_admin': True}
+        admin_res = views.admin_page(admin_req)
+        self.assertContains(admin_res, 'admin-orders-table')
+        self.assertContains(admin_res, 'admin-visitors-table')
+        self.assertContains(admin_res, 'insert-clean-ann-btn')
+
+        # Admin moderation requires auth, hides from public view, and deletes cleanly
+        unauth_toggle = self.client.post(reverse('giveaway:admin_toggle_event_review', args=[review_id]))
+        self.assertEqual(unauth_toggle.status_code, 401)
+
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        hide_res = self.client.post(reverse('giveaway:admin_toggle_event_review', args=[review_id]))
+        self.assertEqual(hide_res.status_code, 200)
+        self.assertFalse(hide_res.json()['is_approved'])
+
+        ev_hidden = views.event_page(RequestFactory().get('/'))
+        self.assertNotContains(ev_hidden, 'Super fast delivery and lovely packaging!')
+
+        del_res = self.client.post(reverse('giveaway:admin_delete_event_review', args=[review_id]))
+        self.assertEqual(del_res.status_code, 200)
+
+    def test_event_music_url_parsing_admin_save_and_rendering(self):
+        sp = parse_music_info('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc')
+        self.assertEqual(sp['kind'], 'spotify')
+        self.assertIn('https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT', sp['embed_url'])
+
+        yt = parse_music_info('https://youtu.be/dQw4w9WgXcQ')
+        self.assertEqual(yt['kind'], 'youtube')
+        self.assertIn('enablejsapi=1', yt['embed_url'])
+
+        mp3 = parse_music_info('https://cdn.example.com/theme.mp3')
+        self.assertEqual(mp3['kind'], 'audio')
+
+        self.client.post(
+            reverse('giveaway:admin_login'),
+            data=json.dumps({'passcode': settings.DAIZZY_ADMIN_PASSCODE}),
+            content_type='application/json',
+        )
+        cfg = get_event_config()
+        res = self.client.post(
+            reverse('giveaway:admin_update_event'),
+            data={
+                'title': cfg.title,
+                'subtitle': cfg.subtitle,
+                'announcement_bn': cfg.announcement_bn,
+                'status': cfg.status,
+                'hero_music_url': 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT',
+                'hero_music_autoplay': '1',
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()['hero_music_autoplay'])
+
+        ev_res = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_res, 'id="hero-music-btn"')
+        self.assertContains(ev_res, 'data-music-kind="spotify"')
+        self.assertContains(ev_res, 'data-music-autoplay="1"')
+
+        # Switch to manual YouTube mode
+        res2 = self.client.post(
+            reverse('giveaway:admin_update_event'),
+            data={
+                'title': cfg.title,
+                'subtitle': cfg.subtitle,
+                'announcement_bn': cfg.announcement_bn,
+                'status': cfg.status,
+                'hero_music_url': 'https://youtu.be/dQw4w9WgXcQ',
+                'hero_music_autoplay': '0',
+            },
+        )
+        self.assertEqual(res2.status_code, 200)
+        self.assertFalse(res2.json()['hero_music_autoplay'])
+
+        ev_res2 = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_res2, 'data-music-kind="youtube"')
+        self.assertContains(ev_res2, 'data-music-autoplay="0"')
+
+
 

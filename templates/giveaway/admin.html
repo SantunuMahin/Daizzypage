@@ -57,6 +57,7 @@
     <div class="glass-2 metric-card">
       <div class="muted" style="font-size:0.8rem; font-weight:600;">Verified Revenue</div>
       <div class="big-number" data-countup="{{ metrics.total_revenue }}" data-prefix="৳">৳{{ metrics.total_revenue }}</div>
+      <div class="muted num" style="font-size:0.74rem; margin-top:2px;">Today: ৳{{ metrics.today_revenue }} ({{ metrics.today_orders }} ord)</div>
     </div>
     <div class="glass-2 metric-card">
       <div class="muted" style="font-size:0.8rem; font-weight:600;">Confirmed Orders</div>
@@ -79,7 +80,9 @@
   </section>
 
   <div class="segmented-track glass-1" role="tablist" aria-label="Admin sections">
-    <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">Orders</button>
+    <button type="button" class="seg-btn is-active" data-admin-tab="tab-orders" role="tab" aria-selected="true">
+      Orders{% if metrics.pending_orders %} <span class="seg-badge num">{{ metrics.pending_orders }}</span>{% endif %}
+    </button>
     <button type="button" class="seg-btn" data-admin-tab="tab-combos" role="tab" aria-selected="false">Combos ({{ combos|length }})</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-offers" role="tab" aria-selected="false">Special Offers ({{ special_offers|length }})</button>
     <button type="button" class="seg-btn" data-admin-tab="tab-visitors" role="tab" aria-selected="false">Visitors ({{ visitor_stats.unique_visitors }})</button>
@@ -182,7 +185,7 @@
         </div>
 
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table admin-orders-table">
             <thead>
               <tr>
                 <th>Order</th>
@@ -251,8 +254,23 @@
                       {% if order.status != 'cancelled' %}
                         <button type="button" class="btn btn-sm btn-glass" data-order-action="cancel" data-order-id="{{ order.id }}">Cancel</button>
                       {% endif %}
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-glass"
+                        data-copy-slip
+                        data-slip-code="{{ order.order_code }}"
+                        data-slip-name="{{ order.customer_name }}"
+                        data-slip-phone="{{ order.phone_raw }}"
+                        data-slip-adv="{{ order.advance_payment_phone }}"
+                        data-slip-zone="{{ order.get_delivery_zone_display }}"
+                        data-slip-total="{{ order.total_amount }}"
+                        data-slip-delivery="{{ order.delivery_charge }}"
+                        title="Copy formatted courier parcel slip"
+                      >Copy Slip</button>
                       <button type="button" class="btn btn-sm btn-danger" data-order-action="delete" data-order-id="{{ order.id }}">Delete</button>
                     </div>
+                    <div class="sr-only" data-slip-address>{{ order.full_address }}</div>
+                    <div class="sr-only" data-slip-items>{% for item in order.items.all %}{{ item.combo_name }} x{{ item.quantity }}{% if item.custom_note %} ({{ item.custom_note }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}Manual entry{% endfor %}</div>
                   </td>
                 </tr>
               {% empty %}
@@ -366,7 +384,7 @@
           {% for combo in combos %}
             <div class="glass-1" style="padding:14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
               <div style="display:flex; gap:12px; align-items:center; min-width:220px; flex:1;">
-                <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';" style="width:68px; height:68px; object-fit:cover; border-radius:12px;">
+                <img src="{{ combo.display_image_url }}" alt="{{ combo.name }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';" style="width:68px; height:68px; object-fit:cover; border-radius:12px;">
                 <div>
                   <div style="font-weight:700;">{{ combo.name }}</div>
                   <div class="num" style="font-size:0.875rem;">
@@ -374,7 +392,7 @@
                     {% if combo.original_price %}<span class="muted" style="text-decoration:line-through;">৳{{ combo.original_price }}</span>{% endif %}
                     • {{ combo.items_list|length }} items
                   </div>
-                  <div style="display:flex; gap:6px; margin-top:4px;">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px;">
                     {% if combo.is_active %}
                       <span class="pill-tag pill-success">Active</span>
                     {% else %}
@@ -382,11 +400,19 @@
                     {% endif %}
                     {% if combo.badge %}<span class="pill-tag">{{ combo.badge }}</span>{% endif %}
                     {% if combo.video_url %}<span class="pill-tag pill-lavender">Video</span>{% endif %}
+                    <span class="pill-tag num" data-stock-label="combo-{{ combo.id }}">
+                      Stock: {% if combo.stock != None %}{{ combo.stock }}{% else %}∞{% endif %}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <div class="admin-stock-quick" role="group" aria-label="Quick adjust stock for {{ combo.name }}">
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="combo" data-stock-id="{{ combo.id }}" data-stock-delta="-1" title="Decrease stock by 1">-1</button>
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="combo" data-stock-id="{{ combo.id }}" data-stock-delta="1" title="Increase stock by 1">+1</button>
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="combo" data-stock-id="{{ combo.id }}" data-stock-delta="5" title="Increase stock by 5">+5</button>
+                </div>
                 <button
                   type="button"
                   class="btn btn-sm btn-primary"
@@ -511,7 +537,7 @@
           {% for offer in special_offers %}
             <div class="glass-1" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
               <div style="display:flex; align-items:center; gap:12px;">
-                <img src="{{ offer.display_image_url }}" alt="{{ offer.title }}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';">
+                <img src="{{ offer.display_image_url }}" alt="{{ offer.title }}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
                 <div>
                   <div style="font-weight:700;">{{ offer.title }}</div>
                   <div class="muted num" style="font-size:0.82rem;">
@@ -519,15 +545,25 @@
                     {% if offer.original_price %} • <span style="text-decoration:line-through;">৳{{ offer.original_price }}</span>{% endif %}
                     {% if offer.offer_badge %} • {{ offer.offer_badge }}{% endif %}
                   </div>
-                  <span class="pill-tag {% if offer.is_active %}pill-success{% else %}pill-warning{% endif %}" style="margin-top:4px;">
-                    {% if offer.is_active %}Active{% else %}Hidden{% endif %}
-                  </span>
-                  {% if offer.video_url %}
-                    <span class="pill-tag pill-lavender" style="margin-top:4px;">Video</span>
-                  {% endif %}
+                  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+                    <span class="pill-tag {% if offer.is_active %}pill-success{% else %}pill-warning{% endif %}">
+                      {% if offer.is_active %}Active{% else %}Hidden{% endif %}
+                    </span>
+                    {% if offer.video_url %}
+                      <span class="pill-tag pill-lavender">Video</span>
+                    {% endif %}
+                    <span class="pill-tag num" data-stock-label="offer-{{ offer.id }}">
+                      Stock: {% if offer.stock != None %}{{ offer.stock }}{% else %}∞{% endif %}
+                    </span>
+                  </div>
                 </div>
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <div class="admin-stock-quick" role="group" aria-label="Quick adjust stock for {{ offer.title }}">
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="offer" data-stock-id="{{ offer.id }}" data-stock-delta="-1" title="Decrease stock by 1">-1</button>
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="offer" data-stock-id="{{ offer.id }}" data-stock-delta="1" title="Increase stock by 1">+1</button>
+                  <button type="button" class="btn btn-sm btn-glass num" data-stock-adjust data-stock-kind="offer" data-stock-id="{{ offer.id }}" data-stock-delta="5" title="Increase stock by 5">+5</button>
+                </div>
                 <button
                   type="button"
                   class="btn btn-sm btn-glass"
@@ -604,7 +640,7 @@
       </div>
 
       <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table admin-visitors-table">
           <thead>
             <tr>
               <th>IP Address</th>
@@ -730,7 +766,10 @@
         </div>
 
         <div class="field">
-          <label class="field-label" for="ev-bn">Bengali Event Announcement</label>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+            <label class="field-label" for="ev-bn" style="margin:0;">Bengali Event Announcement</label>
+            <button type="button" id="insert-clean-ann-btn" class="btn btn-glass btn-sm">Use Mystery Prize Template</button>
+          </div>
           <textarea class="textarea" id="ev-bn" name="announcement_bn" style="min-height:220px;" required>{{ config.announcement_bn }}</textarea>
           <span class="muted" style="font-size:0.78rem;">Supports Markdown headings (<code>#</code>, <code>###</code>), <code>**bold**</code>, and <code>- bullet</code> lists.</span>
         </div>
@@ -762,7 +801,7 @@
             <label class="field-label" for="ev-poster-url">Or Poster URL</label>
             <input class="input" type="text" inputmode="url" id="ev-poster-url" name="poster_url" value="{{ config.poster_url }}" placeholder="https://... (direct link or Google Drive link)">
             <div id="ev-poster-preview-wrap" style="display:flex; margin-top:8px; align-items:center; gap:10px;">
-              <img id="ev-poster-preview" src="{{ config.display_poster_url }}" alt="Event poster preview" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline);">
+              <img id="ev-poster-preview" src="{{ config.display_poster_url }}" alt="Event poster preview" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--hairline);">
               <span id="ev-poster-preview-status" class="muted" style="font-size:0.76rem;">Current poster preview</span>
             </div>
           </div>
@@ -770,6 +809,21 @@
             <label class="field-label" for="ev-hero-video-url">Event Hero Video URL (Priority over Poster Image)</label>
             <input class="input" type="url" id="ev-hero-video-url" name="hero_video_url" value="{{ config.hero_video_url }}" placeholder="https://www.youtube.com/watch?v=... or Shorts / Vimeo / Drive / MP4">
             <span class="muted" style="font-size:0.75rem;">If a video URL is provided, it plays in the Event Hero section; otherwise the poster image is shown.</span>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="ev-hero-music-url">Event Music URL (Spotify / YouTube / MP3)</label>
+            <input class="input" type="url" id="ev-hero-music-url" name="hero_music_url" value="{{ config.hero_music_url }}" placeholder="https://open.spotify.com/track/... or YouTube / MP3 link">
+            <span class="muted" style="font-size:0.75rem;">Adds a compact Music Play button in the Event Hero header.</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="ev-hero-music-autoplay">Music Playback Mode</label>
+            <select class="select" id="ev-hero-music-autoplay" name="hero_music_autoplay">
+              <option value="0" {% if not config.hero_music_autoplay %}selected{% endif %}>Manual (Visitor clicks Music button to play)</option>
+              <option value="1" {% if config.hero_music_autoplay %}selected{% endif %}>Automatic (Play automatically when page opens)</option>
+            </select>
           </div>
         </div>
 
@@ -803,12 +857,46 @@
         </div>
       </form>
     </div>
+
+    <div class="glass-2" style="padding:24px; max-width:860px; margin-top:22px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+        <div>
+          <h3 class="card-title" style="margin:0;">Event Love &amp; Reviews ({{ event_reviews|length }})</h3>
+          <p class="muted" style="margin:4px 0 0; font-size:0.84rem;">Total ❤️ Love Reactions: <strong class="num">{{ config.love_count }}</strong></p>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        {% for rev in event_reviews %}
+          <div class="glass-1" data-admin-review-row="{{ rev.id }}" style="padding:12px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="min-width:200px; flex:1;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:4px;">
+                <strong>{{ rev.reviewer_name }}</strong>
+                <span class="pill-tag pill-gold num" style="font-size:0.7rem; padding:2px 7px;">❤ {{ rev.rating }}/5</span>
+                {% if rev.loved %}<span class="pill-tag pill-love" style="font-size:0.7rem; padding:2px 7px;">❤️ Loved</span>{% endif %}
+                <span class="pill-tag {% if rev.is_approved %}pill-success{% else %}pill-warning{% endif %}" data-review-status-pill="{{ rev.id }}" style="font-size:0.7rem; padding:2px 7px;">
+                  {% if rev.is_approved %}Visible{% else %}Hidden{% endif %}
+                </span>
+              </div>
+              <div class="muted" style="font-size:0.84rem;">{{ rev.comment }}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm btn-glass" data-toggle-review="{{ rev.id }}">
+                {% if rev.is_approved %}Hide{% else %}Approve{% endif %}
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" data-delete-review="{{ rev.id }}">Delete</button>
+            </div>
+          </div>
+        {% empty %}
+          <p class="muted" style="margin:0;">No customer event reviews yet.</p>
+        {% endfor %}
+      </div>
+    </div>
   </section>
 {% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
 {% if authenticated %}
-<script defer src="{% static 'js/admin.js' %}?v=32"></script>
+<script defer src="{% static 'js/admin.js' %}?v=35"></script>
 {% endif %}
 {% endblock %}

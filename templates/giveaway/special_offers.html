@@ -47,11 +47,19 @@
 </section>
 
 <section aria-label="Special offer products">
-  <div class="mobile-grid-toolbar">
-    <span class="muted" style="font-size:0.8rem; font-weight:600;">Layout</span>
-    <div class="grid-view-toggle" role="group" aria-label="Mobile grid columns">
-      <button type="button" class="grid-view-btn" data-grid-cols="1" aria-pressed="false">1 Col</button>
-      <button type="button" class="grid-view-btn is-active" data-grid-cols="2" aria-pressed="true">2 Col</button>
+  <div class="offers-controls-bar">
+    <div id="offers-filter-bar" class="offers-filter-pills" role="group" aria-label="Filter and sort special offers">
+      <button type="button" class="offer-filter-btn is-active" data-offer-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="offer-filter-btn" data-offer-filter="in_stock" aria-pressed="false">In Stock</button>
+      <button type="button" class="offer-filter-btn" data-offer-filter="price_asc" aria-pressed="false">Lowest Price</button>
+      <button type="button" class="offer-filter-btn" data-offer-filter="discount" aria-pressed="false">Biggest Deal</button>
+    </div>
+    <div class="mobile-grid-toolbar">
+      <span class="muted" style="font-size:0.8rem; font-weight:600;">Layout</span>
+      <div class="grid-view-toggle" role="group" aria-label="Mobile grid columns">
+        <button type="button" class="grid-view-btn" data-grid-cols="1" aria-pressed="false">1 Col</button>
+        <button type="button" class="grid-view-btn is-active" data-grid-cols="2" aria-pressed="true">2 Col</button>
+      </div>
     </div>
   </div>
   <div class="combos-grid is-mobile-2col" id="special-offers-grid">
@@ -65,6 +73,7 @@
         data-offer-price="{{ offer.offer_price }}"
         data-offer-original="{{ offer.original_price|default_if_none:'' }}"
         data-offer-stock="{{ offer.stock|default_if_none:'' }}"
+        data-offer-discount="{{ offer.discount_percent }}"
         data-offer-badge="{{ offer.offer_badge }}"
         data-offer-desc="{{ offer.description }}"
         data-offer-gallery="{{ offer.gallery_urls|join:'|' }}"
@@ -77,7 +86,7 @@
             decoding="async"
             referrerpolicy="no-referrer"
             data-gallery-img
-            onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+            onerror="this.onerror=null;this.src='/static/images/icon-512.png';"
           >
           {% if offer.gallery_urls|length > 1 %}
             <button type="button" class="gallery-nav-btn gallery-prev" data-gallery-prev aria-label="Previous image">‹</button>
@@ -143,6 +152,15 @@
               </button>
             {% endif %}
           {% endif %}
+          {% if offer.stock != None %}
+            {% if offer.stock == 0 %}
+              <span class="pill-tag pill-danger offer-stock-overlay">Out of stock</span>
+            {% elif offer.stock <= 5 %}
+              <span class="pill-tag pill-warning pill-urgency offer-stock-overlay num">🔥 Only {{ offer.stock }} left</span>
+            {% elif offer.stock <= 10 %}
+              <span class="pill-tag pill-warning offer-stock-overlay num">Only {{ offer.stock }} left</span>
+            {% endif %}
+          {% endif %}
         </div>
 
         <div class="offer-card-body">
@@ -150,13 +168,6 @@
             <div class="combo-title-group">
               <h2 class="combo-title">{{ offer.title }}</h2>
             </div>
-            {% if offer.stock != None %}
-              {% if offer.stock == 0 %}
-                <span class="pill-tag pill-danger">Out of stock</span>
-              {% elif offer.stock <= 10 %}
-                <span class="pill-tag pill-warning num">Only {{ offer.stock }} left</span>
-              {% endif %}
-            {% endif %}
           </div>
 
           {% if offer.description %}
@@ -219,7 +230,7 @@
       <i data-lucide="x" width="16" height="16"></i>
     </button>
     <div class="offer-modal-media">
-      <img id="offer-modal-img" src="" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';">
+      <img id="offer-modal-img" src="" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
       <span id="offer-modal-badge" class="pill-tag pill-lavender combo-badge-pos" style="display:none;"></span>
       <button type="button" id="offer-modal-prev" class="gallery-nav-btn gallery-prev" style="display:none;" aria-label="Previous image">‹</button>
       <button type="button" id="offer-modal-next" class="gallery-nav-btn gallery-next" style="display:none;" aria-label="Next image">›</button>
@@ -264,5 +275,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=57"></script>
+<script defer src="{% static 'js/order.js' %}?v=58"></script>
 {% endblock %}

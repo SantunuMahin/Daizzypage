@@ -97,7 +97,48 @@
     });
   }
 
+  async function copySlipText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+
   function initOrderActions() {
+    document.querySelectorAll('[data-copy-slip]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const row = btn.closest('tr');
+        const address = row?.querySelector('[data-slip-address]')?.textContent?.trim() || '';
+        const items = row?.querySelector('[data-slip-items]')?.textContent?.trim() || '';
+        const slip = [
+          `Order: ${btn.dataset.slipCode || ''}`,
+          `Name: ${btn.dataset.slipName || ''}`,
+          `Phone: ${btn.dataset.slipPhone || ''}`,
+          `Zone: ${btn.dataset.slipZone || ''}`,
+          `Address: ${address}`,
+          `Items: ${items}`,
+          btn.dataset.slipAdv ? `Advance Phone: ${btn.dataset.slipAdv}` : null,
+          `Total: ৳${btn.dataset.slipTotal || '0'} (Delivery: ৳${btn.dataset.slipDelivery || '0'})`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+        try {
+          await copySlipText(slip);
+          window.Daizzy.showToast(`Copied parcel slip for ${btn.dataset.slipCode}`, 'success');
+        } catch (_) {
+          window.Daizzy.showToast('Could not copy slip automatically.', 'error');
+        }
+      });
+    });
+
     document.querySelectorAll('[data-order-action]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const orderId = btn.dataset.orderId;
@@ -505,14 +546,120 @@
     });
   }
 
+  function initQuickStockAdjust() {
+    document.querySelectorAll('[data-stock-adjust]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const kind = btn.dataset.stockKind;
+        const itemId = Number(btn.dataset.stockId);
+        const delta = Number(btn.dataset.stockDelta || 0);
+        btn.disabled = true;
+        try {
+          const res = await fetch('/admin/api/stock/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': window.Daizzy.csrfToken(),
+            },
+            body: JSON.stringify({ kind, item_id: itemId, delta }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update stock.');
+          const label = document.querySelector(`[data-stock-label="${kind}-${itemId}"]`);
+          if (label) {
+            label.textContent = `Stock: ${data.stock !== null ? data.stock : '∞'}`;
+          }
+          const editBtn =
+            document.querySelector(`[data-edit-combo][data-id="${itemId}"]`) ||
+            document.querySelector(`[data-edit-offer="${itemId}"]`);
+          if (editBtn) {
+            editBtn.dataset.stock = data.stock !== null ? String(data.stock) : '';
+          }
+          window.Daizzy.showToast(`Stock updated (${data.stock})`, 'success');
+        } catch (err) {
+          window.Daizzy.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function initReviewModeration() {
+    document.querySelectorAll('[data-toggle-review]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.toggleReview;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/admin/api/reviews/${id}/toggle/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update review.');
+          const pill = document.querySelector(`[data-review-status-pill="${id}"]`);
+          if (pill) {
+            pill.textContent = data.is_approved ? 'Visible' : 'Hidden';
+            pill.classList.toggle('pill-success', Boolean(data.is_approved));
+            pill.classList.toggle('pill-warning', !data.is_approved);
+          }
+          btn.textContent = data.is_approved ? 'Hide' : 'Approve';
+          window.Daizzy.showToast(data.is_approved ? 'Review approved' : 'Review hidden', 'success');
+        } catch (err) {
+          window.Daizzy.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-delete-review]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Delete this event review permanently?')) return;
+        const id = btn.dataset.deleteReview;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/admin/api/reviews/${id}/delete/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': window.Daizzy.csrfToken() },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not delete review.');
+          document.querySelector(`[data-admin-review-row="${id}"]`)?.remove();
+          window.Daizzy.showToast('Review deleted', 'success');
+        } catch (err) {
+          window.Daizzy.showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+    document.getElementById('insert-clean-ann-btn')?.addEventListener('click', () => {
+      const ta = document.getElementById('ev-bn');
+      if (!ta) return;
+      ta.value = [
+        '🎉 বছরের শেষটা হোক Daizzy-এর সঙ্গে আনন্দ ও চমকে ভরপুর! 🎉',
+        '',
+        'এবার থাকছে অর্ডারের ভিত্তিতে আকর্ষণীয় সব গ্র্যান্ড ও স্পেশাল সারপ্রাইজ পুরস্কার!',
+        '',
+        '🏆 1st Prize (Grand Prize): টপ ১ম বিজয়ীর জন্য থাকছে দারুণ এক গ্র্যান্ড সারপ্রাইজ গিফট!',
+        '🥈 2nd Prize (Special Prize): টপ ২য় বিজয়ীর জন্য থাকছে আকর্ষণীয় স্পেশাল গিফট!',
+        '🥉 3rd Prize (Surprise Prize): থাকছে আরও একটি চমৎকার ও আকর্ষণীয় সারপ্রাইজ গিফট!',
+        '',
+        '✨ যত বেশি অর্ডার, পুরস্কার জেতার তত বেশি সুযোগ!',
+      ].join('\n');
+      window.Daizzy.showToast('Mystery prize announcement template inserted — click Save Event Settings to publish.', 'info');
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initOrderFilters();
     initManualOrderForm();
     initOrderActions();
+    initQuickStockAdjust();
     initComboManagement();
     initSpecialOfferManagement();
     initVisitorFilters();
     initEventForm();
+    initReviewModeration();
   });
 })();

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import secrets
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
@@ -15,13 +16,25 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ComboProduct, EventConfig, Order, OrderItem, SiteVisitor, SpecialOfferProduct, normalize_image_url
+from .models import (
+    ComboProduct,
+    EventConfig,
+    EventLoveReaction,
+    EventReview,
+    Order,
+    OrderItem,
+    SiteVisitor,
+    SpecialOfferProduct,
+    normalize_image_url,
+)
 from .services import (
     generate_order_code,
     get_active_combos,
     get_active_special_offers,
     get_event_config,
+    get_event_reviews_summary,
     get_leaderboard,
+    get_recent_activity_feed,
     invalidate_giveaway_cache,
     is_valid_phone,
     normalize_phone,
@@ -138,6 +151,32 @@ def event_page(request):
     announcement_html = render_announcement_html(config.announcement_bn)
     title_words = [w for w in config.title.split() if w]
 
+    remaining_secs = 0
+    if config.status == EventConfig.STATUS_ACTIVE:
+        delta = (config.deadline - timezone.now()).total_seconds()
+        remaining_secs = max(0, int(delta))
+    cd_days, rem = divmod(remaining_secs, 86400)
+    cd_hours, rem = divmod(rem, 3600)
+    cd_mins, cd_secs = divmod(rem, 60)
+    countdown_parts = {
+        'days': f'{cd_days:02d}',
+        'hours': f'{cd_hours:02d}',
+        'mins': f'{cd_mins:02d}',
+        'secs': f'{cd_secs:02d}',
+        'active': config.status == EventConfig.STATUS_ACTIVE and remaining_secs > 0,
+    }
+
+    viewer_token = (request.COOKIES.get('daizzy_vid') or '').strip()
+    viewer_loved = bool(
+        viewer_token and EventLoveReaction.objects.filter(visitor_token=viewer_token).exists()
+    )
+    reviews_summary = get_event_reviews_summary()
+    featured_combos = get_active_combos()[:3]
+    featured_offers = get_active_special_offers()[:2]
+    activity_feed = get_recent_activity_feed()
+    love_goal = ((config.love_count // 50) + 1) * 50
+    love_pct = min(100, round((config.love_count / love_goal) * 100)) if love_goal else 0
+
     return render(
         request,
         'giveaway/event.html',
@@ -147,6 +186,15 @@ def event_page(request):
             'announcement_html': announcement_html,
             'title_words': title_words,
             'deadline_iso': config.deadline.isoformat(),
+            'countdown_parts': countdown_parts,
+            'love_count': config.love_count,
+            'love_goal': love_goal,
+            'love_pct': love_pct,
+            'viewer_loved': viewer_loved,
+            'reviews_summary': reviews_summary,
+            'featured_combos': featured_combos,
+            'featured_offers': featured_offers,
+            'activity_feed': activity_feed,
             'active_nav': 'event',
         },
     )
@@ -273,8 +321,13 @@ def admin_page(request):
     mobile_pct = round((mobile_visitors / unique_visitors) * 100) if unique_visitors else 0
     conversion_rate = round((orders.count() / unique_visitors) * 100, 1) if unique_visitors else 0
 
+    today_orders = orders.filter(created_at__gte=today_start).count()
+    today_revenue = confirmed_qs.filter(created_at__gte=today_start).aggregate(total=Sum('total_amount'))['total'] or 0
+
     metrics = {
         'total_revenue': total_revenue,
+        'today_revenue': today_revenue,
+        'today_orders': today_orders,
         'confirmed_orders': confirmed_qs.count(),
         'pending_orders': Order.objects.filter(status=Order.STATUS_PENDING).count(),
         'ranked_customers': leaderboard['total_customers'],
@@ -292,6 +345,7 @@ def admin_page(request):
         'mobile_pct': mobile_pct,
     }
     visitors = list(visitors_qs[:200])
+    event_reviews = list(EventReview.objects.all()[:100])
 
     deadline_local = timezone.localtime(config.deadline).strftime('%Y-%m-%dT%H:%M')
 
@@ -308,6 +362,7 @@ def admin_page(request):
             'metrics': metrics,
             'visitors': visitors,
             'visitor_stats': visitor_stats,
+            'event_reviews': event_reviews,
             'deadline_local': deadline_local,
             'active_nav': 'admin',
         },
@@ -323,6 +378,175 @@ def api_leaderboard(request):
     data['event_status'] = config.status
     data['deadline_iso'] = config.deadline.isoformat()
     return JsonResponse({'ok': True, **data})
+
+
+@require_GET
+def api_order_lookup(request):
+    """Verify order code + last 4 phone digits and return live status + rank."""
+    code = (request.GET.get('code') or '').strip().upper()
+    last4 = ''.join(ch for ch in (request.GET.get('phone_last4') or '') if ch.isdigit())
+    if not code or len(last4) != 4:
+        return JsonResponse(
+            {'ok': False, 'error': 'Enter your Order Code (e.g., DZ-482913) and the last 4 digits of your phone number.'},
+            status=400,
+        )
+
+    order = Order.objects.prefetch_related('items').filter(order_code__iexact=code).first()
+    normalized_phone = (order.phone_normalized or normalize_phone(order.phone_raw)) if order else ''
+    if not order or not normalized_phone.endswith(last4):
+        return JsonResponse(
+            {'ok': False, 'error': 'No order matched that Order Code and last 4 phone digits.'},
+            status=404,
+        )
+
+    config = get_event_config()
+    lb = get_leaderboard(include_unmasked=True)
+    matched_rank = next((r for r in lb['rows'] if r.get('phone_key') == normalized_phone), None)
+
+    return JsonResponse(
+        {
+            'ok': True,
+            'order': {
+                'order_code': order.order_code,
+                'status': order.status,
+                'status_label': order.get_status_display(),
+                'customer_name': order.customer_name,
+                'delivery_zone_label': order.get_delivery_zone_display(),
+                'delivery_charge': order.delivery_charge,
+                'subtotal_amount': order.subtotal_amount,
+                'total_amount': order.total_amount,
+                'created_at_display': timezone.localtime(order.created_at).strftime('%d %b %Y, %I:%M %p'),
+                'items': [
+                    {
+                        'combo_name': item.combo_name,
+                        'quantity': item.quantity,
+                        'unit_price': item.unit_price,
+                        'custom_note': item.custom_note,
+                        'line_total': item.line_total,
+                    }
+                    for item in order.items.all()
+                ],
+                'rank': (
+                    {
+                        'rank': matched_rank['rank'],
+                        'order_count': matched_rank['order_count'],
+                        'total_spent': matched_rank['total_spent'],
+                    }
+                    if matched_rank
+                    else None
+                ),
+                'event_status': config.status,
+                'count_pending_orders': config.count_pending_orders,
+            },
+        }
+    )
+
+
+def _resolve_visitor_token(request) -> tuple[str, bool]:
+    existing = (request.COOKIES.get('daizzy_vid') or '').strip()
+    if existing and len(existing) >= 12:
+        return existing[:64], False
+    return secrets.token_hex(16), True
+
+
+def _client_ip_brief(request) -> str:
+    forwarded = (request.META.get('HTTP_X_FORWARDED_FOR') or '').strip()
+    raw = forwarded.split(',')[0].strip() if forwarded else (request.META.get('REMOTE_ADDR') or '').strip()
+    return raw[:64]
+
+
+@require_POST
+def api_toggle_event_love(request):
+    """Toggle a Love reaction on the giveaway event for the current visitor."""
+    token, is_new = _resolve_visitor_token(request)
+    ip = _client_ip_brief(request)
+
+    with transaction.atomic():
+        config = EventConfig.objects.select_for_update().first()
+        if config is None:
+            config = get_event_config()
+            config = EventConfig.objects.select_for_update().get(pk=config.pk)
+
+        existing_reaction = EventLoveReaction.objects.filter(visitor_token=token).first()
+        if existing_reaction:
+            existing_reaction.delete()
+            loved = False
+        else:
+            EventLoveReaction.objects.create(visitor_token=token, ip_address=ip)
+            loved = True
+
+        config.love_count = EventLoveReaction.objects.count()
+        config.save(update_fields=['love_count'])
+
+    invalidate_giveaway_cache()
+    res = JsonResponse({'ok': True, 'loved': loved, 'love_count': config.love_count})
+    if is_new:
+        res.set_cookie('daizzy_vid', token, max_age=365 * 86400, httponly=True, samesite='Lax')
+    return res
+
+
+@require_POST
+def api_submit_event_review(request):
+    """Submit a customer review (with rating and optional Love React) for the event."""
+    payload = _parse_json_body(request)
+    reviewer_name = (payload.get('reviewer_name') or '').strip()
+    comment = (payload.get('comment') or '').strip()
+    loved = _parse_bool(payload.get('loved'), default=True)
+
+    try:
+        rating = max(1, min(5, int(payload.get('rating') or 5)))
+    except (TypeError, ValueError):
+        rating = 5
+
+    if len(reviewer_name) < 2 or len(reviewer_name) > 100:
+        return JsonResponse({'ok': False, 'error': 'Please enter your name (2–100 characters).'}, status=400)
+    if len(comment) < 5 or len(comment) > 500:
+        return JsonResponse({'ok': False, 'error': 'Please write a short review (5–500 characters).'}, status=400)
+
+    token, is_new = _resolve_visitor_token(request)
+    ip = _client_ip_brief(request)
+
+    with transaction.atomic():
+        review = EventReview.objects.create(
+            reviewer_name=reviewer_name,
+            rating=rating,
+            loved=loved,
+            comment=comment,
+            is_approved=True,
+        )
+        config = EventConfig.objects.select_for_update().first()
+        if config is None:
+            config = get_event_config()
+            config = EventConfig.objects.select_for_update().get(pk=config.pk)
+        if loved and not EventLoveReaction.objects.filter(visitor_token=token).exists():
+            EventLoveReaction.objects.create(visitor_token=token, ip_address=ip)
+        config.love_count = EventLoveReaction.objects.count()
+        config.save(update_fields=['love_count'])
+        viewer_loved = EventLoveReaction.objects.filter(visitor_token=token).exists()
+
+    invalidate_giveaway_cache()
+    summary = get_event_reviews_summary()
+    res = JsonResponse(
+        {
+            'ok': True,
+            'love_count': config.love_count,
+            'viewer_loved': viewer_loved,
+            'summary': summary,
+            'review': {
+                'id': review.id,
+                'reviewer_name': review.reviewer_name,
+                'initials': review.initials,
+                'rating': review.rating,
+                'loved': review.loved,
+                'comment': review.comment,
+                'created_display': timezone.localtime(review.created_at).strftime('%d %b %Y'),
+            },
+        },
+        status=201,
+    )
+    if is_new:
+        res.set_cookie('daizzy_vid', token, max_age=365 * 86400, httponly=True, samesite='Lax')
+    return res
 
 
 @require_POST
@@ -767,6 +991,69 @@ def admin_delete_special_offer(request, offer_id: int):
 
 @require_POST
 @admin_api_required
+def admin_adjust_stock(request):
+    """Quickly adjust stock for a combo or special offer without full form submission."""
+    payload = _parse_json_body(request)
+    kind = (payload.get('kind') or '').strip().lower()
+    try:
+        item_id = int(payload.get('item_id'))
+    except (TypeError, ValueError):
+        return JsonResponse({'ok': False, 'error': 'Invalid product ID.'}, status=400)
+
+    if kind == 'combo':
+        item = get_object_or_404(ComboProduct, pk=item_id)
+    elif kind == 'offer':
+        item = get_object_or_404(SpecialOfferProduct, pk=item_id)
+    else:
+        return JsonResponse({'ok': False, 'error': 'Product kind must be combo or offer.'}, status=400)
+
+    if 'delta' in payload and payload.get('delta') not in (None, ''):
+        try:
+            delta = int(payload.get('delta'))
+        except (TypeError, ValueError):
+            return JsonResponse({'ok': False, 'error': 'Invalid stock change amount.'}, status=400)
+        base_stock = item.stock if item.stock is not None else 0
+        item.stock = max(0, base_stock + delta)
+    elif 'stock' in payload:
+        raw_stock = str(payload.get('stock') or '').strip()
+        if raw_stock == '':
+            item.stock = None
+        else:
+            try:
+                item.stock = max(0, int(raw_stock))
+            except ValueError:
+                return JsonResponse({'ok': False, 'error': 'Stock must be a whole number.'}, status=400)
+    else:
+        return JsonResponse({'ok': False, 'error': 'Provide delta or stock value.'}, status=400)
+
+    item.save(update_fields=['stock'])
+    invalidate_giveaway_cache()
+    return JsonResponse({'ok': True, 'kind': kind, 'item_id': item.id, 'stock': item.stock})
+
+
+@require_POST
+@admin_api_required
+def admin_toggle_event_review(request, review_id: int):
+    """Approve or hide a customer event review."""
+    review = get_object_or_404(EventReview, pk=review_id)
+    review.is_approved = not review.is_approved
+    review.save(update_fields=['is_approved'])
+    invalidate_giveaway_cache()
+    return JsonResponse({'ok': True, 'review_id': review.id, 'is_approved': review.is_approved})
+
+
+@require_POST
+@admin_api_required
+def admin_delete_event_review(request, review_id: int):
+    """Permanently delete a customer event review."""
+    review = get_object_or_404(EventReview, pk=review_id)
+    review.delete()
+    invalidate_giveaway_cache()
+    return JsonResponse({'ok': True, 'deleted_id': review_id})
+
+
+@require_POST
+@admin_api_required
 def admin_manual_order(request):
     """Manually create a customer order from the Admin Portal."""
     payload = _parse_json_body(request)
@@ -919,6 +1206,10 @@ def admin_update_event(request):
     poster_url = normalize_image_url(request.POST.get('poster_url') or '')
     if 'hero_video_url' in request.POST:
         config.hero_video_url = (request.POST.get('hero_video_url') or '').strip()
+    if 'hero_music_url' in request.POST:
+        config.hero_music_url = (request.POST.get('hero_music_url') or '').strip()
+    if 'hero_music_autoplay' in request.POST:
+        config.hero_music_autoplay = _parse_bool(request.POST.get('hero_music_autoplay'), default=False)
     advance_receiver = (request.POST.get('advance_receiver_phone') or '').strip()
     if advance_receiver:
         config.advance_receiver_phone = advance_receiver
@@ -951,6 +1242,8 @@ def admin_update_event(request):
             'count_pending_orders': config.count_pending_orders,
             'poster_url': config.display_poster_url,
             'hero_video_url': config.hero_video_url,
+            'hero_music_url': config.hero_music_url,
+            'hero_music_autoplay': config.hero_music_autoplay,
         }
     )
 

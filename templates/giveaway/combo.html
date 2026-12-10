@@ -71,7 +71,7 @@
             decoding="async"
             referrerpolicy="no-referrer"
             data-gallery-img
-            onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';"
+            onerror="this.onerror=null;this.src='/static/images/icon-512.png';"
           >
           {% if combo.gallery_urls|length > 1 %}
             <button type="button" class="gallery-nav-btn gallery-prev" data-gallery-prev aria-label="Previous image">‹</button>
@@ -147,6 +147,8 @@
           {% if combo.stock != None %}
             {% if combo.stock == 0 %}
               <span class="pill-tag pill-danger">Out of stock</span>
+            {% elif combo.stock <= 5 %}
+              <span class="pill-tag pill-warning pill-urgency num">🔥 Only {{ combo.stock }} left</span>
             {% elif combo.stock <= 10 %}
               <span class="pill-tag pill-warning num">Only {{ combo.stock }} left</span>
             {% endif %}
@@ -329,5 +331,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=57"></script>
+<script defer src="{% static 'js/order.js' %}?v=58"></script>
 {% endblock %}

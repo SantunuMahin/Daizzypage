@@ -15,9 +15,9 @@ DEFAULT_ANNOUNCEMENT_BN = (
     "আপনাদের জন্য বছরের সবচেয়ে বড় ও আকর্ষণীয় আয়োজন নিয়ে হাজির হচ্ছে Daizzy.online! ❤️\n\n"
     "বছরজুড়ে আপনাদের ভালোবাসা, বিশ্বাস এবং সহযোগিতার জন্য আমরা আয়োজন করতে যাচ্ছি একটি বিশেষ Year-End Grand Giveaway Event!\n\n"
     "এবার থাকছে অর্ডারের ভিত্তিতে আকর্ষণীয় সব পুরস্কার!\n\n"
-    "🏆 1st Prize: একটি Premium Coffee Thermos এবং আরও আকর্ষণীয় উপহার!\n"
-    "🥈 2nd Prize: একটি সুন্দর Coffee Thermos!\n"
-    "🥉 3rd Prize: থাকছে আরও একটি চমৎকার ও আকর্ষণীয় উপহার!\n\n"
+    "🏆 1st Prize (Grand Prize): টপ ১ম বিজয়ীর জন্য থাকছে দারুণ এক গ্র্যান্ড সারপ্রাইজ গিফট!\n"
+    "🥈 2nd Prize (Special Prize): টপ ২য় বিজয়ীর জন্য থাকছে আকর্ষণীয় স্পেশাল গিফট!\n"
+    "🥉 3rd Prize (Surprise Prize): থাকছে আরও একটি চমৎকার ও আকর্ষণীয় সারপ্রাইজ গিফট!\n\n"
     "✨ অংশগ্রহণ করবেন কীভাবে?\n"
     "নিয়ম একদম সহজ!\n"
     "আগামী 21 ডিসেম্বর পর্যন্ত Daizzy.online থেকে যেসব সম্মানিত কাস্টমার সবচেয়ে বেশি অর্ডার করবেন, তাদের মধ্য থেকেই নির্বাচিত হবেন আমাদের বিজয়ীরা!\n"
@@ -88,6 +88,7 @@ def parse_video_info(raw_url: str) -> dict[str, str] | None:
         return {
             'kind': 'iframe',
             'embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=1&rel=0&playsinline=1',
+            'hero_embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=0&rel=0&playsinline=1',
             'watch_url': url,
             'thumb_url': f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg',
         }
@@ -98,6 +99,7 @@ def parse_video_info(raw_url: str) -> dict[str, str] | None:
         return {
             'kind': 'iframe',
             'embed_url': f'https://player.vimeo.com/video/{vid}?autoplay=1',
+            'hero_embed_url': f'https://player.vimeo.com/video/{vid}?autoplay=0',
             'watch_url': url,
             'thumb_url': '',
         }
@@ -116,9 +118,11 @@ def parse_video_info(raw_url: str) -> dict[str, str] | None:
         }
 
     if re.search(r'(?:facebook\.com|fb\.watch)/', url, flags=re.IGNORECASE):
+        encoded_fb = quote(url, safe="")
         return {
             'kind': 'iframe',
-            'embed_url': f'https://www.facebook.com/plugins/video.php?href={quote(url, safe="")}&show_text=false&autoplay=1',
+            'embed_url': f'https://www.facebook.com/plugins/video.php?href={encoded_fb}&show_text=false&autoplay=1',
+            'hero_embed_url': f'https://www.facebook.com/plugins/video.php?href={encoded_fb}&show_text=false&autoplay=false',
             'watch_url': url,
             'thumb_url': '',
         }
@@ -136,6 +140,61 @@ def parse_video_info(raw_url: str) -> dict[str, str] | None:
         'embed_url': url,
         'watch_url': url,
         'thumb_url': '',
+    }
+
+
+def parse_music_info(raw_url: str) -> dict[str, str] | None:
+    """Parse Spotify, YouTube, or direct audio URLs into an embeddable music player descriptor."""
+    url = (raw_url or '').strip()
+    if not url:
+        return None
+    if not re.match(r'^https?://', url, flags=re.IGNORECASE) and not url.startswith('/'):
+        if url.startswith('//'):
+            url = f'https:{url}'
+        elif '.' in url.split('/')[0]:
+            url = f'https://{url}'
+
+    sp_match = re.search(
+        r'open\.spotify\.com/(?:intl-[a-z-]+/)?(track|album|playlist|episode)/([A-Za-z0-9]+)',
+        url,
+        flags=re.IGNORECASE,
+    )
+    if sp_match:
+        sp_type = sp_match.group(1).lower()
+        sp_id = sp_match.group(2)
+        return {
+            'kind': 'spotify',
+            'embed_url': f'https://open.spotify.com/embed/{sp_type}/{sp_id}?utm_source=generator&theme=0',
+            'watch_url': url,
+            'item_id': sp_id,
+        }
+
+    yt_match = re.search(
+        r'(?:youtube\.com/watch\?(?:[^#]*&)?v=|youtu\.be/|youtube\.com/(?:shorts|embed|live)/)([A-Za-z0-9_-]{11})',
+        url,
+    )
+    if yt_match:
+        vid = yt_match.group(1)
+        return {
+            'kind': 'youtube',
+            'embed_url': f'https://www.youtube.com/embed/{vid}?enablejsapi=1&playsinline=1&rel=0&loop=1&playlist={vid}',
+            'watch_url': url,
+            'item_id': vid,
+        }
+
+    if re.search(r'\.(mp3|wav|ogg|m4a|aac|flac)(?:[?#].*)?$', url, flags=re.IGNORECASE):
+        return {
+            'kind': 'audio',
+            'embed_url': url,
+            'watch_url': url,
+            'item_id': '',
+        }
+
+    return {
+        'kind': 'external',
+        'embed_url': url,
+        'watch_url': url,
+        'item_id': '',
     }
 
 
@@ -162,20 +221,20 @@ class EventConfig(models.Model):
     deadline = models.DateTimeField(default=default_event_deadline)
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
 
-    prize_1_title = models.CharField(max_length=140, default='Premium Coffee Thermos + Special Gifts')
+    prize_1_title = models.CharField(max_length=140, default='Grand Prize')
     prize_1_desc = models.CharField(
         max_length=220,
-        default='একটি Premium Coffee Thermos এবং আরও আকর্ষণীয় উপহার!',
+        default='টপ ১ম বিজয়ীর জন্য থাকছে দারুণ এক গ্র্যান্ড সারপ্রাইজ গিফট!',
     )
-    prize_2_title = models.CharField(max_length=140, default='Beautiful Coffee Thermos')
+    prize_2_title = models.CharField(max_length=140, default='Special Prize')
     prize_2_desc = models.CharField(
         max_length=220,
-        default='একটি সুন্দর Coffee Thermos!',
+        default='টপ ২য় বিজয়ীর জন্য থাকছে আকর্ষণীয় স্পেশাল গিফট!',
     )
-    prize_3_title = models.CharField(max_length=140, default='Surprise Gift!')
+    prize_3_title = models.CharField(max_length=140, default='Surprise Prize')
     prize_3_desc = models.CharField(
         max_length=220,
-        default='থাকছে আরও একটি চমৎকার ও আকর্ষণীয় উপহার!',
+        default='টপ ৩য় বিজয়ীর জন্য থাকছে চমৎকার একটি সারপ্রাইজ গিফট!',
     )
 
     poster_image = models.ImageField(upload_to='event/', blank=True, null=True)
@@ -185,6 +244,15 @@ class EventConfig(models.Model):
         blank=True,
         help_text='Optional YouTube, Shorts, Vimeo, Google Drive, Facebook, or MP4 video URL shown instead of poster image.',
     )
+    hero_music_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        help_text='Optional Spotify, YouTube, or MP3 music URL for the event hero music play button.',
+    )
+    hero_music_autoplay = models.BooleanField(
+        default=False,
+        help_text='Whether background music starts automatically when visitors open the event page.',
+    )
     advance_receiver_phone = models.CharField(
         max_length=40,
         default='+880 1611-193115',
@@ -193,6 +261,7 @@ class EventConfig(models.Model):
 
     mask_phone_publicly = models.BooleanField(default=True)
     count_pending_orders = models.BooleanField(default=False)
+    love_count = models.PositiveIntegerField(default=0)
     admin_passcode_hash = models.CharField(max_length=255, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -208,6 +277,10 @@ class EventConfig(models.Model):
         return parse_video_info(self.hero_video_url)
 
     @property
+    def hero_music_info(self) -> dict[str, str] | None:
+        return parse_music_info(self.hero_music_url)
+
+    @property
     def display_poster_url(self) -> str:
         if self.poster_image:
             try:
@@ -219,7 +292,7 @@ class EventConfig(models.Model):
             return normalize_image_url(self.poster_url)
         if self.hero_video_info and self.hero_video_info.get('thumb_url'):
             return self.hero_video_info['thumb_url']
-        return '/static/images/giveaway-poster.jpg'
+        return '/static/images/icon-512.png'
 
     @property
     def whatsapp_digits(self) -> str:
@@ -330,7 +403,7 @@ class ComboProduct(models.Model):
             return normalize_image_url(self.image_url)
         if self.video_info and self.video_info.get('thumb_url'):
             return self.video_info['thumb_url']
-        return '/static/images/giveaway-poster.jpg'
+        return '/static/images/icon-512.png'
 
     @property
     def gallery_urls(self) -> list[str]:
@@ -344,15 +417,6 @@ class ComboProduct(models.Model):
     @property
     def video_info(self) -> dict[str, str] | None:
         return parse_video_info(self.video_url)
-
-    @property
-    def gallery_urls(self) -> list[str]:
-        urls = [self.display_image_url]
-        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
-            norm = normalize_image_url(raw.strip())
-            if norm and norm not in urls:
-                urls.append(norm)
-        return urls
 
 
 class Order(models.Model):
@@ -516,15 +580,6 @@ class SpecialOfferProduct(models.Model):
         return parse_video_info(self.video_url)
 
     @property
-    def gallery_urls(self) -> list[str]:
-        urls = [self.display_image_url]
-        for raw in re.split(r'[\n,]+', self.extra_image_urls or ''):
-            norm = normalize_image_url(raw.strip())
-            if norm and norm not in urls:
-                urls.append(norm)
-        return urls
-
-    @property
     def display_image_url(self) -> str:
         if self.image:
             try:
@@ -536,7 +591,7 @@ class SpecialOfferProduct(models.Model):
             return normalize_image_url(self.image_url)
         if self.video_info and self.video_info.get('thumb_url'):
             return self.video_info['thumb_url']
-        return '/static/images/giveaway-poster.jpg'
+        return '/static/images/icon-512.png'
 
     @property
     def gallery_urls(self) -> list[str]:
@@ -546,3 +601,43 @@ class SpecialOfferProduct(models.Model):
             if norm and norm not in urls:
                 urls.append(norm)
         return urls
+
+
+class EventLoveReaction(models.Model):
+    """Stores one unique Love reaction per visitor token for the active giveaway event."""
+
+    visitor_token = models.CharField(max_length=64, unique=True, db_index=True)
+    ip_address = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'Love ({self.visitor_token[:8]})'
+
+
+class EventReview(models.Model):
+    """Customer event reviews and love reactions displayed on the main event page."""
+
+    reviewer_name = models.CharField(max_length=100)
+    rating = models.PositiveSmallIntegerField(default=5)
+    loved = models.BooleanField(default=True)
+    comment = models.TextField(max_length=500)
+    is_approved = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.reviewer_name} ({self.rating}/5)'
+
+    @property
+    def initials(self) -> str:
+        parts = [p for p in (self.reviewer_name or '').strip().split() if p]
+        if not parts:
+            return 'DZ'
+        if len(parts) == 1:
+            return parts[0][:2].upper()
+        return (parts[0][0] + parts[-1][0]).upper()
