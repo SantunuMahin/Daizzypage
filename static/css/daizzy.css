@@ -2134,6 +2134,74 @@ flex-shrink: 0;
   aspect-ratio: 16 / 10;
 }
 
+.offer-card-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.offer-card [data-offer-open] {
+  cursor: pointer;
+}
+
+.offer-detail-modal {
+  position: relative;
+  max-width: 500px;
+  width: 100%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.offer-modal-close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 6;
+  width: 34px;
+  height: 34px;
+  background: rgba(20, 22, 34, 0.65);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.offer-modal-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-inner);
+  overflow: hidden;
+  background: rgba(184, 190, 221, 0.16);
+}
+
+.offer-modal-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.offer-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.offer-modal-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.combo-header-row .pill-tag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .offer-card-body {
   display: flex;
   flex-direction: column;
@@ -3723,8 +3791,10 @@ body.has-mobile-checkout .wa-chat-root {
   }
 
   .combos-grid.is-mobile-2col .combo-card {
+    min-width: 0;
     padding: 10px;
     gap: 8px;
+    overflow: hidden;
   }
 
   .combos-grid.is-mobile-2col .combo-title {
@@ -3747,6 +3817,9 @@ body.has-mobile-checkout .wa-chat-root {
   .combos-grid.is-mobile-2col .pill-tag {
     font-size: 0.64rem;
     padding: 2px 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .combos-grid.is-mobile-2col .offer-card {
@@ -3761,36 +3834,64 @@ body.has-mobile-checkout .wa-chat-root {
     gap: 6px;
   }
 
+  .combos-grid.is-mobile-2col .combo-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .combos-grid.is-mobile-2col .offer-card-desc {
+    font-size: 0.74rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .combos-grid.is-mobile-2col .combo-price-row {
+    gap: 4px 6px;
+  }
+
+  .combos-grid.is-mobile-2col .combo-price-row .pill-success {
+    font-size: 0.64rem;
+    padding: 2px 6px;
+    margin-left: 0;
+    max-width: 100%;
+  }
+
   .combos-grid.is-mobile-2col .combo-actions-row {
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
 
   .combos-grid.is-mobile-2col .qty-stepper {
-    gap: 2px;
-    padding: 2px;
-    flex-shrink: 0;
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 3px 6px;
   }
 
   .combos-grid.is-mobile-2col .qty-btn {
-    width: 24px;
-    height: 24px;
-    font-size: 0.78rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
   }
 
   .combos-grid.is-mobile-2col .qty-value {
-    min-width: 14px;
-    font-size: 0.76rem;
+    min-width: 18px;
+    font-size: 0.8rem;
   }
 
   .combos-grid.is-mobile-2col .combo-actions-row [data-select-combo],
   .combos-grid.is-mobile-2col .combo-actions-row [data-select-offer] {
-    flex: 1;
+    width: 100%;
+    flex: none;
     min-width: 0;
-    min-height: 30px;
-    padding: 4px 6px;
-    font-size: 0.67rem;
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4123,15 +4224,34 @@ body.has-mobile-checkout .wa-chat-root {
     padding: 6px 12px;
   }
 
-  .combo-card .qty-btn {
+  .combos-grid:not(.is-mobile-2col) .combo-card .qty-btn {
     width: 34px;
     height: 34px;
   }
 
-  .combo-actions-row [data-select-combo],
-  .combo-actions-row [data-select-offer] {
+  .combos-grid:not(.is-mobile-2col) .combo-actions-row [data-select-combo],
+  .combos-grid:not(.is-mobile-2col) .combo-actions-row [data-select-offer] {
     flex: 1;
+    min-width: 0;
     min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .offer-detail-modal .combo-actions-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .offer-detail-modal .combo-actions-row [data-select-offer],
+  .offer-detail-modal .combo-actions-row #offer-modal-order {
+    flex: 1 1 150px;
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
   }
 
   .checkout-panel {

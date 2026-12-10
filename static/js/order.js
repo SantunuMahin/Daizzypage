@@ -1165,6 +1165,150 @@
       }
     });
 
+    // Special Offer Product Quick-View Modal
+    const offerModal = document.getElementById('offer-detail-modal');
+    if (offerModal) {
+      const mImg = document.getElementById('offer-modal-img');
+      const mBadge = document.getElementById('offer-modal-badge');
+      const mPrev = document.getElementById('offer-modal-prev');
+      const mNext = document.getElementById('offer-modal-next');
+      const mTitle = document.getElementById('offer-modal-title');
+      const mStock = document.getElementById('offer-modal-stock');
+      const mDesc = document.getElementById('offer-modal-desc');
+      const mPrice = document.getElementById('offer-modal-price');
+      const mOrig = document.getElementById('offer-modal-original');
+      const mSavings = document.getElementById('offer-modal-savings');
+      const mQty = document.getElementById('offer-modal-qty');
+      const mDec = document.getElementById('offer-modal-dec');
+      const mInc = document.getElementById('offer-modal-inc');
+      const mOrderBtn = document.getElementById('offer-modal-order-btn');
+
+      let activeOfferId = null;
+      let modalGallery = [];
+      let modalImgIdx = 0;
+
+      function syncOfferModalState() {
+        if (!activeOfferId) return;
+        const qty = offerSelections.get(activeOfferId) || 0;
+        const meta = offerCatalog.get(activeOfferId);
+        const soldOut = meta && meta.stock === 0;
+        if (mQty) mQty.textContent = String(qty);
+        if (mInc) mInc.disabled = Boolean(soldOut);
+        if (mOrderBtn) {
+          mOrderBtn.disabled = Boolean(soldOut);
+          mOrderBtn.textContent = soldOut ? 'Sold Out' : qty > 0 ? `Go to Checkout (${qty})` : 'Order on Page';
+          mOrderBtn.classList.toggle('btn-accent', qty > 0);
+          mOrderBtn.classList.toggle('btn-primary', qty === 0);
+        }
+      }
+
+      function showModalImage(nextIdx) {
+        if (!modalGallery.length || !mImg) return;
+        modalImgIdx = (nextIdx + modalGallery.length) % modalGallery.length;
+        mImg.src = modalGallery[modalImgIdx];
+      }
+
+      function closeOfferModal() {
+        offerModal.classList.remove('is-open');
+        activeOfferId = null;
+      }
+
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('.offer-card [data-offer-open]');
+        if (!trigger) return;
+        if (e.target.closest('button, a')) return;
+        const card = trigger.closest('.offer-card');
+        if (!card) return;
+
+        activeOfferId = Number(card.dataset.offerId);
+        const title = card.dataset.offerName || '';
+        const price = Number(card.dataset.offerPrice || 0);
+        const orig = Number(card.dataset.offerOriginal || 0);
+        const stockRaw = card.dataset.offerStock;
+        const stock = stockRaw !== '' ? Number(stockRaw) : null;
+        const badge = (card.dataset.offerBadge || '').trim();
+        const desc = (card.dataset.offerDesc || '').trim();
+        modalGallery = (card.dataset.offerGallery || '').split('|').filter(Boolean);
+        modalImgIdx = 0;
+
+        if (mTitle) mTitle.textContent = title;
+        if (mImg) {
+          mImg.src = modalGallery[0] || card.querySelector('[data-gallery-img]')?.src || '/static/images/giveaway-poster.jpg';
+          mImg.alt = title;
+        }
+        if (mBadge) {
+          mBadge.textContent = badge;
+          mBadge.style.display = badge ? 'inline-flex' : 'none';
+        }
+        const multi = modalGallery.length > 1;
+        if (mPrev) mPrev.style.display = multi ? 'inline-flex' : 'none';
+        if (mNext) mNext.style.display = multi ? 'inline-flex' : 'none';
+
+        if (mStock) {
+          if (stock === 0) {
+            mStock.textContent = 'Out of stock';
+            mStock.className = 'pill-tag pill-danger';
+            mStock.style.display = 'inline-flex';
+          } else if (stock !== null && stock <= 10) {
+            mStock.textContent = `Only ${stock} left`;
+            mStock.className = 'pill-tag pill-warning num';
+            mStock.style.display = 'inline-flex';
+          } else {
+            mStock.style.display = 'none';
+          }
+        }
+        if (mDesc) {
+          mDesc.textContent = desc || 'Limited-time special offer product from Daizzy.online.';
+        }
+        if (mPrice) mPrice.textContent = `৳${price.toLocaleString()}`;
+        if (mOrig) {
+          mOrig.textContent = `৳${orig.toLocaleString()}`;
+          mOrig.style.display = orig > price ? 'inline' : 'none';
+        }
+        if (mSavings) {
+          const saved = orig > price ? orig - price : 0;
+          mSavings.textContent = `Save ৳${saved.toLocaleString()}`;
+          mSavings.style.display = saved > 0 ? 'inline-flex' : 'none';
+        }
+        syncOfferModalState();
+        offerModal.classList.add('is-open');
+      });
+
+      mPrev?.addEventListener('click', () => showModalImage(modalImgIdx - 1));
+      mNext?.addEventListener('click', () => showModalImage(modalImgIdx + 1));
+      mDec?.addEventListener('click', () => {
+        if (!activeOfferId) return;
+        adjustItemById('offer', activeOfferId, -1);
+        syncOfferModalState();
+      });
+      mInc?.addEventListener('click', () => {
+        if (!activeOfferId) return;
+        adjustItemById('offer', activeOfferId, 1);
+        syncOfferModalState();
+      });
+      mOrderBtn?.addEventListener('click', () => {
+        if (!activeOfferId) return;
+        if ((offerSelections.get(activeOfferId) || 0) === 0) {
+          adjustItemById('offer', activeOfferId, 1);
+          syncOfferModalState();
+          if (window.Daizzy) window.Daizzy.showToast('Added to your order', 'success');
+        } else {
+          saveCart();
+          window.location.href = '/order/';
+        }
+      });
+
+      document.getElementById('close-offer-modal')?.addEventListener('click', closeOfferModal);
+      offerModal.addEventListener('click', (e) => {
+        if (e.target === offerModal) closeOfferModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && offerModal.classList.contains('is-open')) {
+          closeOfferModal();
+        }
+      });
+    }
+
     updateSummary();
   });
 })();

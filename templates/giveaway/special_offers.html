@@ -65,8 +65,11 @@
         data-offer-price="{{ offer.offer_price }}"
         data-offer-original="{{ offer.original_price|default_if_none:'' }}"
         data-offer-stock="{{ offer.stock|default_if_none:'' }}"
+        data-offer-badge="{{ offer.offer_badge }}"
+        data-offer-desc="{{ offer.description }}"
+        data-offer-gallery="{{ offer.gallery_urls|join:'|' }}"
       >
-        <div class="combo-media" {% if offer.gallery_urls|length > 1 %}data-gallery='{{ offer.gallery_urls|join:"|" }}'{% endif %}>
+        <div class="combo-media" data-offer-open {% if offer.gallery_urls|length > 1 %}data-gallery='{{ offer.gallery_urls|join:"|" }}'{% endif %}>
           <img
             src="{{ offer.display_image_url }}"
             alt="{{ offer.title }}"
@@ -143,7 +146,7 @@
         </div>
 
         <div class="offer-card-body">
-          <div class="combo-header-row">
+          <div class="combo-header-row" data-offer-open>
             <div class="combo-title-group">
               <h2 class="combo-title">{{ offer.title }}</h2>
             </div>
@@ -157,7 +160,7 @@
           </div>
 
           {% if offer.description %}
-            <p class="muted" style="margin:0; font-size:0.86rem; line-height:1.45;">{{ offer.description }}</p>
+            <p class="muted offer-card-desc" data-offer-open>{{ offer.description }}</p>
           {% endif %}
 
           <div class="combo-footer">
@@ -210,6 +213,40 @@
   </a>
 </div>
 
+<div id="offer-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
+  <div class="glass-3 modal-card offer-detail-modal">
+    <button type="button" id="close-offer-modal" class="icon-btn offer-modal-close" aria-label="Close product details">
+      <i data-lucide="x" width="16" height="16"></i>
+    </button>
+    <div class="offer-modal-media">
+      <img id="offer-modal-img" src="" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/giveaway-poster.jpg';">
+      <span id="offer-modal-badge" class="pill-tag pill-lavender combo-badge-pos" style="display:none;"></span>
+      <button type="button" id="offer-modal-prev" class="gallery-nav-btn gallery-prev" style="display:none;" aria-label="Previous image">‹</button>
+      <button type="button" id="offer-modal-next" class="gallery-nav-btn gallery-next" style="display:none;" aria-label="Next image">›</button>
+    </div>
+    <div class="offer-modal-body">
+      <div style="display:flex; align-items:start; justify-content:space-between; gap:10px;">
+        <h3 id="offer-modal-title" class="card-title" style="margin:0; font-size:1.2rem;"></h3>
+        <span id="offer-modal-stock" class="pill-tag" style="display:none;"></span>
+      </div>
+      <p id="offer-modal-desc" class="offer-modal-desc muted"></p>
+      <div class="combo-price-row">
+        <span id="offer-modal-price" class="combo-price num"></span>
+        <span id="offer-modal-original" class="combo-original num" style="display:none;"></span>
+        <span id="offer-modal-savings" class="pill-tag pill-success num" style="display:none;"></span>
+      </div>
+      <div class="combo-actions-row" style="margin-top:4px;">
+        <div class="qty-stepper">
+          <button type="button" id="offer-modal-dec" class="qty-btn" aria-label="Decrease quantity">-</button>
+          <span id="offer-modal-qty" class="qty-value num">0</span>
+          <button type="button" id="offer-modal-inc" class="qty-btn" aria-label="Increase quantity">+</button>
+        </div>
+        <button type="button" id="offer-modal-order-btn" class="btn btn-primary" style="flex:1;">Order on Page</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="combo-video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
   <div class="glass-3 modal-card video-modal-card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
@@ -227,5 +264,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=53"></script>
+<script defer src="{% static 'js/order.js' %}?v=56"></script>
 {% endblock %}
