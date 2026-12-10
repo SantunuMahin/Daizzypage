@@ -777,7 +777,7 @@ class HttpErrorHandlersTests(TestCase):
         self.assertContains(page_res, 'gallery-nav-btn')
         self.assertContains(page_res, 'https://example.com/offer-2.jpg')
         self.assertContains(page_res, 'data-select-offer')
-        self.assertContains(page_res, 'Order on Page')
+        self.assertContains(page_res, 'Buy Now')
         self.assertNotContains(page_res, 'Order on WhatsApp')
 
         # Customer can place an order for a special offer product via /api/orders/

@@ -1333,22 +1333,46 @@ flex-shrink: 0;
 /* --- Prizes --- */
 .prizes-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
 @media (min-width: 768px) {
   .prizes-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 .prize-card {
+  width: 100%;
+  min-width: 0;
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   position: relative;
+  overflow: hidden;
+}
+
+.prize-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.prize-card-head .pill-tag {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  .prize-card {
+    padding: 18px 16px;
+  }
 }
 
 .prize-card:hover {
@@ -3861,37 +3885,38 @@ body.has-mobile-checkout .wa-chat-root {
   }
 
   .combos-grid.is-mobile-2col .combo-actions-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
   }
 
   .combos-grid.is-mobile-2col .qty-stepper {
-    width: 100%;
-    justify-content: space-between;
-    gap: 4px;
-    padding: 3px 6px;
+    width: auto;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    flex-shrink: 0;
   }
 
   .combos-grid.is-mobile-2col .qty-btn {
-    width: 28px;
-    height: 28px;
-    font-size: 0.85rem;
+    width: 22px;
+    height: 22px;
+    font-size: 0.78rem;
   }
 
   .combos-grid.is-mobile-2col .qty-value {
-    min-width: 18px;
-    font-size: 0.8rem;
+    min-width: 14px;
+    font-size: 0.75rem;
   }
 
   .combos-grid.is-mobile-2col .combo-actions-row [data-select-combo],
   .combos-grid.is-mobile-2col .combo-actions-row [data-select-offer] {
-    width: 100%;
-    flex: none;
+    flex: 1;
+    width: auto;
     min-width: 0;
-    min-height: 34px;
-    padding: 6px 10px;
-    font-size: 0.76rem;
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 0.69rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

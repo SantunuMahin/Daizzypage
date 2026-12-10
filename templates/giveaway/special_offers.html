@@ -187,7 +187,7 @@
                 data-select-offer
                 {% if offer.stock == 0 %}disabled{% endif %}
               >
-                {% if offer.stock == 0 %}Sold Out{% else %}Order on Page{% endif %}
+                {% if offer.stock == 0 %}Sold Out{% else %}Buy Now{% endif %}
               </button>
             </div>
           </div>
@@ -241,7 +241,7 @@
           <span id="offer-modal-qty" class="qty-value num">0</span>
           <button type="button" id="offer-modal-inc" class="qty-btn" aria-label="Increase quantity">+</button>
         </div>
-        <button type="button" id="offer-modal-order-btn" class="btn btn-primary" style="flex:1;">Order on Page</button>
+        <button type="button" id="offer-modal-order-btn" class="btn btn-primary" style="flex:1;">Buy Now</button>
       </div>
     </div>
   </div>
@@ -264,5 +264,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script defer src="{% static 'js/order.js' %}?v=56"></script>
+<script defer src="{% static 'js/order.js' %}?v=57"></script>
 {% endblock %}

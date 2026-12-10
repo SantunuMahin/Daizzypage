@@ -316,7 +316,7 @@
       card.classList.toggle('is-selected', qty > 0);
       const selectBtn = card.querySelector('[data-select-combo]');
       if (selectBtn && !selectBtn.disabled) {
-        selectBtn.textContent = qty > 0 ? `Go to Checkout (${qty})` : 'Select Combo';
+        selectBtn.textContent = qty > 0 ? `Checkout (${qty})` : 'Select Combo';
         selectBtn.classList.toggle('btn-accent', qty > 0);
         selectBtn.classList.toggle('btn-primary', qty === 0);
       }
@@ -331,7 +331,7 @@
       card.classList.toggle('is-selected', qty > 0);
       const selectBtn = card.querySelector('[data-select-offer]');
       if (selectBtn && !selectBtn.disabled) {
-        selectBtn.textContent = qty > 0 ? `Go to Checkout (${qty})` : 'Order on Page';
+        selectBtn.textContent = qty > 0 ? `Checkout (${qty})` : 'Buy Now';
         selectBtn.classList.toggle('btn-accent', qty > 0);
         selectBtn.classList.toggle('btn-primary', qty === 0);
       }
@@ -1196,7 +1196,7 @@
         if (mInc) mInc.disabled = Boolean(soldOut);
         if (mOrderBtn) {
           mOrderBtn.disabled = Boolean(soldOut);
-          mOrderBtn.textContent = soldOut ? 'Sold Out' : qty > 0 ? `Go to Checkout (${qty})` : 'Order on Page';
+          mOrderBtn.textContent = soldOut ? 'Sold Out' : qty > 0 ? `Checkout (${qty})` : 'Buy Now';
           mOrderBtn.classList.toggle('btn-accent', qty > 0);
           mOrderBtn.classList.toggle('btn-primary', qty === 0);
         }
