@@ -8,74 +8,56 @@
   <div>
     <div class="hero-top-pills">
       {% if config.status == 'coming_soon' %}
-        <span class="pill-tag pill-lavender">
-          <span class="live-dot is-lavender" aria-hidden="true"></span>
-          <span>Coming Soon • Shop Open</span>
-        </span>
+      <span class="pill-tag pill-lavender">
+        <span class="live-dot is-lavender" aria-hidden="true"></span>
+        <span>Coming Soon • Shop Open</span>
+      </span>
       {% elif config.status == 'active' %}
-        <span class="pill-tag pill-success">
-          <span class="live-dot" aria-hidden="true"></span>
-          <span>Live Event • Ends {{ config.deadline|date:"j M Y" }}</span>
-        </span>
+      <span class="pill-tag pill-success">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Live Event • Ends {{ config.deadline|date:"j M Y" }}</span>
+      </span>
       {% elif config.status == 'winners_announced' %}
-        <span class="pill-tag pill-gold">
-          <i data-lucide="crown" width="14" height="14"></i>
-          <span>Winners Announced</span>
-        </span>
+      <span class="pill-tag pill-gold">
+        <i data-lucide="crown" width="14" height="14"></i>
+        <span>Winners Announced</span>
+      </span>
       {% else %}
-        <span class="pill-tag pill-warning">
-          <i data-lucide="clock" width="14" height="14"></i>
-          <span>Event Closed</span>
-        </span>
+      <span class="pill-tag pill-warning">
+        <i data-lucide="clock" width="14" height="14"></i>
+        <span>Event Closed</span>
+      </span>
       {% endif %}
-      <button
-        type="button"
-        id="hero-love-btn"
-        class="love-react-pill {% if viewer_loved %}is-loved{% endif %}"
-        data-love-event
-        aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}"
-        aria-label="React Love to this event"
-      >
+      <button type="button" id="hero-love-btn" class="love-react-pill {% if viewer_loved %}is-loved{% endif %}"
+        data-love-event aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}"
+        aria-label="React Love to this event">
         <span class="love-heart-icon" aria-hidden="true">❤️</span>
         <span class="num" data-love-count>{{ love_count }}</span>
         <span>Love</span>
       </button>
       {% if config.hero_music_info %}
-        <button
-          type="button"
-          id="hero-music-btn"
-          class="music-play-pill"
-          data-music-kind="{{ config.hero_music_info.kind }}"
-          data-music-src="{{ config.hero_music_info.embed_url }}"
-          data-music-watch="{{ config.hero_music_info.watch_url }}"
-          data-music-autoplay="{{ config.hero_music_autoplay|yesno:'1,0' }}"
-          aria-pressed="false"
-          aria-label="Play event music"
-        >
-          <span class="music-eq" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span data-music-label>Music</span>
-        </button>
+      <button type="button" id="hero-music-btn" class="music-play-pill"
+        data-music-toggle
+        data-music-kind="{{ config.hero_music_info.kind }}" data-music-src="{{ config.hero_music_info.embed_url }}"
+        data-music-watch="{{ config.hero_music_info.watch_url }}"
+        data-music-autoplay="{{ config.hero_music_autoplay|yesno:'1,0' }}" aria-pressed="false"
+        aria-label="Play event music">
+        <span class="music-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span data-music-label>Music</span>
+      </button>
       {% endif %}
     </div>
-    {% if config.hero_music_info %}
-      {% if config.hero_music_info.kind == 'audio' %}
-        <audio id="hero-music-audio" src="{{ config.hero_music_info.embed_url }}" preload="none" loop></audio>
-      {% elif config.hero_music_info.kind == 'youtube' %}
-        <div id="hero-music-yt-host" class="sr-only" aria-hidden="true"></div>
-      {% elif config.hero_music_info.kind == 'spotify' %}
-        <div id="hero-music-spotify-pop" class="music-spotify-pop glass-2" hidden></div>
-      {% endif %}
-    {% endif %}
 
     <h1 id="event-hero-title" class="display-hero">
       {% for word in title_words %}
-        <span class="hero-word" style="--i:{{ forloop.counter0 }};">{{ word }}</span>
+      <span class="hero-word" style="--i:{{ forloop.counter0 }};">{{ word }}</span>
       {% endfor %}
     </h1>
     <p class="hero-subtitle muted">{{ config.subtitle }}</p>
 
-    <div id="countdown-wrapper" data-deadline="{{ deadline_iso }}" data-status="{{ config.status }}" aria-live="polite" style="margin-bottom:16px;">
-      <div class="countdown-grid" id="countdown-grid"{% if not countdown_parts.active %} style="display:none;"{% endif %}>
+    <div id="countdown-wrapper" data-deadline="{{ deadline_iso }}" data-status="{{ config.status }}" aria-live="polite"
+      style="margin-bottom:16px;">
+      <div class="countdown-grid" id="countdown-grid" {% if not countdown_parts.active %}style="display:none;"{% endif %}>
         <div class="countdown-tile glass-1">
           <span class="big-number" id="cd-days">{{ countdown_parts.days|default:"00" }}</span>
           <span class="countdown-label">Days</span>
@@ -97,23 +79,23 @@
         <div class="hero-status-callout">
           <span class="hero-status-icon" aria-hidden="true">
             {% if config.status == 'coming_soon' %}
-              <i data-lucide="shopping-bag" width="16" height="16"></i>
+            <i data-lucide="shopping-bag" width="16" height="16"></i>
             {% elif config.status == 'winners_announced' %}
-              <i data-lucide="trophy" width="16" height="16"></i>
+            <i data-lucide="trophy" width="16" height="16"></i>
             {% else %}
-              <i data-lucide="check-circle" width="16" height="16"></i>
+            <i data-lucide="check-circle" width="16" height="16"></i>
             {% endif %}
           </span>
           <div class="hero-status-copy">
             {% if config.status == 'coming_soon' %}
-              <strong>Next giveaway launching soon</strong>
-              <span>All curated combos are open to order right now.</span>
+            <strong>Next giveaway launching soon</strong>
+            <span>All curated combos are open to order right now.</span>
             {% elif config.status == 'winners_announced' %}
-              <strong>Winners have been announced</strong>
-              <span>View final standings below — combo ordering remains open.</span>
+            <strong>Winners have been announced</strong>
+            <span>View final standings below — combo ordering remains open.</span>
             {% else %}
-              <strong>Giveaway event completed</strong>
-              <span>Final standings are listed below, and combos remain open anytime.</span>
+            <strong>Giveaway event completed</strong>
+            <span>Final standings are listed below, and combos remain open anytime.</span>
             {% endif %}
           </div>
         </div>
@@ -150,7 +132,8 @@
       <div class="announcement-content" id="announcement-content">
         {{ announcement_html }}
       </div>
-      <button type="button" class="announcement-toggle-btn" id="announcement-toggle-btn" data-toggle-announcement aria-expanded="false">
+      <button type="button" class="announcement-toggle-btn" id="announcement-toggle-btn" data-toggle-announcement
+        aria-expanded="false">
         <span data-ann-label>Read full details</span>
         <i data-lucide="chevron-down" width="14" height="14"></i>
       </button>
@@ -158,57 +141,35 @@
   </div>
 
   <div>
-    <div class="poster-frame glass-2 {% if config.hero_video_info and config.hero_video_info.kind != 'external' %}has-video{% endif %}" {% if not config.hero_video_info or config.hero_video_info.kind == 'external' %}data-love-doubletap title="Double-tap to ❤️ Love"{% endif %}>
+    <div
+      class="poster-frame glass-2 {% if config.hero_video_info and config.hero_video_info.kind != 'external' %}has-video{% endif %}"
+      {% if not config.hero_video_info or config.hero_video_info.kind == 'external' %}data-love-doubletap
+      title="Double-tap to ❤️ Love"{% endif %}>
       <span class="poster-love-burst" aria-hidden="true">❤️</span>
       {% if config.hero_video_info %}
-        {% if config.hero_video_info.kind == 'video' %}
-          <video
-            class="hero-video-el"
-            src="{{ config.hero_video_info.embed_url }}"
-            poster="{{ config.display_poster_url }}"
-            controls
-            playsinline
-            preload="metadata"
-          ></video>
-        {% elif config.hero_video_info.kind == 'iframe' %}
-          <div class="hero-video-embed">
-            <iframe
-              src="{{ config.hero_video_info.hero_embed_url|default:config.hero_video_info.embed_url }}"
-              title="{{ config.title }} Video"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowfullscreen
-            ></iframe>
-          </div>
-        {% else %}
-          <img
-            src="{{ config.display_poster_url }}"
-            alt="{{ config.title }} Poster"
-            decoding="async"
-            referrerpolicy="no-referrer"
-            onerror="this.onerror=null;this.src='/static/images/icon-512.png';"
-          >
-          <a
-            href="{{ config.hero_video_info.watch_url }}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="combo-video-trigger"
-            aria-label="Watch event video"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5.14v14l11-7-11-7z"/>
-            </svg>
-            <span>Watch Video</span>
-          </a>
-        {% endif %}
+      {% if config.hero_video_info.kind == 'video' %}
+      <video class="hero-video-el" src="{{ config.hero_video_info.embed_url }}" poster="{{ config.display_poster_url }}"
+        controls playsinline preload="metadata"></video>
+      {% elif config.hero_video_info.kind == 'iframe' %}
+      <div class="hero-video-embed">
+        <iframe src="{{ config.hero_video_info.hero_embed_url|default:config.hero_video_info.embed_url }}"
+          title="{{ config.title }} Video" referrerpolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
       {% else %}
-        <img
-          src="{{ config.display_poster_url }}"
-          alt="{{ config.title }} Poster"
-          decoding="async"
-          referrerpolicy="no-referrer"
-          onerror="this.onerror=null;this.src='/static/images/icon-512.png';"
-        >
+      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster" decoding="async"
+        referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
+      <a href="{{ config.hero_video_info.watch_url }}" target="_blank" rel="noopener noreferrer"
+        class="combo-video-trigger" aria-label="Watch event video">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.14v14l11-7-11-7z" />
+        </svg>
+        <span>Watch Video</span>
+      </a>
+      {% endif %}
+      {% else %}
+      <img src="{{ config.display_poster_url }}" alt="{{ config.title }} Poster" decoding="async"
+        referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
       {% endif %}
     </div>
     <div class="stats-strip">
@@ -230,7 +191,8 @@
         <span class="stat-icon stat-icon-gold" aria-hidden="true">
           <i data-lucide="trophy" width="15" height="15"></i>
         </span>
-        <div class="big-number" id="stat-top" data-countup="{{ leaderboard.top_orders }}">{{ leaderboard.top_orders }}</div>
+        <div class="big-number" id="stat-top" data-countup="{{ leaderboard.top_orders }}">{{ leaderboard.top_orders }}
+        </div>
         <div class="stat-label">Top Orders</div>
       </div>
     </div>
@@ -245,9 +207,9 @@
   <div id="live-activity-text" class="live-activity-text"
     data-feed='{% for act in activity_feed %}{{ act.buyer }} ordered {{ act.item }} ({{ act.zone }}){% if not forloop.last %}||{% endif %}{% endfor %}'>
     {% if activity_feed %}
-      <strong>{{ activity_feed.0.buyer }}</strong> ordered <span>{{ activity_feed.0.item }}</span> <span class="muted">({{ activity_feed.0.zone }})</span>
+    <strong>{{ activity_feed.0.buyer }}</strong> ordered <span>{{ activity_feed.0.item }}</span> <span class="muted">({{ activity_feed.0.zone }})</span>
     {% else %}
-      <span>🔥 Handcrafted combos &amp; special deals open right now — place an order to climb the Top 3!</span>
+    <span>🔥 Handcrafted combos &amp; special deals open right now — place an order to climb the Top 3!</span>
     {% endif %}
   </div>
   <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent btn-sm live-activity-cta">Shop Now →</a>
@@ -255,7 +217,8 @@
 
 {% if featured_combos or featured_offers %}
 <section class="section showcase-section" aria-labelledby="showcase-heading">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:18px;">
+  <div
+    style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:18px;">
     <div>
       <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Trending Now</span>
       <h2 id="showcase-heading" class="section-title">Popular Combos &amp; Hot Deals</h2>
@@ -268,60 +231,63 @@
 
   <div class="showcase-grid">
     {% for combo in featured_combos %}
-      <a href="{% url 'giveaway:combo_page' %}#combo-{{ combo.id }}" class="glass-2 showcase-card">
-        <div class="showcase-media">
-          <img src="{{ combo.display_image_url }}" alt="{{ combo.title_parts.main }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
-          {% if combo.badge %}<span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>{% endif %}
-          {% if combo.stock != None and combo.stock > 0 and combo.stock <= 5 %}
-            <span class="pill-tag pill-warning showcase-urgency num">🔥 Only {{ combo.stock }} left</span>
+    <a href="{% url 'giveaway:combo_page' %}#combo-{{ combo.id }}" class="glass-2 showcase-card">
+      <div class="showcase-media">
+        <img src="{{ combo.display_image_url }}" alt="{{ combo.title_parts.main }}" loading="lazy" decoding="async"
+          referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
+        {% if combo.badge %}<span class="pill-tag pill-lavender combo-badge-pos">{{ combo.badge }}</span>{% endif %}
+        {% if combo.stock != None and combo.stock > 0 and combo.stock <= 5 %} <span
+          class="pill-tag pill-warning showcase-urgency num">🔥 Only {{ combo.stock }} left</span>
+          {% endif %}
+      </div>
+      <div class="showcase-body">
+        <div class="showcase-type">Curated Combo</div>
+        <div class="showcase-title">{{ combo.title_parts.main }}</div>
+        <div class="showcase-price-row">
+          <span class="showcase-price num">৳{{ combo.price }}</span>
+          {% if combo.original_price and combo.original_price > combo.price %}
+          <span class="combo-original num">৳{{ combo.original_price }}</span>
+          {% endif %}
+          {% if combo.savings > 0 %}
+          <span class="pill-tag pill-success num" style="margin-left:auto; font-size:0.68rem;">Save ৳{{ combo.savings }}</span>
           {% endif %}
         </div>
-        <div class="showcase-body">
-          <div class="showcase-type">Curated Combo</div>
-          <div class="showcase-title">{{ combo.title_parts.main }}</div>
-          <div class="showcase-price-row">
-            <span class="showcase-price num">৳{{ combo.price }}</span>
-            {% if combo.original_price and combo.original_price > combo.price %}
-              <span class="combo-original num">৳{{ combo.original_price }}</span>
-            {% endif %}
-            {% if combo.savings > 0 %}
-              <span class="pill-tag pill-success num" style="margin-left:auto; font-size:0.68rem;">Save ৳{{ combo.savings }}</span>
-            {% endif %}
-          </div>
-        </div>
-      </a>
+      </div>
+    </a>
     {% endfor %}
 
     {% for offer in featured_offers %}
-      <a href="{% url 'giveaway:special_offers_page' %}#offer-{{ offer.id }}" class="glass-2 showcase-card">
-        <div class="showcase-media">
-          <img src="{{ offer.display_image_url }}" alt="{{ offer.title }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
-          {% if offer.offer_badge %}<span class="pill-tag pill-lavender combo-badge-pos">{{ offer.offer_badge }}</span>{% elif offer.discount_percent > 0 %}<span class="pill-tag pill-success combo-badge-pos num">{{ offer.discount_percent }}% OFF</span>{% endif %}
-          {% if offer.stock != None and offer.stock > 0 and offer.stock <= 5 %}
-            <span class="pill-tag pill-warning showcase-urgency num">🔥 Only {{ offer.stock }} left</span>
+    <a href="{% url 'giveaway:special_offers_page' %}#offer-{{ offer.id }}" class="glass-2 showcase-card">
+      <div class="showcase-media">
+        <img src="{{ offer.display_image_url }}" alt="{{ offer.title }}" loading="lazy" decoding="async"
+          referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/images/icon-512.png';">
+        {% if offer.offer_badge %}<span class="pill-tag pill-lavender combo-badge-pos">{{ offer.offer_badge }}</span>{% elif offer.discount_percent > 0 %}<span class="pill-tag pill-success combo-badge-pos num">{{ offer.discount_percent }}% OFF</span>{% endif %}
+        {% if offer.stock != None and offer.stock > 0 and offer.stock <= 5 %} <span
+          class="pill-tag pill-warning showcase-urgency num">🔥 Only {{ offer.stock }} left</span>
+          {% endif %}
+      </div>
+      <div class="showcase-body">
+        <div class="showcase-type">Special Offer</div>
+        <div class="showcase-title">{{ offer.title }}</div>
+        <div class="showcase-price-row">
+          <span class="showcase-price num">৳{{ offer.offer_price }}</span>
+          {% if offer.original_price and offer.original_price > offer.offer_price %}
+          <span class="combo-original num">৳{{ offer.original_price }}</span>
+          {% endif %}
+          {% if offer.savings > 0 %}
+          <span class="pill-tag pill-success num" style="margin-left:auto; font-size:0.68rem;">Save ৳{{ offer.savings }}</span>
           {% endif %}
         </div>
-        <div class="showcase-body">
-          <div class="showcase-type">Special Offer</div>
-          <div class="showcase-title">{{ offer.title }}</div>
-          <div class="showcase-price-row">
-            <span class="showcase-price num">৳{{ offer.offer_price }}</span>
-            {% if offer.original_price and offer.original_price > offer.offer_price %}
-              <span class="combo-original num">৳{{ offer.original_price }}</span>
-            {% endif %}
-            {% if offer.savings > 0 %}
-              <span class="pill-tag pill-success num" style="margin-left:auto; font-size:0.68rem;">Save ৳{{ offer.savings }}</span>
-            {% endif %}
-          </div>
-        </div>
-      </a>
+      </div>
+    </a>
     {% endfor %}
   </div>
 </section>
 {% endif %}
 
 <section class="section" aria-labelledby="prizes-heading">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
+  <div
+    style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
     <div>
       <span class="pill-tag pill-gold" style="margin-bottom:8px;">Rewards</span>
       <h2 id="prizes-heading" class="section-title">Grand Giveaway Prizes</h2>
@@ -363,109 +329,108 @@
       <span class="step-num num">1</span>
       <div>
         <div style="font-weight:700;">Select Your Combos</div>
-        <div class="muted" style="font-size:0.84rem;">Pick curated gift combos or special offers and customize your notes.</div>
+        <div class="muted" style="font-size:0.84rem;">Pick curated gift combos or special offers and customize your
+          notes.</div>
       </div>
     </div>
     <div class="glass-1 step-card reveal" style="--i:1;">
       <span class="step-num num">2</span>
       <div>
         <div style="font-weight:700;">Submit Your Order</div>
-        <div class="muted" style="font-size:0.84rem;">Use the same phone number on repeat orders to stack your rank.</div>
+        <div class="muted" style="font-size:0.84rem;">Use the same phone number on repeat orders to stack your rank.
+        </div>
       </div>
     </div>
     <div class="glass-1 step-card reveal" style="--i:2;">
       <span class="step-num num">3</span>
       <div>
         <div style="font-weight:700;">Climb the Standings</div>
-        <div class="muted" style="font-size:0.84rem;">The top 3 customers by {{ config.deadline|date:"j F" }} win the grand prizes.</div>
+        <div class="muted" style="font-size:0.84rem;">The top 3 customers by {{ config.deadline|date:"j F" }} win the
+          grand prizes.</div>
       </div>
     </div>
   </div>
 </section>
 
 <section id="leaderboard" class="section" aria-labelledby="leaderboard-heading">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
+  <div
+    style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
     <div>
       <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Live Standings</span>
       <h2 id="leaderboard-heading" class="section-title">Customer Leaderboard</h2>
     </div>
     <div class="leaderboard-meta-pills" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       {% if leaderboard.count_pending_orders %}
-        <span class="pill-tag pill-success">Pending &amp; confirmed orders</span>
+      <span class="pill-tag pill-success">Pending &amp; confirmed orders</span>
       {% else %}
-        <span class="pill-tag">Verified orders counted</span>
+      <span class="pill-tag">Verified orders counted</span>
       {% endif %}
       {% if leaderboard.mask_phone_publicly %}
-        <span class="pill-tag">Privacy masked</span>
+      <span class="pill-tag">Privacy masked</span>
       {% endif %}
     </div>
   </div>
 
   <div id="podium-container" class="podium-grid">
     {% for entry in leaderboard.podium %}
-      <div class="podium-slot-{{ entry.rank }}">
-        <article class="glass-2 podium-card is-rank-{{ entry.rank }}">
-          <div class="podium-top-bar">
-            <span class="pill-tag {% if entry.rank == 1 %}pill-gold{% endif %}">
-              {% if entry.rank == 1 %}1st • Champion{% elif entry.rank == 2 %}2nd • Runner-Up{% else %}3rd • Finalist{% endif %}
-            </span>
-            <button
-              type="button"
-              class="share-icon-mini"
-              data-share-rank
-              data-share-name="{{ entry.name }}"
-              aria-label="Share {{ entry.name }}'s rank link"
-              title="Share {{ entry.name }}'s live rank"
-            >
-              <i data-lucide="share-2" width="15" height="15"></i>
-            </button>
-          </div>
+    <div class="podium-slot-{{ entry.rank }}">
+      <article class="glass-2 podium-card is-rank-{{ entry.rank }}">
+        <div class="podium-top-bar">
+          <span class="pill-tag {% if entry.rank == 1 %}pill-gold{% endif %}">
+            {% if entry.rank == 1 %}1st • Champion{% elif entry.rank == 2 %}2nd • Runner-Up{% else %}3rd • Finalist{% endif %}
+          </span>
+          <button type="button" class="share-icon-mini" data-share-rank data-share-name="{{ entry.name }}"
+            aria-label="Share {{ entry.name }}'s rank link" title="Share {{ entry.name }}'s live rank">
+            <i data-lucide="share-2" width="15" height="15"></i>
+          </button>
+        </div>
 
-          <div class="podium-avatar-wrap">
-            <div class="podium-avatar">{{ entry.initials }}</div>
-            <span class="podium-medal-badge medal-{{ entry.medal }}">
-              {% if entry.rank == 1 %}
-                <i data-lucide="crown" width="15" height="15"></i>
-              {% else %}
-                #{{ entry.rank }}
-              {% endif %}
-            </span>
-          </div>
+        <div class="podium-avatar-wrap">
+          <div class="podium-avatar">{{ entry.initials }}</div>
+          <span class="podium-medal-badge medal-{{ entry.medal }}">
+            {% if entry.rank == 1 %}
+            <i data-lucide="crown" width="15" height="15"></i>
+            {% else %}
+            #{{ entry.rank }}
+            {% endif %}
+          </span>
+        </div>
 
-          <div class="podium-name">{{ entry.name }}</div>
-          <div class="muted num" style="font-size:0.84rem;">{{ entry.phone }}</div>
+        <div class="podium-name">{{ entry.name }}</div>
+        <div class="muted num" style="font-size:0.84rem;">{{ entry.phone }}</div>
 
-          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:2px;">
-            <span class="pill-tag pill-lavender num">{{ entry.order_count }} order{% if entry.order_count != 1 %}s{% endif %}</span>
-            <span class="pill-tag num">৳{{ entry.total_spent }}</span>
-          </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:2px;">
+          <span class="pill-tag pill-lavender num">{{ entry.order_count }} order{% if entry.order_count != 1 %}s{% endif %}</span>
+          <span class="pill-tag num">৳{{ entry.total_spent }}</span>
+        </div>
 
-          <div class="podium-pedestal">
-            {% if entry.rank == 1 %}1st Prize Contender{% elif entry.rank == 2 %}2nd Prize Contender{% else %}3rd Prize Contender{% endif %}
-          </div>
-        </article>
-      </div>
+        <div class="podium-pedestal">
+          {% if entry.rank == 1 %}1st Prize Contender{% elif entry.rank == 2 %}2nd Prize Contender{% else %}3rd Prize
+          Contender{% endif %}
+        </div>
+      </article>
+    </div>
     {% endfor %}
 
     {% if leaderboard.podium|length == 1 %}
-      <div class="podium-slot-2">
-        <article class="glass-2 podium-card is-open-slot">
-          <span class="pill-tag">2nd Place Open</span>
-          <div class="podium-name" style="font-size:1.05rem;">Claim #2 Spot</div>
-          <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to take the 2nd prize seat.</p>
-          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
-        </article>
-      </div>
+    <div class="podium-slot-2">
+      <article class="glass-2 podium-card is-open-slot">
+        <span class="pill-tag">2nd Place Open</span>
+        <div class="podium-name" style="font-size:1.05rem;">Claim #2 Spot</div>
+        <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to take the 2nd prize seat.</p>
+        <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+      </article>
+    </div>
     {% endif %}
     {% if leaderboard.podium|length == 1 or leaderboard.podium|length == 2 %}
-      <div class="podium-slot-3">
-        <article class="glass-2 podium-card is-open-slot">
-          <span class="pill-tag">3rd Place Open</span>
-          <div class="podium-name" style="font-size:1.05rem;">Claim #3 Spot</div>
-          <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to enter the Top 3 podium.</p>
-          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
-        </article>
-      </div>
+    <div class="podium-slot-3">
+      <article class="glass-2 podium-card is-open-slot">
+        <span class="pill-tag">3rd Place Open</span>
+        <div class="podium-name" style="font-size:1.05rem;">Claim #3 Spot</div>
+        <p class="muted" style="margin:0; font-size:0.82rem;">Order a combo to enter the Top 3 podium.</p>
+        <a href="{% url 'giveaway:combo_page' %}" class="btn btn-glass btn-sm">Order Now</a>
+      </article>
+    </div>
     {% endif %}
   </div>
 
@@ -473,20 +438,9 @@
     <div class="leaderboard-toolbar">
       <div class="search-box">
         <i data-lucide="search" width="16" height="16"></i>
-        <input
-          type="search"
-          id="rank-search"
-          class="input"
-          placeholder="Search name or phone..."
-          aria-label="Search customer rank by name or phone"
-        >
-        <button
-          type="button"
-          id="rank-search-clear"
-          class="search-clear-btn"
-          hidden
-          aria-label="Clear search"
-        >
+        <input type="search" id="rank-search" class="input" placeholder="Search name or phone..."
+          aria-label="Search customer rank by name or phone">
+        <button type="button" id="rank-search-clear" class="search-clear-btn" hidden aria-label="Clear search">
           <i data-lucide="x" width="14" height="14"></i>
         </button>
       </div>
@@ -495,7 +449,8 @@
           Showing {{ leaderboard.rows|length }} customer{% if leaderboard.rows|length != 1 %}s{% endif %}
         </span>
         <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" id="share-rank-btn" class="btn btn-glass btn-sm" title="Copy or share live ranking link">
+          <button type="button" id="share-rank-btn" class="btn btn-glass btn-sm"
+            title="Copy or share live ranking link">
             <i data-lucide="share-2" width="15" height="15"></i>
             <span>Share Link</span>
           </button>
@@ -511,40 +466,36 @@
 
     <div id="rank-list" class="rank-list" aria-live="polite">
       {% for row in leaderboard.rows %}
-        <div class="rank-row {% if row.rank <= 3 %}is-top-{{ row.rank }}{% endif %}" data-rank-key="{{ row.name }}-{{ row.phone }}">
-          <span class="rank-chip {{ row.medal }}">#{{ row.rank }}</span>
-          <span class="avatar-circle">{{ row.initials }}</span>
-          <div class="rank-meta">
-            <div class="rank-name">{{ row.name }}</div>
-            <div class="rank-phone">{{ row.phone }}</div>
-          </div>
-          <div class="rank-stats">
-            <div class="rank-orders num">{{ row.order_count }} order{% if row.order_count != 1 %}s{% endif %}</div>
-            <div class="muted num" style="font-size:0.8rem;">৳{{ row.total_spent }}</div>
-          </div>
-          <button
-            type="button"
-            class="share-icon-mini"
-            data-share-rank
-            data-share-name="{{ row.name }}"
-            aria-label="Share {{ row.name }}'s rank link"
-            title="Share link to {{ row.name }}'s rank"
-          >
-            <i data-lucide="share-2" width="15" height="15"></i>
-          </button>
+      <div class="rank-row {% if row.rank <= 3 %}is-top-{{ row.rank }}{% endif %}"
+        data-rank-key="{{ row.name }}-{{ row.phone }}">
+        <span class="rank-chip {{ row.medal }}">#{{ row.rank }}</span>
+        <span class="avatar-circle">{{ row.initials }}</span>
+        <div class="rank-meta">
+          <div class="rank-name">{{ row.name }}</div>
+          <div class="rank-phone">{{ row.phone }}</div>
         </div>
+        <div class="rank-stats">
+          <div class="rank-orders num">{{ row.order_count }} order{% if row.order_count != 1 %}s{% endif %}</div>
+          <div class="muted num" style="font-size:0.8rem;">৳{{ row.total_spent }}</div>
+        </div>
+        <button type="button" class="share-icon-mini" data-share-rank data-share-name="{{ row.name }}"
+          aria-label="Share {{ row.name }}'s rank link" title="Share link to {{ row.name }}'s rank">
+          <i data-lucide="share-2" width="15" height="15"></i>
+        </button>
+      </div>
       {% empty %}
-        <div class="glass-1" style="padding:32px; text-align:center;">
-          <p style="margin:0 0 14px; font-weight:500;">No qualifying orders yet. Place the first order to claim #1.</p>
-          <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">Order Combos</a>
-        </div>
+      <div class="glass-1" style="padding:32px; text-align:center;">
+        <p style="margin:0 0 14px; font-weight:500;">No qualifying orders yet. Place the first order to claim #1.</p>
+        <a href="{% url 'giveaway:combo_page' %}" class="btn btn-accent">Order Combos</a>
+      </div>
       {% endfor %}
     </div>
   </div>
 </section>
 
 <section id="event-reviews" class="section" aria-labelledby="reviews-heading">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
+  <div
+    style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px; margin-bottom:22px;">
     <div>
       <span class="pill-tag pill-lavender" style="margin-bottom:8px;">Community Love</span>
       <h2 id="reviews-heading" class="section-title">Event Reviews &amp; Love</h2>
@@ -553,24 +504,14 @@
       <span id="reviews-avg-pill" class="pill-tag pill-gold num">
         ❤️ {{ reviews_summary.avg_rating }}/5 • {{ reviews_summary.total_reviews }} review{% if reviews_summary.total_reviews != 1 %}s{% endif %}
       </span>
-      <button
-        type="button"
-        id="reviews-love-btn"
-        class="love-react-pill {% if viewer_loved %}is-loved{% endif %}"
-        data-love-event
-        aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}"
-      >
+      <button type="button" id="reviews-love-btn" class="love-react-pill {% if viewer_loved %}is-loved{% endif %}"
+        data-love-event aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}">
         <span class="love-heart-icon" aria-hidden="true">❤️</span>
         <span class="num" data-love-count>{{ love_count }}</span>
         <span>Love Event</span>
       </button>
-      <button
-        type="button"
-        id="share-reviews-btn"
-        class="btn btn-glass btn-sm"
-        data-share-reviews
-        title="Share and invite others to react Love & review"
-      >
+      <button type="button" id="share-reviews-btn" class="btn btn-glass btn-sm" data-share-reviews
+        title="Share and invite others to react Love & review">
         <i data-lucide="share-2" width="14" height="14"></i>
         <span>Share &amp; Invite</span>
       </button>
@@ -582,20 +523,16 @@
       <div class="love-spotlight-bar glass-1">
         <div style="flex:1; min-width:170px;">
           <div style="font-weight:700; font-size:0.95rem;">Enjoying the Giveaway?</div>
-          <div id="love-milestone-text" class="muted num" style="font-size:0.78rem; margin-top:2px;" data-love-goal="{{ love_goal }}">
+          <div id="love-milestone-text" class="muted num" style="font-size:0.78rem; margin-top:2px;"
+            data-love-goal="{{ love_goal }}">
             {{ love_count }} / {{ love_goal }} ❤️ Milestone
           </div>
           <div class="love-progress-track" aria-hidden="true">
             <div id="love-progress-bar" class="love-progress-bar" style="width:{{ love_pct }}%;"></div>
           </div>
         </div>
-        <button
-          type="button"
-          class="love-big-btn {% if viewer_loved %}is-loved{% endif %}"
-          data-love-event
-          aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}"
-          aria-label="Send Love React to event"
-        >
+        <button type="button" class="love-big-btn {% if viewer_loved %}is-loved{% endif %}" data-love-event
+          aria-pressed="{% if viewer_loved %}true{% else %}false{% endif %}" aria-label="Send Love React to event">
           <span class="love-heart-icon" aria-hidden="true">❤️</span>
           <span class="num" data-love-count>{{ love_count }}</span>
         </button>
@@ -605,11 +542,16 @@
         <div class="field">
           <span class="field-label">Your Love Rating</span>
           <div class="heart-rating-row" role="group" aria-label="Rate this event from 1 to 5 hearts">
-            <button type="button" class="heart-rate-btn is-active" data-rate-heart="1" aria-label="1 out of 5">❤</button>
-            <button type="button" class="heart-rate-btn is-active" data-rate-heart="2" aria-label="2 out of 5">❤</button>
-            <button type="button" class="heart-rate-btn is-active" data-rate-heart="3" aria-label="3 out of 5">❤</button>
-            <button type="button" class="heart-rate-btn is-active" data-rate-heart="4" aria-label="4 out of 5">❤</button>
-            <button type="button" class="heart-rate-btn is-active" data-rate-heart="5" aria-label="5 out of 5">❤</button>
+            <button type="button" class="heart-rate-btn is-active" data-rate-heart="1"
+              aria-label="1 out of 5">❤</button>
+            <button type="button" class="heart-rate-btn is-active" data-rate-heart="2"
+              aria-label="2 out of 5">❤</button>
+            <button type="button" class="heart-rate-btn is-active" data-rate-heart="3"
+              aria-label="3 out of 5">❤</button>
+            <button type="button" class="heart-rate-btn is-active" data-rate-heart="4"
+              aria-label="4 out of 5">❤</button>
+            <button type="button" class="heart-rate-btn is-active" data-rate-heart="5"
+              aria-label="5 out of 5">❤</button>
             <span id="review-rating-text" class="muted num" style="font-size:0.8rem; margin-left:6px;">5/5</span>
           </div>
           <input type="hidden" id="review-rating-input" value="5">
@@ -623,12 +565,17 @@
         <div class="field">
           <label class="field-label" for="review-comment">Your Review</label>
           <div class="review-mood-chips" role="group" aria-label="Quick compliment tags">
-            <button type="button" class="offer-filter-btn" data-review-chip="Best Gift Combos ❤️">Best Combos ❤️</button>
-            <button type="button" class="offer-filter-btn" data-review-chip="Fast Delivery &amp; Support ⚡">Fast Support ⚡</button>
-            <button type="button" class="offer-filter-btn" data-review-chip="Super excited for the Grand Giveaway! 🎉">Super Excited 🎉</button>
-            <button type="button" class="offer-filter-btn" data-review-chip="Great value and aesthetic packaging ✨">Great Value ✨</button>
+            <button type="button" class="offer-filter-btn" data-review-chip="Best Gift Combos ❤️">Best Combos
+              ❤️</button>
+            <button type="button" class="offer-filter-btn" data-review-chip="Fast Delivery &amp; Support ⚡">Fast Support
+              ⚡</button>
+            <button type="button" class="offer-filter-btn"
+              data-review-chip="Super excited for the Grand Giveaway! 🎉">Super Excited 🎉</button>
+            <button type="button" class="offer-filter-btn"
+              data-review-chip="Great value and aesthetic packaging ✨">Great Value ✨</button>
           </div>
-          <textarea class="textarea" id="review-comment" rows="3" maxlength="500" style="min-height:84px;" placeholder="Tap a quick tag or write your thoughts about this event &amp; combos..." required></textarea>
+          <textarea class="textarea" id="review-comment" rows="3" maxlength="500" style="min-height:84px;"
+            placeholder="Tap a quick tag or write your thoughts about this event &amp; combos..." required></textarea>
         </div>
 
         <label class="review-love-check">
@@ -648,28 +595,29 @@
 
     <div id="reviews-list" class="reviews-grid" aria-live="polite">
       {% for rev in reviews_summary.reviews %}
-        <article class="glass-2 review-card">
-          <div class="review-card-head">
-            <div class="review-author">
-              <span class="avatar-circle review-avatar">{{ rev.initials }}</span>
-              <div>
-                <div class="review-name">{{ rev.reviewer_name }}</div>
-                <div class="muted num" style="font-size:0.74rem;">{{ rev.created_display }}</div>
-              </div>
-            </div>
-            <div class="review-badges">
-              <span class="pill-tag pill-gold num" style="font-size:0.7rem; padding:2px 8px;">❤ {{ rev.rating }}/5</span>
-              {% if rev.loved %}
-                <span class="pill-tag pill-love" style="font-size:0.7rem; padding:2px 8px;">❤️ Loved</span>
-              {% endif %}
+      <article class="glass-2 review-card">
+        <div class="review-card-head">
+          <div class="review-author">
+            <span class="avatar-circle review-avatar">{{ rev.initials }}</span>
+            <div>
+              <div class="review-name">{{ rev.reviewer_name }}</div>
+              <div class="muted num" style="font-size:0.74rem;">{{ rev.created_display }}</div>
             </div>
           </div>
-          <p class="review-comment">{{ rev.comment }}</p>
-        </article>
-      {% empty %}
-        <div id="reviews-empty-card" class="glass-1" style="padding:28px; text-align:center; grid-column:1 / -1;">
-          <p class="muted" style="margin:0; font-size:0.92rem;">Be the first to tap ❤️ Love and share a review about this event!</p>
+          <div class="review-badges">
+            <span class="pill-tag pill-gold num" style="font-size:0.7rem; padding:2px 8px;">❤ {{ rev.rating }}/5</span>
+            {% if rev.loved %}
+            <span class="pill-tag pill-love" style="font-size:0.7rem; padding:2px 8px;">❤️ Loved</span>
+            {% endif %}
+          </div>
         </div>
+        <p class="review-comment">{{ rev.comment }}</p>
+      </article>
+      {% empty %}
+      <div id="reviews-empty-card" class="glass-1" style="padding:28px; text-align:center; grid-column:1 / -1;">
+        <p class="muted" style="margin:0; font-size:0.92rem;">Be the first to tap ❤️ Love and share a review about this
+          event!</p>
+      </div>
       {% endfor %}
     </div>
   </div>
@@ -680,5 +628,5 @@
 {% if config.status == 'winners_announced' %}
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 {% endif %}
-<script defer src="{% static 'js/event.js' %}?v=58"></script>
+<script defer src="{% static 'js/event.js' %}?v=60"></script>
 {% endblock %}

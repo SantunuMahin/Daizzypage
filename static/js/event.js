@@ -1,6 +1,23 @@
 /* Event Countdown, Winner Confetti & Live FLIP Leaderboard */
 (function () {
+  let countdownTimer = null;
+  let activeTickFn = null;
+  let leaderboardPollTimer = null;
+  let activityTickerTimer = null;
+  let activeResetSearchFn = null;
+  let activeSyncAnnFn = null;
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && activeTickFn) activeTickFn();
+  });
+
   function initCountdown() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    activeTickFn = null;
+
     const wrapper = document.getElementById('countdown-wrapper');
     if (!wrapper) return;
     const deadlineIso = wrapper.dataset.deadline;
@@ -21,8 +38,6 @@
 
     const targetTime = new Date(deadlineIso).getTime();
     if (!Number.isFinite(targetTime)) return;
-
-    let countdownTimer = null;
 
     function tick() {
       const diff = targetTime - Date.now();
@@ -66,11 +81,9 @@
       }
     }
 
+    activeTickFn = tick;
     tick();
     countdownTimer = setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) tick();
-    });
   }
 
   function maybeCelebrateWinners() {
@@ -392,7 +405,167 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  // Event Love React & Share Helpers (module-level so soft navigation never duplicates listeners)
+  function spawnHeartBurst(sourceEl) {
+    if (!sourceEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = sourceEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const icons = ['❤️', '💖', '💜', '❤️', '💕', '❤️', '✨'];
+    icons.forEach((glyph, idx) => {
+      const span = document.createElement('span');
+      span.className = 'love-heart-particle';
+      span.textContent = glyph;
+      const spreadX = Math.round((idx - 3) * 14 + (Math.random() * 10 - 5));
+      span.style.left = `${cx}px`;
+      span.style.top = `${cy}px`;
+      span.style.setProperty('--hx', `${spreadX}px`);
+      document.body.appendChild(span);
+      setTimeout(() => span.remove(), 820);
+    });
+  }
+
+  function syncLoveUI(loved, count, animate = false, sourceEl = null) {
+    document.querySelectorAll('[data-love-event]').forEach((btn) => {
+      btn.classList.toggle('is-loved', Boolean(loved));
+      btn.setAttribute('aria-pressed', loved ? 'true' : 'false');
+      if (animate && loved) {
+        btn.classList.remove('is-popping');
+        void btn.offsetWidth;
+        btn.classList.add('is-popping');
+      }
+    });
+    const numVal = Number(count || 0);
+    document.querySelectorAll('[data-love-count]').forEach((el) => {
+      el.textContent = numVal.toLocaleString();
+    });
+    const milestoneText = document.getElementById('love-milestone-text');
+    const milestoneBar = document.getElementById('love-progress-bar');
+    if (milestoneText && milestoneBar) {
+      const goal = (Math.floor(numVal / 50) + 1) * 50;
+      const pct = Math.min(100, Math.round((numVal / goal) * 100));
+      milestoneText.textContent = `${numVal.toLocaleString()} / ${goal.toLocaleString()} ❤️ Milestone`;
+      milestoneBar.style.width = `${pct}%`;
+    }
+    if (animate && loved && sourceEl) {
+      spawnHeartBurst(sourceEl);
+    }
+  }
+
+  let lovePending = false;
+  async function triggerLoveToggle(sourceEl, onlyIfUnloved = false) {
+    if (lovePending) return;
+    const alreadyLoved = Boolean(document.querySelector('[data-love-event].is-loved'));
+    if (onlyIfUnloved && alreadyLoved) {
+      if (sourceEl) spawnHeartBurst(sourceEl);
+      return;
+    }
+    lovePending = true;
+    try {
+      const csrf = window.Daizzy ? window.Daizzy.csrfToken() : '';
+      const res = await fetch('/api/event/love/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrf,
+        },
+        body: '{}',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update reaction.');
+      syncLoveUI(data.loved, data.love_count, true, sourceEl);
+      if (window.Daizzy) {
+        window.Daizzy.showToast(
+          data.loved ? 'Thank you for loving this event! ❤️' : 'Love reaction removed.',
+          data.loved ? 'success' : 'info'
+        );
+      }
+    } catch (err) {
+      if (window.Daizzy) window.Daizzy.showToast(err.message, 'error');
+    } finally {
+      lovePending = false;
+    }
+  }
+
+  async function shareEventReviews() {
+    const url = `${window.location.origin}/#event-reviews`;
+    const countText = document.querySelector('[data-love-count]')?.textContent?.trim() || '0';
+    const title = 'Daizzy.online — Event Love & Reviews';
+    const text = `❤️ ${countText} people already loved this Daizzy.online Giveaway! Tap Love & share your review here:`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await copyTextFallback(`${text} ${url}`);
+      if (window.Daizzy) {
+        window.Daizzy.showToast('Review & Love invite link copied! Share it with friends ❤️', 'success');
+      }
+    } catch (_) {
+      if (window.Daizzy) {
+        window.Daizzy.showToast('Could not copy link. Copy the page URL from your browser.', 'error');
+      }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-clear-search]')) {
+      if (activeResetSearchFn) activeResetSearchFn();
+      return;
+    }
+    const rankShareBtn = e.target.closest('[data-share-rank]');
+    if (rankShareBtn) {
+      shareLiveRanking(rankShareBtn.dataset.shareName || '');
+      return;
+    }
+    const loveBtn = e.target.closest('[data-love-event]');
+    if (loveBtn) {
+      triggerLoveToggle(loveBtn, false);
+      return;
+    }
+    if (e.target.closest('[data-share-reviews]')) {
+      shareEventReviews();
+    }
+  });
+
+  let annResizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (!activeSyncAnnFn) return;
+    clearTimeout(annResizeTimer);
+    annResizeTimer = setTimeout(() => {
+      if (activeSyncAnnFn) activeSyncAnnFn();
+    }, 150);
+  });
+
+  function initEventPage() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    if (leaderboardPollTimer) {
+      clearInterval(leaderboardPollTimer);
+      leaderboardPollTimer = null;
+    }
+    if (activityTickerTimer) {
+      clearInterval(activityTickerTimer);
+      activityTickerTimer = null;
+    }
+    activeTickFn = null;
+    activeResetSearchFn = null;
+    activeSyncAnnFn = null;
+
+    const mainEl = document.querySelector('main.page-main');
+    if (!mainEl || !document.getElementById('countdown-wrapper')) return;
+    if (mainEl.dataset.eventInited === '1') return;
+    mainEl.dataset.eventInited = '1';
+
+    currentQuery = '';
     initCountdown();
     maybeCelebrateWinners();
 
@@ -414,6 +587,7 @@
       fetchLeaderboard(false);
       searchInput.focus();
     }
+    activeResetSearchFn = resetSearch;
 
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
@@ -435,16 +609,6 @@
 
     document.getElementById('share-rank-btn')?.addEventListener('click', () => {
       shareLiveRanking('');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('[data-clear-search]')) {
-        resetSearch();
-        return;
-      }
-      const btn = e.target.closest('[data-share-rank]');
-      if (!btn) return;
-      shareLiveRanking(btn.dataset.shareName || '');
     });
 
     // Deep-link to live ranking when opened via /#leaderboard or /?rank=...#leaderboard
@@ -488,106 +652,14 @@
       });
 
       syncAnnouncementOverflow();
-      let annResizeTimer = null;
-      window.addEventListener('resize', () => {
-        clearTimeout(annResizeTimer);
-        annResizeTimer = setTimeout(syncAnnouncementOverflow, 150);
-      });
+      activeSyncAnnFn = syncAnnouncementOverflow;
     }
 
-    setInterval(() => {
-      if (!document.hidden) {
+    leaderboardPollTimer = setInterval(() => {
+      if (!document.hidden && document.getElementById('rank-list')) {
         fetchLeaderboard(false);
       }
     }, 15000);
-
-    // Event Love React & Customer Reviews
-    function spawnHeartBurst(sourceEl) {
-      if (!sourceEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const rect = sourceEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const icons = ['❤️', '💖', '💜', '❤️', '💕', '❤️', '✨'];
-      icons.forEach((glyph, idx) => {
-        const span = document.createElement('span');
-        span.className = 'love-heart-particle';
-        span.textContent = glyph;
-        const spreadX = Math.round((idx - 3) * 14 + (Math.random() * 10 - 5));
-        span.style.left = `${cx}px`;
-        span.style.top = `${cy}px`;
-        span.style.setProperty('--hx', `${spreadX}px`);
-        document.body.appendChild(span);
-        setTimeout(() => span.remove(), 820);
-      });
-    }
-
-    function syncLoveUI(loved, count, animate = false, sourceEl = null) {
-      document.querySelectorAll('[data-love-event]').forEach((btn) => {
-        btn.classList.toggle('is-loved', Boolean(loved));
-        btn.setAttribute('aria-pressed', loved ? 'true' : 'false');
-        if (animate && loved) {
-          btn.classList.remove('is-popping');
-          void btn.offsetWidth;
-          btn.classList.add('is-popping');
-        }
-      });
-      const numVal = Number(count || 0);
-      document.querySelectorAll('[data-love-count]').forEach((el) => {
-        el.textContent = numVal.toLocaleString();
-      });
-      const milestoneText = document.getElementById('love-milestone-text');
-      const milestoneBar = document.getElementById('love-progress-bar');
-      if (milestoneText && milestoneBar) {
-        const goal = ((Math.floor(numVal / 50)) + 1) * 50;
-        const pct = Math.min(100, Math.round((numVal / goal) * 100));
-        milestoneText.textContent = `${numVal.toLocaleString()} / ${goal.toLocaleString()} ❤️ Milestone`;
-        milestoneBar.style.width = `${pct}%`;
-      }
-      if (animate && loved && sourceEl) {
-        spawnHeartBurst(sourceEl);
-      }
-    }
-
-    let lovePending = false;
-    async function triggerLoveToggle(sourceEl, onlyIfUnloved = false) {
-      if (lovePending) return;
-      const alreadyLoved = Boolean(document.querySelector('[data-love-event].is-loved'));
-      if (onlyIfUnloved && alreadyLoved) {
-        if (sourceEl) spawnHeartBurst(sourceEl);
-        return;
-      }
-      lovePending = true;
-      try {
-        const csrf = window.Daizzy ? window.Daizzy.csrfToken() : '';
-        const res = await fetch('/api/event/love/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrf,
-          },
-          body: '{}',
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update reaction.');
-        syncLoveUI(data.loved, data.love_count, true, sourceEl);
-        if (window.Daizzy) {
-          window.Daizzy.showToast(
-            data.loved ? 'Thank you for loving this event! ❤️' : 'Love reaction removed.',
-            data.loved ? 'success' : 'info'
-          );
-        }
-      } catch (err) {
-        if (window.Daizzy) window.Daizzy.showToast(err.message, 'error');
-      } finally {
-        lovePending = false;
-      }
-    }
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-love-event]');
-      if (!btn) return;
-      triggerLoveToggle(btn, false);
-    });
 
     const doubleTapPoster = document.querySelector('[data-love-doubletap]');
     if (doubleTapPoster) {
@@ -624,8 +696,8 @@
       const feedItems = tickerEl.dataset.feed.split('||').filter(Boolean);
       if (feedItems.length > 1) {
         let feedIdx = 0;
-        setInterval(() => {
-          if (document.hidden) return;
+        activityTickerTimer = setInterval(() => {
+          if (document.hidden || !document.body.contains(tickerEl)) return;
           feedIdx = (feedIdx + 1) % feedItems.length;
           tickerEl.textContent = feedItems[feedIdx];
         }, 4500);
@@ -745,147 +817,14 @@
         }
       });
     }
+  }
 
-    // Event Hero Music Play Button (Spotify / YouTube / MP3, Manual or Autoplay)
-    const musicBtn = document.getElementById('hero-music-btn');
-    if (musicBtn) {
-      const kind = musicBtn.dataset.musicKind || 'external';
-      const src = musicBtn.dataset.musicSrc || '';
-      const watchUrl = musicBtn.dataset.musicWatch || src;
-      const shouldAutoplay = musicBtn.dataset.musicAutoplay === '1';
-      const labelEl = musicBtn.querySelector('[data-music-label]');
-      const audioEl = document.getElementById('hero-music-audio');
-      const ytHost = document.getElementById('hero-music-yt-host');
-      const spotifyPop = document.getElementById('hero-music-spotify-pop');
-      let ytFrame = null;
-      let isPlaying = false;
+  window.Daizzy = window.Daizzy || {};
+  window.Daizzy.initEventPage = initEventPage;
 
-      function setMusicUI(playing) {
-        isPlaying = Boolean(playing);
-        musicBtn.classList.toggle('is-playing', isPlaying);
-        musicBtn.setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
-        if (labelEl) {
-          labelEl.textContent = isPlaying ? 'Playing' : 'Music';
-        }
-      }
-
-      function startMusic(fromAutoplay = false) {
-        if (!src) return;
-        if (kind === 'audio' && audioEl) {
-          const playPromise = audioEl.play();
-          if (playPromise && typeof playPromise.then === 'function') {
-            playPromise
-              .then(() => setMusicUI(true))
-              .catch(() => {
-                setMusicUI(false);
-                if (fromAutoplay) {
-                  const resumeOnce = () => {
-                    audioEl.play().then(() => setMusicUI(true)).catch(() => null);
-                  };
-                  document.addEventListener('pointerdown', resumeOnce, { once: true });
-                }
-              });
-          } else {
-            setMusicUI(true);
-          }
-          return;
-        }
-
-        if (kind === 'youtube' && ytHost) {
-          if (!ytFrame) {
-            ytFrame = document.createElement('iframe');
-            const sep = src.includes('?') ? '&' : '?';
-            ytFrame.src = `${src}${sep}autoplay=1`;
-            ytFrame.title = 'Event Background Music';
-            ytFrame.allow = 'autoplay; encrypted-media';
-            ytFrame.width = '1';
-            ytFrame.height = '1';
-            ytHost.appendChild(ytFrame);
-          } else if (ytFrame.contentWindow) {
-            ytFrame.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-          }
-          setMusicUI(true);
-          return;
-        }
-
-        if (kind === 'spotify' && spotifyPop) {
-          if (!spotifyPop.querySelector('iframe')) {
-            const iframe = document.createElement('iframe');
-            iframe.src = src;
-            iframe.title = 'Spotify Event Music';
-            iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-            iframe.loading = 'lazy';
-            spotifyPop.appendChild(iframe);
-          }
-          spotifyPop.hidden = false;
-          setMusicUI(true);
-          return;
-        }
-
-        if (!fromAutoplay && watchUrl) {
-          window.open(watchUrl, '_blank', 'noopener,noreferrer');
-        }
-      }
-
-      function pauseMusic() {
-        if (kind === 'audio' && audioEl) {
-          audioEl.pause();
-          setMusicUI(false);
-          return;
-        }
-        if (kind === 'youtube' && ytFrame && ytFrame.contentWindow) {
-          ytFrame.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
-          setMusicUI(false);
-          return;
-        }
-        if (kind === 'spotify' && spotifyPop) {
-          spotifyPop.hidden = true;
-          setMusicUI(false);
-        }
-      }
-
-      musicBtn.addEventListener('click', () => {
-        if (isPlaying) pauseMusic();
-        else startMusic(false);
-      });
-
-      if (shouldAutoplay) {
-        startMusic(true);
-      }
-    }
-
-    // Share Event Reviews & Love (invite others to react & review)
-    async function shareEventReviews() {
-      const url = `${window.location.origin}/#event-reviews`;
-      const countText = document.querySelector('[data-love-count]')?.textContent?.trim() || '0';
-      const title = 'Daizzy.online — Event Love & Reviews';
-      const text = `❤️ ${countText} people already loved this Daizzy.online Giveaway! Tap Love & share your review here:`;
-
-      if (navigator.share) {
-        try {
-          await navigator.share({ title, text, url });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
-      try {
-        await copyTextFallback(`${text} ${url}`);
-        if (window.Daizzy) {
-          window.Daizzy.showToast('Review & Love invite link copied! Share it with friends ❤️', 'success');
-        }
-      } catch (_) {
-        if (window.Daizzy) {
-          window.Daizzy.showToast('Could not copy link. Copy the page URL from your browser.', 'error');
-        }
-      }
-    }
-
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('[data-share-reviews]')) {
-        shareEventReviews();
-      }
-    });
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initEventPage, { once: true });
+  } else {
+    initEventPage();
+  }
 })();

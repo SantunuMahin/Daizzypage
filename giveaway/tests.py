@@ -1075,8 +1075,12 @@ class HttpErrorHandlersTests(TestCase):
 
         ev_res = views.event_page(RequestFactory().get('/'))
         self.assertContains(ev_res, 'id="hero-music-btn"')
+        self.assertContains(ev_res, 'id="floating-music-btn"')
         self.assertContains(ev_res, 'data-music-kind="spotify"')
         self.assertContains(ev_res, 'data-music-autoplay="1"')
+
+        combo_res = views.combo_page(RequestFactory().get('/combo/'))
+        self.assertContains(combo_res, 'id="floating-music-btn"')
 
         # Switch to manual YouTube mode
         res2 = self.client.post(
@@ -1094,6 +1098,7 @@ class HttpErrorHandlersTests(TestCase):
         self.assertFalse(res2.json()['hero_music_autoplay'])
 
         ev_res2 = views.event_page(RequestFactory().get('/'))
+        self.assertContains(ev_res2, 'id="floating-music-btn"')
         self.assertContains(ev_res2, 'data-music-kind="youtube"')
         self.assertContains(ev_res2, 'data-music-autoplay="0"')
 

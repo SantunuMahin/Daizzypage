@@ -4762,14 +4762,45 @@ body.has-mobile-checkout .wa-chat-root {
   }
 }
 
-/* --- Scroll-to-Top Floating Button --- */
-.scroll-top-btn {
+/* --- Floating Side Actions (Scroll-to-Top + Floating Music Play) --- */
+.floating-side-actions {
   position: fixed;
   right: 14px;
-  bottom: calc(146px + env(safe-area-inset-bottom));
+  bottom: calc(148px + env(safe-area-inset-bottom));
   z-index: 84;
-  width: 42px;
-  height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  transition: bottom var(--dur-fast) var(--ease-out);
+}
+
+body.has-mobile-checkout .floating-side-actions {
+  bottom: calc(216px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 640px) {
+  .floating-side-actions {
+    width: 50px;
+    align-items: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .floating-side-actions {
+    right: 24px;
+    bottom: 84px;
+  }
+
+  body.has-mobile-checkout .floating-side-actions {
+    bottom: 84px;
+  }
+}
+
+.scroll-top-btn {
+  width: 44px;
+  height: 44px;
   border-radius: var(--r-pill);
   border: 1px solid var(--glass-border);
   color: var(--ink);
@@ -4780,7 +4811,7 @@ body.has-mobile-checkout .wa-chat-root {
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px) scale(0.92);
-  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring), bottom var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-out);
 }
 
 .scroll-top-btn.is-visible {
@@ -4789,19 +4820,203 @@ body.has-mobile-checkout .wa-chat-root {
   transform: none;
 }
 
-body.has-mobile-checkout .scroll-top-btn {
-  bottom: calc(214px + env(safe-area-inset-bottom));
+.scroll-top-btn.is-visible:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.music-fab {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-border);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: var(--shadow-2);
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.music-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: var(--accent);
+}
+
+.music-fab:focus-visible {
+  outline: 3px solid rgba(184, 190, 221, 0.65);
+  outline-offset: 2px;
+}
+
+.music-fab .music-eq {
+  display: none;
+  height: 15px;
+  gap: 2.5px;
+}
+
+.music-fab .music-eq span {
+  width: 3px;
+}
+
+.music-fab.is-playing {
+  background: linear-gradient(135deg, var(--accent), #6b78a8);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(74, 85, 120, 0.44);
+}
+
+[data-theme="dark"] .music-fab.is-playing {
+  background: linear-gradient(135deg, #8b95c9, #5d6896);
+  color: #ffffff;
+}
+
+.music-fab.is-playing .music-fab-icon {
+  display: none;
+}
+
+.music-fab.is-playing .music-eq {
+  display: inline-flex;
+}
+
+.music-fab.is-playing .music-eq span {
+  animation: eq-bounce 0.75s ease-in-out infinite alternate;
+}
+
+.music-fab.is-playing .music-eq span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.music-fab.is-playing .music-eq span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.music-fab-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.music-fab.is-playing .music-fab-ring {
+  animation: music-ring-pulse 1.9s ease-out infinite;
+}
+
+@keyframes music-ring-pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+}
+
+.floating-spotify-pop {
+  position: fixed;
+  right: 14px;
+  bottom: calc(204px + env(safe-area-inset-bottom));
+  z-index: 93;
+  width: min(312px, calc(100vw - 28px));
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-3);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), bottom var(--dur-fast) var(--ease-out);
+}
+
+.floating-spotify-pop[hidden] {
+  display: none;
+}
+
+.floating-spotify-pop.is-tucked {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.95);
+}
+
+body.has-mobile-checkout .floating-spotify-pop {
+  bottom: calc(272px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 768px) {
-  .scroll-top-btn {
-    right: 24px;
-    bottom: 84px;
+  .floating-spotify-pop {
+    right: 82px;
+    bottom: 80px;
+    width: 320px;
   }
 
-  body.has-mobile-checkout .scroll-top-btn {
-    bottom: 84px;
+  body.has-mobile-checkout .floating-spotify-pop {
+    bottom: 80px;
   }
+}
+
+.floating-spotify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px;
+}
+
+.floating-spotify-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.floating-spotify-title .music-eq span {
+  animation: eq-bounce 0.75s ease-in-out infinite alternate;
+}
+
+.floating-spotify-title .music-eq span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.floating-spotify-title .music-eq span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.floating-spotify-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.floating-spotify-ctrl {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: var(--glass-1);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.floating-spotify-ctrl:hover {
+  border-color: var(--accent);
+}
+
+.floating-spotify-body iframe {
+  width: 100%;
+  height: 80px;
+  border: 0;
+  border-radius: 12px;
+  display: block;
 }
 
 /* --- Event Love React & Reviews --- */

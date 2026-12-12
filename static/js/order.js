@@ -16,6 +16,16 @@
   let selectedDeliveryZone = '';
   let deliveryZoneManuallySet = false;
   let lastTotalQty = 0;
+  let deliveryNoticeTimer = null;
+  let activeOpenOfferCardFn = null;
+
+  function goToOrderPage() {
+    if (window.Daizzy && typeof window.Daizzy.navigate === 'function') {
+      window.Daizzy.navigate('/order/');
+    } else {
+      window.location.href = '/order/';
+    }
+  }
 
   function escapeHtml(text) {
     const div = document.createElement('div');
@@ -119,6 +129,14 @@
   }
 
   function loadCatalogAndCart() {
+    comboCatalog.clear();
+    offerCatalog.clear();
+    selections.clear();
+    offerSelections.clear();
+    notesMap.clear();
+    selectedDeliveryZone = '';
+    deliveryZoneManuallySet = false;
+
     // 1. Populate catalog from combo cards (/combo/)
     document.querySelectorAll('.combo-card[data-combo-id]').forEach((card) => {
       const id = Number(card.dataset.comboId);
@@ -537,7 +555,144 @@
     adjustItemById('combo', comboId, delta);
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  // Module-level delegated listeners (safe across soft navigations)
+  function closeLiveVideoModal() {
+    const vm = document.getElementById('combo-video-modal');
+    const vs = document.getElementById('combo-video-stage');
+    if (vm) vm.classList.remove('is-open');
+    if (vs) vs.innerHTML = '';
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-watch-video]');
+    if (btn) {
+      const videoModal = document.getElementById('combo-video-modal');
+      const videoStage = document.getElementById('combo-video-stage');
+      const videoTitle = document.getElementById('video-modal-title');
+      const videoExtLink = document.getElementById('video-modal-external');
+      if (!videoModal || !videoStage) return;
+      const kind = btn.dataset.videoKind || 'iframe';
+      const src = btn.dataset.videoSrc || '';
+      const watch = btn.dataset.videoWatch || src;
+      const title = btn.dataset.videoTitle || 'Video';
+      if (!src) return;
+
+      if (videoTitle) videoTitle.textContent = title;
+      if (videoExtLink) videoExtLink.href = watch;
+
+      videoStage.innerHTML = '';
+      if (kind === 'video') {
+        const video = document.createElement('video');
+        video.src = src;
+        video.controls = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        videoStage.appendChild(video);
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = src;
+        iframe.title = title;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        iframe.loading = 'lazy';
+        videoStage.appendChild(iframe);
+      }
+      videoModal.classList.add('is-open');
+      return;
+    }
+
+    const trigger = e.target.closest('.offer-card [data-offer-open]');
+    if (trigger && !e.target.closest('button, a') && activeOpenOfferCardFn) {
+      const card = trigger.closest('.offer-card');
+      if (card) activeOpenOfferCardFn(card);
+    }
+  });
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-share-product]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const title = btn.dataset.shareTitle || 'Daizzy.online';
+    const price = btn.dataset.sharePrice ? ` (৳${btn.dataset.sharePrice})` : '';
+    const paramKey = btn.dataset.shareParam || '';
+    const paramVal = btn.dataset.shareId || '';
+    const query = paramKey && paramVal ? `?${encodeURIComponent(paramKey)}=${encodeURIComponent(paramVal)}` : '';
+    const anchor = btn.dataset.shareAnchor ? `#${btn.dataset.shareAnchor}` : '';
+    const url = `${window.location.origin}${window.location.pathname}${query}${anchor}`;
+    const shareText = `Check out ${title}${price} on Daizzy.online!`;
+    const cardImg = btn.closest('.combo-card')?.querySelector('[data-gallery-img]')?.src || btn.dataset.shareImage || '';
+
+    if (navigator.share) {
+      if (cardImg && typeof File === 'function' && navigator.canShare) {
+        try {
+          const resp = await fetch(cardImg, { mode: 'cors' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            if (blob.type.startsWith('image/')) {
+              const ext = blob.type.split('/')[1]?.split(';')[0] || 'jpg';
+              const file = new File([blob], `daizzy-product.${ext}`, { type: blob.type });
+              const payloadWithFile = {
+                title: `${title} — Daizzy.online`,
+                text: `${shareText}\n${url}`,
+                url,
+                files: [file],
+              };
+              if (navigator.canShare(payloadWithFile)) {
+                await navigator.share(payloadWithFile);
+                return;
+              }
+            }
+          }
+        } catch (_) {
+          // Fall back to standard URL share if CORS or file sharing is unsupported
+        }
+      }
+      try {
+        await navigator.share({ title: `${title} — Daizzy.online`, text: shareText, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      if (window.Daizzy) window.Daizzy.showToast('Product link copied!', 'success');
+    } catch (_) {
+      if (window.Daizzy) window.Daizzy.showToast(url, 'info');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const vm = document.getElementById('combo-video-modal');
+    if (vm?.classList.contains('is-open')) {
+      closeLiveVideoModal();
+    }
+    const om = document.getElementById('offer-detail-modal');
+    if (om?.classList.contains('is-open')) {
+      om.classList.remove('is-open');
+    }
+  });
+
+  function initOrderPage() {
+    if (deliveryNoticeTimer) {
+      clearInterval(deliveryNoticeTimer);
+      deliveryNoticeTimer = null;
+    }
+    activeOpenOfferCardFn = null;
+
+    const mainEl = document.querySelector('main.page-main');
+    const hasOrderPageDOM = Boolean(
+      document.getElementById('phase-combos') ||
+        document.getElementById('special-offers-grid') ||
+        document.getElementById('phase-order')
+    );
+    if (!mainEl || !hasOrderPageDOM) return;
+    if (mainEl.dataset.orderInited === '1') return;
+    mainEl.dataset.orderInited = '1';
+
     loadCatalogAndCart();
 
     document.querySelectorAll('.combo-card').forEach((card) => {
@@ -603,7 +758,7 @@
             if (window.Daizzy) window.Daizzy.showToast('Combo added to your order', 'success');
           } else {
             saveCart();
-            window.location.href = '/order/';
+            goToOrderPage();
           }
         });
       }
@@ -624,7 +779,7 @@
             if (window.Daizzy) window.Daizzy.showToast('Added to your order', 'success');
           } else {
             saveCart();
-            window.location.href = '/order/';
+            goToOrderPage();
           }
         });
       }
@@ -720,7 +875,10 @@
         const dismissNotice = () => {
           if (closed) return;
           closed = true;
-          clearInterval(countdownInterval);
+          if (deliveryNoticeTimer) {
+            clearInterval(deliveryNoticeTimer);
+            deliveryNoticeTimer = null;
+          }
           noticeModal.classList.add('is-closing');
           setTimeout(() => {
             noticeModal.classList.remove('is-open', 'is-closing');
@@ -728,7 +886,7 @@
           }, 280);
         };
 
-        const countdownInterval = setInterval(() => {
+        deliveryNoticeTimer = setInterval(() => {
           remaining -= 1;
           if (remaining > 0 && timerLabel) {
             timerLabel.textContent = `আপনা-আপনি বন্ধ হবে (${remaining}s)`;
@@ -1022,58 +1180,11 @@
       });
     }
 
-    // Combo / Special Offer video modal player (lazy-loaded on click)
+    // Combo / Special Offer video modal close controls
     const videoModal = document.getElementById('combo-video-modal');
-    const videoStage = document.getElementById('combo-video-stage');
-    const videoTitle = document.getElementById('video-modal-title');
-    const videoExtLink = document.getElementById('video-modal-external');
-
-    function closeVideoModal() {
-      if (videoModal) videoModal.classList.remove('is-open');
-      if (videoStage) videoStage.innerHTML = '';
-    }
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-watch-video]');
-      if (!btn || !videoModal || !videoStage) return;
-      const kind = btn.dataset.videoKind || 'iframe';
-      const src = btn.dataset.videoSrc || '';
-      const watch = btn.dataset.videoWatch || src;
-      const title = btn.dataset.videoTitle || 'Video';
-      if (!src) return;
-
-      if (videoTitle) videoTitle.textContent = title;
-      if (videoExtLink) videoExtLink.href = watch;
-
-      videoStage.innerHTML = '';
-      if (kind === 'video') {
-        const video = document.createElement('video');
-        video.src = src;
-        video.controls = true;
-        video.autoplay = true;
-        video.playsInline = true;
-        videoStage.appendChild(video);
-      } else {
-        const iframe = document.createElement('iframe');
-        iframe.src = src;
-        iframe.title = title;
-        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-        iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-        iframe.allowFullscreen = true;
-        iframe.loading = 'lazy';
-        videoStage.appendChild(iframe);
-      }
-      videoModal.classList.add('is-open');
-    });
-
-    document.getElementById('close-video-modal')?.addEventListener('click', closeVideoModal);
+    document.getElementById('close-video-modal')?.addEventListener('click', closeLiveVideoModal);
     videoModal?.addEventListener('click', (e) => {
-      if (e.target === videoModal) closeVideoModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && videoModal?.classList.contains('is-open')) {
-        closeVideoModal();
-      }
+      if (e.target === videoModal) closeLiveVideoModal();
     });
 
     // Multi-image gallery switcher on combo & special offer cards
@@ -1140,62 +1251,6 @@
       });
     }
 
-    // Share button on combo & special offer cards (includes product image when supported)
-    document.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-share-product]');
-      if (!btn) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const title = btn.dataset.shareTitle || 'Daizzy.online';
-      const price = btn.dataset.sharePrice ? ` (৳${btn.dataset.sharePrice})` : '';
-      const paramKey = btn.dataset.shareParam || '';
-      const paramVal = btn.dataset.shareId || '';
-      const query = paramKey && paramVal ? `?${encodeURIComponent(paramKey)}=${encodeURIComponent(paramVal)}` : '';
-      const anchor = btn.dataset.shareAnchor ? `#${btn.dataset.shareAnchor}` : '';
-      const url = `${window.location.origin}${window.location.pathname}${query}${anchor}`;
-      const shareText = `Check out ${title}${price} on Daizzy.online!`;
-      const cardImg = btn.closest('.combo-card')?.querySelector('[data-gallery-img]')?.src || btn.dataset.shareImage || '';
-
-      if (navigator.share) {
-        if (cardImg && typeof File === 'function' && navigator.canShare) {
-          try {
-            const resp = await fetch(cardImg, { mode: 'cors' });
-            if (resp.ok) {
-              const blob = await resp.blob();
-              if (blob.type.startsWith('image/')) {
-                const ext = blob.type.split('/')[1]?.split(';')[0] || 'jpg';
-                const file = new File([blob], `daizzy-product.${ext}`, { type: blob.type });
-                const payloadWithFile = {
-                  title: `${title} — Daizzy.online`,
-                  text: `${shareText}\n${url}`,
-                  url,
-                  files: [file],
-                };
-                if (navigator.canShare(payloadWithFile)) {
-                  await navigator.share(payloadWithFile);
-                  return;
-                }
-              }
-            }
-          } catch (_) {
-            // Fall back to standard URL share if CORS or file sharing is unsupported
-          }
-        }
-        try {
-          await navigator.share({ title: `${title} — Daizzy.online`, text: shareText, url });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        if (window.Daizzy) window.Daizzy.showToast('Product link copied!', 'success');
-      } catch (_) {
-        if (window.Daizzy) window.Daizzy.showToast(url, 'info');
-      }
-    });
-
     // Special Offer Product Quick-View Modal
     const offerModal = document.getElementById('offer-detail-modal');
     if (offerModal) {
@@ -1244,13 +1299,7 @@
         activeOfferId = null;
       }
 
-      document.addEventListener('click', (e) => {
-        const trigger = e.target.closest('.offer-card [data-offer-open]');
-        if (!trigger) return;
-        if (e.target.closest('button, a')) return;
-        const card = trigger.closest('.offer-card');
-        if (!card) return;
-
+      activeOpenOfferCardFn = (card) => {
         activeOfferId = Number(card.dataset.offerId);
         const title = card.dataset.offerName || '';
         const price = Number(card.dataset.offerPrice || 0);
@@ -1264,7 +1313,8 @@
 
         if (mTitle) mTitle.textContent = title;
         if (mImg) {
-          mImg.src = modalGallery[0] || card.querySelector('[data-gallery-img]')?.src || '/static/images/giveaway-poster.jpg';
+          mImg.src =
+            modalGallery[0] || card.querySelector('[data-gallery-img]')?.src || '/static/images/icon-512.png';
           mImg.alt = title;
         }
         if (mBadge) {
@@ -1303,7 +1353,7 @@
         }
         syncOfferModalState();
         offerModal.classList.add('is-open');
-      });
+      };
 
       mPrev?.addEventListener('click', () => showModalImage(modalImgIdx - 1));
       mNext?.addEventListener('click', () => showModalImage(modalImgIdx + 1));
@@ -1325,18 +1375,13 @@
           if (window.Daizzy) window.Daizzy.showToast('Added to your order', 'success');
         } else {
           saveCart();
-          window.location.href = '/order/';
+          goToOrderPage();
         }
       });
 
       document.getElementById('close-offer-modal')?.addEventListener('click', closeOfferModal);
       offerModal.addEventListener('click', (e) => {
         if (e.target === offerModal) closeOfferModal();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && offerModal.classList.contains('is-open')) {
-          closeOfferModal();
-        }
       });
     }
 
@@ -1370,5 +1415,14 @@
     }
 
     updateSummary();
-  });
+  }
+
+  window.Daizzy = window.Daizzy || {};
+  window.Daizzy.initOrderPage = initOrderPage;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOrderPage, { once: true });
+  } else {
+    initOrderPage();
+  }
 })();
